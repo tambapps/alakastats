@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -42,6 +41,7 @@ import com.tambapps.pokemon.alakastats.domain.model.computeWinRatePercentage
 import com.tambapps.pokemon.alakastats.ui.LocalSnackBar
 import com.tambapps.pokemon.alakastats.ui.composables.HideKeyboardButton
 import com.tambapps.pokemon.alakastats.ui.composables.PokepastePokemon
+import com.tambapps.pokemon.alakastats.ui.composables.bottomAboveKeyboard
 import com.tambapps.pokemon.alakastats.ui.composables.hideKeyboardOnTap
 import com.tambapps.pokemon.alakastats.ui.composables.ScrollToTopIfNeeded
 import com.tambapps.pokemon.alakastats.ui.screen.home.buttonTextStyle
@@ -64,10 +64,10 @@ fun OverviewTab(viewModel: OverviewViewModel) {
         }
         if (viewModel.isEditingNotes) {
             // the notes are multiline, and the Save / Cancel buttons are at the top, maybe scrolled away
-            HideKeyboardButton(
-                Modifier.align(Alignment.BottomEnd).imePadding().padding(16.dp),
-                floating = true
-            )
+            // the tab bar is below the tab: imePadding would leave its height between the button and the keyboard
+            Box(Modifier.matchParentSize().bottomAboveKeyboard()) {
+                HideKeyboardButton(Modifier.align(Alignment.BottomEnd).padding(end = 16.dp), floating = true)
+            }
         }
     }
     ScrollToTopIfNeeded(viewModel, scrollState)

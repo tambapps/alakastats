@@ -9,15 +9,27 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import alakastats.composeapp.generated.resources.Res
+import alakastats.composeapp.generated.resources.keyboard_hide
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.Icon
+import org.jetbrains.compose.resources.painterResource
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.size
+import kotlin.math.roundToInt
 import androidx.compose.ui.text.input.ImeAction
 import com.tambapps.pokemon.alakastats.PlatformType
 import com.tambapps.pokemon.alakastats.platform
@@ -72,13 +84,35 @@ fun doneKeyboardActions(canConfirm: Boolean, onConfirm: () -> Unit) = KeyboardAc
 fun HideKeyboardButton(modifier: Modifier = Modifier, floating: Boolean = false) {
     if (platform.type != PlatformType.Ios || WindowInsets.ime.getBottom(LocalDensity.current) == 0) return
     val focusManager = LocalFocusManager.current
-    if (floating) {
-        FilledTonalButton(onClick = { focusManager.clearFocus() }, modifier = modifier) {
-            Text("Hide Keyboard")
-        }
-    } else {
-        TextButton(onClick = { focusManager.clearFocus() }, modifier = modifier) {
-            Text("Hide Keyboard")
-        }
+    // a keyboard with a down arrow, as the iOS keyboards draw it
+    val icon = @Composable {
+        Icon(
+            painterResource(Res.drawable.keyboard_hide),
+            contentDescription = "Hide Keyboard",
+            modifier = Modifier.size(32.dp)
+        )
     }
+    // always a round filled button, like the iOS keyboards' one, whether drawn over the content or not. Bigger
+    // than the default one, to be easy to hit with the thumb
+    FilledTonalIconButton(
+        onClick = { focusManager.clearFocus() },
+        modifier = modifier.size(56.dp),
+        content = icon
+    )
+}
+
+/**
+ * For a box drawn over the content, whose bottom isn't the window's (e.g. a tab bar is below it): pads its
+ * bottom so that what is aligned to it sits just above the keyboard, imePadding leaving the gap of what is
+ * below the box
+ */
+@Composable
+fun Modifier.bottomAboveKeyboard(gap: Dp = 8.dp): Modifier {
+    val density = LocalDensity.current
+    val imeBottom = WindowInsets.ime.getBottom(density)
+    val windowHeight = LocalWindowInfo.current.containerSize.height
+    var heightBelow by remember { mutableIntStateOf(0) }
+    // measured before the padding, which doesn't change the box's own bounds
+    return onGloballyPositioned { heightBelow = windowHeight - it.boundsInWindow().bottom.roundToInt() }
+        .padding(bottom = with(density) { (imeBottom - heightBelow).coerceAtLeast(0).toDp() } + gap)
 }
