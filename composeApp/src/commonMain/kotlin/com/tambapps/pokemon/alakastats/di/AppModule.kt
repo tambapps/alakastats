@@ -56,6 +56,8 @@ import com.tambapps.pokemon.alakastats.infrastructure.repository.LocalPresetSetR
 import com.tambapps.pokemon.alakastats.infrastructure.repository.LocalPokemonBaseStatsRepository
 import com.tambapps.pokemon.alakastats.infrastructure.repository.PokeApiPokemonMovesRepository
 import com.tambapps.pokemon.alakastats.infrastructure.repository.LocalPokedexRepository
+import com.tambapps.pokemon.alakastats.infrastructure.repository.LocalStaticFormatDataRepository
+import com.tambapps.pokemon.alakastats.domain.repository.StaticFormatDataRepository
 import com.tambapps.pokemon.alakastats.domain.repository.PokedexRepository
 import com.tambapps.pokemon.alakastats.infrastructure.repository.storage.KStorage
 import com.tambapps.pokemon.alakastats.infrastructure.repository.storage.createTeamlyticsKStorage
@@ -133,6 +135,7 @@ val appModules = listOf(module {
     singleOf(::LocalPokemonBaseStatsRepository).bind(PokemonBaseStatsRepository::class)
     singleOf(::PokeApiPokemonMovesRepository).bind(PokemonMovesRepository::class)
     singleOf(::LocalPokedexRepository).bind(PokedexRepository::class)
+    singleOf(::LocalStaticFormatDataRepository).bind(StaticFormatDataRepository::class)
     single<FormatDataRepository> {
         HybridFormatDataRepository(
             httpRepository = HttpFormatDataRepository(get(), get()),

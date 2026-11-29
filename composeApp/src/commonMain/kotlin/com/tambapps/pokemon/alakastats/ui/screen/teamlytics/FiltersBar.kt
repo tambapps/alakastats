@@ -45,6 +45,7 @@ import androidx.compose.ui.unit.dp
 import com.swmansion.kmpwheelpicker.rememberWheelPickerState
 import com.tambapps.pokemon.PokemonName
 import com.tambapps.pokemon.alakastats.domain.model.CommonFilters
+import com.tambapps.pokemon.alakastats.domain.model.Format
 import com.tambapps.pokemon.alakastats.domain.model.GameOutcome
 import com.tambapps.pokemon.alakastats.domain.model.UserName
 import com.tambapps.pokemon.alakastats.domain.usecase.ManageReplayFiltersUseCase
@@ -166,7 +167,9 @@ fun FiltersBar(
             myPokemons = when {
                 filter == yourSelectionFilter -> remember { parentViewModel.useCase.originalTeam.pokePaste.pokemons.map { it.name } }
                 else -> null
-            }
+            },
+            // only the Pokémon legal in the team's regulation are proposed
+            format = parentViewModel.useCase.originalTeam.format,
         )
     }
 }
@@ -176,7 +179,9 @@ internal fun SetPokemonFilterDialog(
     filter: PokemonsFilter,
     onComplete: (List<PokemonFilter>) -> Unit,
     onDismiss: () -> Unit,
-    myPokemons: List<PokemonName>? = null
+    myPokemons: List<PokemonName>? = null,
+    // the regulation whose legal Pokémon only can be picked, all of them for none
+    format: Format = Format.NONE,
 ) {
     val pokemons = remember { mutableStateListOf<PokemonFilter>().apply { addAll(filter.pokemons) } }
     var addPokemonDialogState by remember { mutableStateOf<AddPokemonDialogState?>(null) }
@@ -278,6 +283,7 @@ internal fun SetPokemonFilterDialog(
                 onAdd = { pokemons.add(it) },
                 title = "Add Pokemon Filter",
                 confirmButtonText = "Add",
+                format = format,
             )
         }
     }

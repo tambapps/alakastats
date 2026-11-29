@@ -153,3 +153,39 @@ cd -
 
 Review the diff of `pokedex/champions.json`, update the format expected by `PokedexFileTest` and the default one of
 the script, then commit: unlike the preset sets, the Pokédex only changes with a new version of the app.
+
+## `generate_static_format_data.js`: the static data of a regulation
+
+```bash
+node generate_static_format_data.js <regulation> [path to pokemon-showdown | --empty] [format id]
+```
+
+Generates `composeResources/files/formats/static/<regulation>.json` (e.g. `REGULATION_MC.json`), read by
+`LocalStaticFormatDataRepository`: what doesn't change while the regulation is played, unlike its format data
+(`formats/<regulation>.json`, e.g. its popular teams, fetched from the repository for its updates). Static data is
+bundled only, a regulation's file being read the first time it's needed.
+
+The file is an object, for its schema to evolve (`schemaVersion`, the regulation, the Showdown format id and commit it
+was generated from). It has the regulation's `legalPokemons`: the Pokémon a team can have, Megas, forms and cosmetic
+forms included, but the forms only taken in battle, as the app's names (e.g. `charizard-mega-y`). The pickers of
+Teamlytics' filters only propose them.
+
+- The regulation is the name of the app's `Format`; its Showdown id is the script's default for the Champions
+  regulations, or the third argument.
+- The regulations outside Pokémon Champions (F, H, I) are generated with `--empty`: no legal Pokémon, so none is left
+  out.
+- `StaticFormatDataFileTest` checks the result: every regulation has its file, the current regulation's legal Pokémon
+  are the Pokédex's, and a Champions regulation has the legal Pokémon of the previous one.
+
+For a regulation Showdown no longer has (e.g. Reg M-A, removed by its commit `812501e`, "Add Champions Regulation
+M-C"), generate it from a checkout of the commit before its removal:
+
+```bash
+git -C <path to pokemon-showdown> fetch --shallow-since=2026-01-01 origin
+git -C <path to pokemon-showdown> worktree add --detach <folder> 812501e^
+ln -s <path to pokemon-showdown>/node_modules <folder>/node_modules
+(cd <folder> && node build)
+node generate_static_format_data.js REGULATION_MA <folder>
+```
+
+For a new regulation: add its `Format`, its Showdown id to the script's `SHOWDOWN_IDS`, then generate its file.

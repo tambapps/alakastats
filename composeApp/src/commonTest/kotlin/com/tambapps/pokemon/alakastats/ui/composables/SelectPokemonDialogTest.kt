@@ -52,6 +52,17 @@ class SelectPokemonDialogTest {
         assertEquals(listOf(charizard), search("caufeu"))
     }
 
+    @Test
+    fun onlyTheLegalPokemonAreListed() {
+        val sirfetchd = PokemonName("sirfetch-d")
+        val all = pokemons + sirfetchd
+        // the legal names written otherwise
+        val legal = listOf(PokemonName("charizard"), PokemonName("Sirfetch’d"))
+        assertEquals(listOf(charizard, sirfetchd), legalOnly(all, legal))
+        // unknown legal Pokémon: all of them
+        assertEquals(all, legalOnly(all, emptyList()))
+    }
+
     // what Enter selects on desktop
     @Test
     fun theFirstResultThatCanBeSelectedIsHighlighted() {

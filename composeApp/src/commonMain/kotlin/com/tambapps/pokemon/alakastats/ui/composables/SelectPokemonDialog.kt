@@ -63,9 +63,11 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.tambapps.pokemon.Pokemon
 import com.tambapps.pokemon.PokemonName
+import com.tambapps.pokemon.alakastats.domain.model.Format
 import com.tambapps.pokemon.alakastats.domain.model.Pokedex
 import com.tambapps.pokemon.alakastats.domain.model.foldName
 import com.tambapps.pokemon.alakastats.domain.repository.PokedexRepository
+import com.tambapps.pokemon.alakastats.domain.repository.StaticFormatDataRepository
 import com.tambapps.pokemon.alakastats.ui.model.PokemonFilter
 import com.tambapps.pokemon.alakastats.ui.service.PokemonSprite
 import com.tambapps.pokemon.alakastats.ui.service.availablePokemonNames
@@ -88,12 +90,14 @@ fun SelectPokemonDialog(
     onDismissRequest: () -> Unit,
     title: String,
     confirmButtonText: String,
+    format: Format = Format.NONE,
 ) = SelectPokemonDialog(
     onSelect = { onAdd.invoke(PokemonFilter(it, asLead)) },
     onDismissRequest = onDismissRequest,
     title = title,
     confirmButtonText = confirmButtonText,
     containsValidator = containsValidator,
+    format = format,
 )
 
 /**
@@ -104,6 +108,8 @@ fun SelectPokemonDialog(
  *
  * @param confirmButtonText the text of the button importing a pokepaste
  * @param containsValidator whether a Pokémon was already selected: listed, but not selectable
+ * @param format the regulation whose legal Pokémon only are listed, all of them when its legal Pokémon aren't known
+ * (e.g. no regulation)
  */
 @Composable
 fun SelectPokemonDialog(
@@ -118,19 +124,25 @@ fun SelectPokemonDialog(
     onPokepasteSelect: ((Pokemon) -> Unit)? = null,
     // to replace the text field's default label
     label: String? = null,
+    format: Format = Format.NONE,
 ) {
     var text by remember { mutableStateOf("") }
+    val staticFormatDataRepository = koinInject<StaticFormatDataRepository>()
+    val legalPokemons by produceState(emptyList<PokemonName>(), format) {
+        value = staticFormatDataRepository.get(format).legalPokemons
+    }
+    val selectablePokemons = remember(allPokemons, legalPokemons) { legalOnly(allPokemons, legalPokemons) }
     // more than one line: a pokepaste
     val isPokepaste = onPokepasteSelect != null && text.trim().contains('\n')
     // for the French names: a Pokémon is searched by its English or French name
     val pokedexRepository = koinInject<PokedexRepository>()
     val pokedex by produceState<Pokedex?>(null) { value = pokedexRepository.getPokedex().getOrNull() }
-    val frenchNames = remember(pokedex, allPokemons) {
+    val frenchNames = remember(pokedex, selectablePokemons) {
         val loaded = pokedex ?: return@remember emptyMap()
-        allPokemons.mapNotNull { name -> loaded.frenchNameOf(name)?.let { name to it } }.toMap()
+        selectablePokemons.mapNotNull { name -> loaded.frenchNameOf(name)?.let { name to it } }.toMap()
     }
-    val pokemons = remember(text, allPokemons, frenchNames) {
-        if (isPokepaste) emptyList() else matchingPokemons(allPokemons, text, frenchNames::get)
+    val pokemons = remember(text, selectablePokemons, frenchNames) {
+        if (isPokepaste) emptyList() else matchingPokemons(selectablePokemons, text, frenchNames::get)
     }
     val pokepasteParser = koinInject<PokepasteParser>()
     var error: String? by remember { mutableStateOf(null) }
@@ -298,6 +310,16 @@ private suspend fun LazyListState.keepVisible(index: Int) {
         index <= first -> scrollToItem(index)
         index >= last -> scrollToItem((index - (last - first) + 1).coerceAtLeast(0))
     }
+}
+
+/**
+ * The Pokémon that are legal, compared by their names without case and punctuation (the app's names come from
+ * several places, e.g. sirfetch-d and Sirfetch’d). All of them when the legal ones aren't known (empty)
+ */
+internal fun legalOnly(pokemons: List<PokemonName>, legalPokemons: List<PokemonName>): List<PokemonName> {
+    if (legalPokemons.isEmpty()) return pokemons
+    val legal = legalPokemons.mapTo(HashSet()) { foldName(it.value) }
+    return pokemons.filter { foldName(it.value) in legal }
 }
 
 /** The index of the first Pokémon that can be selected (not already selected), -1 for none */
