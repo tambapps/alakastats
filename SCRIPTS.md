@@ -151,13 +151,13 @@ cd -
 ./gradlew :composeApp:wasmJsBrowserTest --tests "*Pokedex*"
 ```
 
-Review the diff of `pokedex/champions.json`, update the format expected by `PokedexFileTest` and the default one of
-the script, then commit: unlike the preset sets, the Pokédex only changes with a new version of the app.
+Review the diff of `pokedex/champions.json`, update `Format.CURRENT` (the regulation the app proposes by default,
+which `PokedexFileTest` expects to be the Pokédex's) and the default format of the script, then commit: unlike the preset sets, the Pokédex only changes with a new version of the app.
 
 ## `generate_static_format_data.js`: the static data of a regulation
 
 ```bash
-node generate_static_format_data.js <regulation> [path to pokemon-showdown | --empty] [format id]
+node generate_static_format_data.js <regulation> [path to pokemon-showdown] [format id]
 ```
 
 Generates `composeResources/files/formats/static/<regulation>.json` (e.g. `REGULATION_MC.json`), read by
@@ -172,8 +172,6 @@ Teamlytics' filters only propose them.
 
 - The regulation is the name of the app's `Format`; its Showdown id is the script's default for the Champions
   regulations, or the third argument.
-- The regulations outside Pokémon Champions (F, H, I) are generated with `--empty`: no legal Pokémon, so none is left
-  out.
 - `StaticFormatDataFileTest` checks the result: every regulation has its file, the current regulation's legal Pokémon
   are the Pokédex's, and a Champions regulation has the legal Pokémon of the previous one.
 

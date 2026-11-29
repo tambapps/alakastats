@@ -28,7 +28,8 @@ class StaticFormatDataFileTest {
             val entity = json.decodeFromString<StaticFormatDataEntity>(Res.readBytes(staticFormatDataFile(format)).decodeToString())
             assertEquals(STATIC_FORMAT_DATA_SCHEMA_VERSION, entity.schemaVersion, "$format")
             assertEquals(format.name, entity.format)
-            assertEquals(format.showdownId?.takeIf { entity.legalPokemons.isNotEmpty() }, entity.showdownFormatId, "$format")
+            assertEquals(format.showdownId, entity.showdownFormatId, "$format")
+            assertTrue(entity.legalPokemons.isNotEmpty(), "$format")
         }
     }
 
@@ -39,7 +40,7 @@ class StaticFormatDataFileTest {
             .flatMap { listOf(it.pokemonName) + it.cosmeticForms }
             .map { it.normalized.value }
             .toSet()
-        assertEquals(pokedexNames, legal(Format.REGULATION_MC))
+        assertEquals(pokedexNames, legal(Format.CURRENT))
     }
 
     @Test
@@ -58,9 +59,7 @@ class StaticFormatDataFileTest {
 
     // all the Pokémon are then proposed
     @Test
-    fun aRegulationOutsideChampionsOrNoneHasNoLegalPokemon() = runTest {
-        for (format in listOf(Format.NONE, Format.REGULATION_F, Format.REGULATION_H, Format.REGULATION_I)) {
-            assertEquals(StaticFormatData.EMPTY, repository.get(format), "$format")
-        }
+    fun noRegulationHasNoLegalPokemon() = runTest {
+        assertEquals(StaticFormatData.EMPTY, repository.get(Format.NONE))
     }
 }

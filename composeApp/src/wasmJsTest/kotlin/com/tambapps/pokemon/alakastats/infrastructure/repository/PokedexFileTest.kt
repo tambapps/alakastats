@@ -4,6 +4,7 @@ import alakastats.composeapp.generated.resources.Res
 import com.tambapps.pokemon.MoveName
 import com.tambapps.pokemon.PokemonName
 import com.tambapps.pokemon.PokemonNormalizer
+import com.tambapps.pokemon.alakastats.domain.model.Format
 import com.tambapps.pokemon.alakastats.domain.model.Pokedex
 import com.tambapps.pokemon.champions.data.ChampionsDex
 import kotlinx.coroutines.test.runTest
@@ -24,11 +25,12 @@ class PokedexFileTest {
 
     private suspend fun pokedex(): Pokedex = entity().toDomain()
 
+    // the regulation proposed by default is the Pokédex's
     @Test
     fun itIsTheCurrentRegulation() = runTest {
         val meta = entity().meta
         assertEquals(POKEDEX_SCHEMA_VERSION, meta.schemaVersion)
-        assertEquals("gen9championsvgc2026regmc", meta.formatId)
+        assertEquals(Format.CURRENT.showdownId, meta.formatId)
     }
 
     @Test

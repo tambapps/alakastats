@@ -22,27 +22,28 @@ enum class Format(
     NONE("<none>", Mechanic.entries),
     REGULATION_MC("Regulation M-C", allowedMechanics = listOf(Mechanic.MEGA_EVOLUTION), pokemonLevel = 50, showdownId = "gen9championsvgc2026regmc"),
     REGULATION_MB("Regulation M-B", allowedMechanics = listOf(Mechanic.MEGA_EVOLUTION), pokemonLevel = 50, showdownId = "gen9championsvgc2026regmb"),
-    REGULATION_MA("Regulation M-A", allowedMechanics = listOf(Mechanic.MEGA_EVOLUTION), pokemonLevel = 50, showdownId = "gen9championsvgc2026regma"),
-    REGULATION_I("Regulation I", allowedMechanics = listOf(Mechanic.TERASTALLIZATION), pokemonLevel = 50, showdownId = "gen9vgc2025regi"),
-    // the regulations played more than once are at their last year's id
-    REGULATION_F("Regulation F", allowedMechanics = listOf(Mechanic.TERASTALLIZATION), pokemonLevel = 50, showdownId = "gen9vgc2026regf"),
-    REGULATION_H("Regulation H", allowedMechanics = listOf(Mechanic.TERASTALLIZATION), pokemonLevel = 50, showdownId = "gen9vgc2025regh");
+    REGULATION_MA("Regulation M-A", allowedMechanics = listOf(Mechanic.MEGA_EVOLUTION), pokemonLevel = 50, showdownId = "gen9championsvgc2026regma");
 
     /** The format's id on Pokémon Showdown in best of 3, null for none */
     val showdownBo3Id: String? get() = showdownId?.let { "${it}bo3" }
+
+    companion object {
+        /**
+         * The regulation played now, proposed by default (e.g. for a new team): the Pokédex's. To change with the
+         * Pokédex for a new regulation, which StaticFormatDataFileTest checks
+         */
+        val CURRENT = REGULATION_MC
+    }
 }
 
+/**
+ * Whether a team uses the EVs of the main games, rather than Champions' stat points: only without regulation (e.g. a
+ * team of a regulation outside Champions, no longer known, is read without), when an EV is above Champions' maximum
+ */
 val Teamlytics.usesLegacySystem
-    get() = when(format) {
-        Format.REGULATION_F, Format.REGULATION_H, Format.REGULATION_I -> true
-        Format.NONE -> pokePaste.pokemons.any { p -> p.evs.any { it > 32 } }
-        else -> false
-    }
-fun Format.usesLegacySystem(evs: PokeStats) = when(this) {
-    Format.REGULATION_F, Format.REGULATION_H, Format.REGULATION_I -> true
-    Format.NONE -> evs.any { it > 32 }
-    else -> false
-}
+    get() = pokePaste.pokemons.any { format.usesLegacySystem(it.evs) }
+
+fun Format.usesLegacySystem(evs: PokeStats) = this == Format.NONE && evs.any { it > 32 }
 
 data class CommonFilters(
     val opponentTeamFilters: List<List<PokemonFilter>>

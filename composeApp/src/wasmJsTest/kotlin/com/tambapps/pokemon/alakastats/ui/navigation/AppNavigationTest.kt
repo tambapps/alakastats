@@ -161,7 +161,7 @@ class AppNavigationTest {
             AppRoute.SpeedStatQuiz(Format.REGULATION_MC, true, false, true),
             AppRoute.SpeedInteractionsHomeSetup,
             AppRoute.SpeedInteractionsTeamSetup(teamId),
-            AppRoute.SpeedInteractionsQuiz(SpeedInteractionsMode.Home(Format.REGULATION_I)),
+            AppRoute.SpeedInteractionsQuiz(SpeedInteractionsMode.Home(Format.REGULATION_MA)),
             AppRoute.SpeedInteractionsQuiz(SpeedInteractionsMode.Team(teamId, allowTailwind = true)),
         )
         val saved = encodeToSavedState(serializer, NavBackStack<NavKey>(*routes.toTypedArray()), appRouteSavedStateConfiguration)

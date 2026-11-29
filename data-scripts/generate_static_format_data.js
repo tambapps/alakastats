@@ -10,9 +10,6 @@
 // - format id: Showdown's id of the regulation's format, the Format's showdownId by default for the Champions
 //   regulations (e.g. gen9championsvgc2026regmc)
 //
-// For a regulation without data from Showdown (the ones outside Pokémon Champions), --empty writes its file without
-// legal Pokémon: no Pokémon is then left out.
-//
 // The file is an object, for its schema to evolve: its fields are documented in StaticFormatDataEntity.
 'use strict';
 const fs = require('fs');
@@ -29,7 +26,7 @@ const SHOWDOWN_IDS = {
 
 const regulation = process.argv[2];
 if (!regulation) {
-  console.error('Usage: node generate_static_format_data.js <regulation> [path to pokemon-showdown | --empty] [format id]');
+  console.error('Usage: node generate_static_format_data.js <regulation> [path to pokemon-showdown] [format id]');
   process.exit(1);
 }
 const outputFile = path.join(__dirname, '..', 'composeApp', 'src', 'commonMain', 'composeResources', 'files', 'formats', 'static', `${regulation}.json`);
@@ -44,15 +41,10 @@ function write(data) {
   console.log(`${legalPokemons.length} legal Pokémon of ${regulation} written to ${path.relative(process.cwd(), outputFile)}`);
 }
 
-if (process.argv[3] === '--empty') {
-  write({ schemaVersion: SCHEMA_VERSION, format: regulation, showdownFormatId: null, showdownCommit: null, legalPokemons: [] });
-  process.exit(0);
-}
-
 const showdownDir = path.resolve(process.argv[3] || path.join(__dirname, '..', '..', 'pokemon-showdown'));
 const formatId = process.argv[4] || SHOWDOWN_IDS[regulation];
 if (!formatId) {
-  console.error(`No Showdown format id for ${regulation}: pass it, or --empty`);
+  console.error(`No Showdown format id for ${regulation}: pass it`);
   process.exit(1);
 }
 const simPath = path.join(showdownDir, 'dist', 'sim');

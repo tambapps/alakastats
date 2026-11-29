@@ -1,5 +1,6 @@
 package com.tambapps.pokemon.alakastats.infrastructure.service
 
+import com.tambapps.pokemon.alakastats.domain.model.Format
 import com.tambapps.pokemon.alakastats.domain.model.MANUAL_REFERENCE_PREFIX
 import com.tambapps.pokemon.alakastats.infrastructure.repository.storage.entity.PlayerEntity
 import com.tambapps.pokemon.alakastats.infrastructure.repository.storage.entity.ReplayAnalyticsEntity
@@ -71,5 +72,15 @@ class TeamlyticsSerializerTest {
         val team = serializer.loadTeam(save.encodeToByteArray()).getOrNull()!!
 
         assertEquals(emptyList(), team.replays)
+    }
+
+    // the regulations outside Pokémon Champions were removed
+    @Test
+    fun aTeamOfARemovedRegulationHasNoRegulation() = runTest {
+        val save = """{"name":"Rain","replays":[],"format":"REGULATION_H"}"""
+
+        val team = serializer.loadTeam(save.encodeToByteArray()).getOrNull()!!
+
+        assertEquals(Format.NONE, team.format)
     }
 }

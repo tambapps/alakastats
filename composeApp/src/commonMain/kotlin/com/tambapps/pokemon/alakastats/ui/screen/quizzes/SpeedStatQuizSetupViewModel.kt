@@ -9,7 +9,7 @@ import com.tambapps.pokemon.alakastats.ui.navigation.AppNavigator
 import com.tambapps.pokemon.alakastats.ui.navigation.AppRoute
 
 class SpeedStatQuizSetupViewModel : ViewModel() {
-    var format by mutableStateOf(Format.NONE)
+    var format by mutableStateOf(Format.CURRENT)
 
     var allowChoiceScarf by mutableStateOf(false)
     var useMaxStatPoints by mutableStateOf(false)

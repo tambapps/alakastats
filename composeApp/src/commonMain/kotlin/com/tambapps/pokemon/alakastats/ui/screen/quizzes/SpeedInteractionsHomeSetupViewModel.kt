@@ -9,7 +9,7 @@ import com.tambapps.pokemon.alakastats.ui.navigation.AppNavigator
 import com.tambapps.pokemon.alakastats.ui.navigation.AppRoute
 
 class SpeedInteractionsHomeSetupViewModel : ViewModel() {
-    var format by mutableStateOf(Format.NONE)
+    var format by mutableStateOf(Format.CURRENT)
 
     fun selectFormat(newFormat: Format) {
         format = newFormat

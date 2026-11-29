@@ -36,7 +36,8 @@ class EditTeamViewModel(
 
     var teamName by mutableStateOf("")
         private set
-    var format by mutableStateOf(Format.NONE)
+    // a team being edited has its own
+    var format by mutableStateOf(Format.CURRENT)
 
     val sdNames = mutableStateListOf<String>()
 

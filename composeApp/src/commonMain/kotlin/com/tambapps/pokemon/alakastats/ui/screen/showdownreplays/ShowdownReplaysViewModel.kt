@@ -98,7 +98,7 @@ class ShowdownReplaysViewModel(
     /** The formats having replays on Showdown */
     val formats = Format.entries.filter { it.showdownId != null }
 
-    var format by mutableStateOf(formats.first())
+    var format by mutableStateOf(Format.CURRENT)
         private set
     var bestOf3 by mutableStateOf(false)
         private set
