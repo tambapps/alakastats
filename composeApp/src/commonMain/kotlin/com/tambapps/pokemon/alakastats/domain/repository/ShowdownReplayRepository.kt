@@ -22,4 +22,10 @@ interface ShowdownReplayRepository {
 
     /** How many replays of the format are saved, and the room they take */
     suspend fun storage(formatId: String): ShowdownReplayStorage
+
+    /**
+     * The formats having saved replays, the ones the app no longer knows included (e.g. a removed regulation), for
+     * them to be found and deleted
+     */
+    suspend fun formatIds(): List<String>
 }

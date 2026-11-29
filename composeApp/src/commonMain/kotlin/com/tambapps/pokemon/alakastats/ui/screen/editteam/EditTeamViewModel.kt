@@ -38,6 +38,9 @@ class EditTeamViewModel(
         private set
     // a team being edited has its own
     var format by mutableStateOf(Format.CURRENT)
+    /** The formats proposed, with the edited team's one even if this version of the app doesn't know it, to keep it */
+    var formats by mutableStateOf(Format.entries)
+        private set
 
     val sdNames = mutableStateListOf<String>()
 
@@ -131,6 +134,7 @@ class EditTeamViewModel(
                 teamName = teamlytics.name
                 loadPokepaste(teamlytics.pokePaste)
                 format = teamlytics.format
+                formats = Format.entries + listOfNotNull(teamlytics.format.takeUnless { it in Format.entries })
                 sdNames.clear()
                 sdNames.addAll(teamlytics.sdNames.map { it.value })
                 initialFormState = formState()

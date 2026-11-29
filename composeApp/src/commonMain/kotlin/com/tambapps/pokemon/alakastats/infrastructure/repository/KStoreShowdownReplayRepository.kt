@@ -21,19 +21,53 @@ import kotlinx.coroutines.sync.withLock
 private const val SECONDS_PER_DAY = 86_400L
 
 /**
+ * The Showdown ids of the formats whose replays could be saved before [KStoreShowdownReplayRepository] listed the
+ * formats having replays: the ones the app had, removed ones included (Reg F, H and I)
+ */
+internal val SHOWDOWN_FORMAT_IDS_BEFORE_INDEX: List<String> = listOf(
+    "gen9championsvgc2026regmc",
+    "gen9championsvgc2026regmb",
+    "gen9championsvgc2026regma",
+    "gen9vgc2025regi",
+    "gen9vgc2026regf",
+    "gen9vgc2025regh",
+).flatMap { listOf(it, "${it}bo3") }
+
+/**
  * Saves the replays of each format by day of upload (UTC), each day in its own store: a save only rewrites the days it
  * adds replays to, and the oldest days can be deleted on their own
  *
  * @param daysStore for each format, the days having replays, as days since the epoch
  * @param dayStore the replays of a format uploaded a day
+ * @param formatsStore the formats having replays, whatever the formats the app knows
+ * @param formatIdsBeforeIndex the formats that could have replays before [formatsStore] existed: it starts with the
+ * ones of them having replays
  */
 class KStoreShowdownReplayRepository(
     private val daysStore: (formatId: String) -> KStore<List<Long>>,
     private val dayStore: (formatId: String, day: Long) -> KStore<List<ShowdownReplaySummaryEntity>>,
+    private val formatsStore: KStore<List<String>>,
+    private val formatIdsBeforeIndex: List<String> = SHOWDOWN_FORMAT_IDS_BEFORE_INDEX,
 ) : ShowdownReplayRepository {
 
     // the saves read and rewrite the stores
     private val mutex = Mutex()
+
+    override suspend fun formatIds(): List<String> = mutex.withLock { indexedFormatIds() }
+
+    /** To call holding the [mutex] */
+    private suspend fun indexedFormatIds(): List<String> {
+        formatsStore.get()?.let { return it }
+        val formatIds = formatIdsBeforeIndex.filter { daysStore(it).getOrEmpty().isNotEmpty() }
+        formatsStore.set(formatIds)
+        return formatIds
+    }
+
+    /** To call holding the [mutex] */
+    private suspend fun unindex(formatId: String) {
+        val formatIds = indexedFormatIds()
+        if (formatId in formatIds) formatsStore.set(formatIds - formatId)
+    }
 
     override suspend fun list(formatId: String): List<ShowdownReplaySummary> = mutex.withLock {
         daysStore(formatId).getOrEmpty()
@@ -51,6 +85,9 @@ class KStoreShowdownReplayRepository(
         }
         // the days after their replays: a day is never listed without its store
         daysStore(formatId).update { days -> (days.orEmpty() + replaysByDay.keys).distinct().sorted() }
+        // and the format after its days, for the same reason
+        val formatIds = indexedFormatIds()
+        if (replaysByDay.isNotEmpty() && formatId !in formatIds) formatsStore.set(formatIds + formatId)
         Unit
     }
 
@@ -68,7 +105,9 @@ class KStoreShowdownReplayRepository(
             }
         }
         if (emptiedDays.isNotEmpty()) {
-            daysStore(formatId).update { days -> days.orEmpty() - emptiedDays }
+            val daysStore = daysStore(formatId)
+            daysStore.update { days -> days.orEmpty() - emptiedDays }
+            if (daysStore.getOrEmpty().isEmpty()) unindex(formatId)
         }
     }
 
@@ -78,6 +117,7 @@ class KStoreShowdownReplayRepository(
             dayStore(formatId, day).delete()
         }
         daysStore.delete()
+        unindex(formatId)
     }
 
     override suspend fun storage(formatId: String): ShowdownReplayStorage = mutex.withLock {

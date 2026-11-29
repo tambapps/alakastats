@@ -306,7 +306,7 @@ private fun StorageRow(
     onConfirm: () -> Unit,
     onCancel: () -> Unit,
 ) {
-    val label = formatStorage.format.displayedName + if (formatStorage.bestOf3) " Bo3" else " Bo1"
+    val label = formatStorage.label
     val storage = formatStorage.storage
     Row(verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {

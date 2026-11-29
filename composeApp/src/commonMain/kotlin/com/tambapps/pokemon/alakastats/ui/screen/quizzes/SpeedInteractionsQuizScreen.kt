@@ -84,7 +84,7 @@ fun SpeedInteractionsQuizScreen(mode: SpeedInteractionsMode) {
         when {
             viewModel.isLoading -> LoadingContent(contentModifier)
             viewModel.noFormatSet -> MessageContent(
-                "This team doesn't have a format set, so a meta pool of opponents can't be loaded.",
+                "This team doesn't have a format set (or one this version of the app knows), so a meta pool of opponents can't be loaded.",
                 navigator,
                 contentModifier
             )

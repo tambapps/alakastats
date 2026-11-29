@@ -25,6 +25,9 @@ actual fun createAppPreferencesKStore(): KStore<AppPreferences> = indexedDbStore
 actual fun createShowdownReplayDaysKStore(formatId: String): KStore<List<Long>> =
     indexedDbStoreOf("repositories/showdown-replays/$formatId/days.kstore")
 
+actual fun createShowdownReplayFormatsKStore(): KStore<List<String>> =
+    indexedDbStoreOf("repositories/showdown-replays/formats.kstore")
+
 actual fun createShowdownReplayDayKStore(formatId: String, day: Long): KStore<List<ShowdownReplaySummaryEntity>> =
     indexedDbStoreOf("repositories/showdown-replays/$formatId/$day.kstore")
 

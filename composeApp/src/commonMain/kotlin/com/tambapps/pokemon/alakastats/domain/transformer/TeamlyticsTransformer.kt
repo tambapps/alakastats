@@ -39,7 +39,7 @@ fun Teamlytics.toEntity() = TeamlyticsEntity(
     notes = notes?.toEntity(),
     matchupNotes = matchupPlans.map { it.toEntity() },
     data = data.toEntity(),
-    format = format.name,
+    format = format.id,
     localOnly = localOnly,
 )
 
@@ -56,13 +56,8 @@ fun TeamlyticsEntity.toDomain(pokepasteParser: PokepasteParser): Teamlytics {
         notes = notes?.toDomain(pokepaste),
         matchupPlans = matchupNotes?.map { it.toDomain(replays, pokepasteParser) } ?: emptyList(),
         data = data?.toDomain() ?: TeamlyticsData(emptyMap()),
-        format = format?.let {
-            try {
-                Format.valueOf(it)
-            } catch (e: IllegalArgumentException) {
-                Format.NONE
-            }
-        } ?: Format.NONE,
+        // an unknown format is kept, for a save not to replace it with none (and the sync to spread it)
+        format = Format.of(format),
         localOnly = localOnly,
     )
 }

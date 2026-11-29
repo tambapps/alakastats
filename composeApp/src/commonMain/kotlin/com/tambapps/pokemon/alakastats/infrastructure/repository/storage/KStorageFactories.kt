@@ -19,6 +19,9 @@ expect fun createAppPreferencesKStore(): KStore<AppPreferences>
 /** For a format, the days having saved Showdown replays, as days since the epoch */
 expect fun createShowdownReplayDaysKStore(formatId: String): KStore<List<Long>>
 
+/** The formats having saved Showdown replays, as their Showdown ids */
+expect fun createShowdownReplayFormatsKStore(): KStore<List<String>>
+
 /** The Showdown replays of a format uploaded a day */
 expect fun createShowdownReplayDayKStore(formatId: String, day: Long): KStore<List<ShowdownReplaySummaryEntity>>
 

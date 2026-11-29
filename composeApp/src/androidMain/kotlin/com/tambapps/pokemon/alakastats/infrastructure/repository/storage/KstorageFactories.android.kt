@@ -39,6 +39,12 @@ actual fun createAppPreferencesKStore(): KStore<AppPreferences> = object : KoinC
 actual fun createShowdownReplayDaysKStore(formatId: String): KStore<List<Long>> =
     storeOf(file = showdownReplaysPath(formatId, "days.kstore"), enableCache = false, version = 0)
 
+actual fun createShowdownReplayFormatsKStore(): KStore<List<String>> = object : KoinComponent {
+    val context: Context by inject()
+}.let { koinComponent ->
+    storeOf(file = Path(getRepositoryDir(koinComponent.context, "showdown-replays").absolutePath, "formats.kstore"), enableCache = false, version = 0)
+}
+
 actual fun createShowdownReplayDayKStore(formatId: String, day: Long): KStore<List<ShowdownReplaySummaryEntity>> =
     storeOf(file = showdownReplaysPath(formatId, "$day.kstore"), enableCache = false, version = 0)
 

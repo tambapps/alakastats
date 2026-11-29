@@ -35,6 +35,9 @@ actual fun createAppPreferencesKStore(): KStore<AppPreferences> =
 actual fun createShowdownReplayDaysKStore(formatId: String): KStore<List<Long>> =
     storeOf(file = Path(getRepositoryDir("showdown-replays/$formatId"), "days.kstore"), enableCache = false, version = 0)
 
+actual fun createShowdownReplayFormatsKStore(): KStore<List<String>> =
+    storeOf(file = Path(getRepositoryDir("showdown-replays"), "formats.kstore"), enableCache = false, version = 0)
+
 actual fun createShowdownReplayDayKStore(formatId: String, day: Long): KStore<List<ShowdownReplaySummaryEntity>> =
     storeOf(file = Path(getRepositoryDir("showdown-replays/$formatId"), "$day.kstore"), enableCache = false, version = 0)
 

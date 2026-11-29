@@ -74,7 +74,7 @@ class PokemonSpeedScaleViewModel(
 
     fun loadSpeedScale(onError: ((DomainError) -> Unit)? = null) {
         if (isTabLoading) return
-        val format = team.format.takeIf { it != Format.NONE } ?: return
+        val format = team.format.takeIf { it.isRegulation } ?: return
         isTabLoading = true
         scope.launch {
             when {

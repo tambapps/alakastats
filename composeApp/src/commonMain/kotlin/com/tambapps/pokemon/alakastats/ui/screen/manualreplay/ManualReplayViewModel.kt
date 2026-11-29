@@ -387,7 +387,7 @@ class ManualReplayViewModel(
         players = listOf(youPlayer(), opponentPlayer()),
         // an edited replay keeps identifying with what it was created with
         uploadTime = editedReplay?.uploadTime ?: Clock.System.now().epochSeconds,
-        format = team.format.name,
+        format = team.format.id,
         rating = null,
         version = VERSION,
         winner = when (won) {

@@ -75,12 +75,32 @@ sealed interface ShowdownReplaysLoad {
 
 /**
  * The saved replays of a format and best-of
+ *
+ * @property label e.g. Regulation M-C Bo3, the id of a format the app doesn't know (e.g. a removed regulation)
+ * @property formatId the id of the format on Showdown, best-of included
  */
 data class ShowdownReplaysFormatStorage(
-    val format: Format,
-    val bestOf3: Boolean,
+    val label: String,
     val formatId: String,
     val storage: ShowdownReplayStorage,
+)
+
+/** The Showdown ids of the formats the app knows, in their order, Bo1 then Bo3 */
+private val knownShowdownFormatIds: List<String> =
+    Format.entries.flatMap { listOfNotNull(it.showdownId, it.showdownBo3Id) }
+
+/** The label of a Showdown format's saved replays: the app's name of the format and its best-of, else its id */
+internal fun showdownFormatLabel(formatId: String): String = Format.entries.firstNotNullOfOrNull { format ->
+    when (formatId) {
+        format.showdownId -> "${format.displayedName} Bo1"
+        format.showdownBo3Id -> "${format.displayedName} Bo3"
+        else -> null
+    }
+} ?: formatId
+
+/** The formats the app knows first, in their order, then the others by id */
+internal fun sortedShowdownFormatIds(formatIds: Collection<String>): List<String> = formatIds.sortedWith(
+    compareBy<String> { id -> knownShowdownFormatIds.indexOf(id).takeIf { it >= 0 } ?: Int.MAX_VALUE }.thenBy { it }
 )
 
 /**
@@ -403,11 +423,9 @@ class ShowdownReplaysViewModel(
     private fun computeStorage() {
         isComputingStorage = true
         viewModelScope.launch {
-            val formatsStorage = formats.flatMap { format ->
-                listOf(false, true).map { bestOf3 ->
-                    val formatId = if (bestOf3) format.showdownBo3Id!! else format.showdownId!!
-                    ShowdownReplaysFormatStorage(format, bestOf3, formatId, repository.storage(formatId))
-                }
+            // the saved ones, not the formats the app knows: a removed format's replays can still be deleted
+            val formatsStorage = sortedShowdownFormatIds(repository.formatIds()).map { formatId ->
+                ShowdownReplaysFormatStorage(showdownFormatLabel(formatId), formatId, repository.storage(formatId))
             }.filter { it.storage.count > 0 }
             // unless closed meanwhile
             if (storage != null) storage = formatsStorage

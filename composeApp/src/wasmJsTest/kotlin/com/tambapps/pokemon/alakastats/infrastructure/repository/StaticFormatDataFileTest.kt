@@ -27,7 +27,7 @@ class StaticFormatDataFileTest {
         for (format in Format.entries - Format.NONE) {
             val entity = json.decodeFromString<StaticFormatDataEntity>(Res.readBytes(staticFormatDataFile(format)).decodeToString())
             assertEquals(STATIC_FORMAT_DATA_SCHEMA_VERSION, entity.schemaVersion, "$format")
-            assertEquals(format.name, entity.format)
+            assertEquals(format.id, entity.format)
             assertEquals(format.showdownId, entity.showdownFormatId, "$format")
             assertTrue(entity.legalPokemons.isNotEmpty(), "$format")
         }

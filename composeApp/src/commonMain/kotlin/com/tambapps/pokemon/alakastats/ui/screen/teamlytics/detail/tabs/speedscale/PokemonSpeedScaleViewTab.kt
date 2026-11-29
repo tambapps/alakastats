@@ -61,10 +61,11 @@ fun PokemonSpeedScaleViewTab(
         }
     }
 
-    if (viewModel.team.format == Format.NONE) {
+    if (!viewModel.team.format.isRegulation) {
         Box(Modifier.fillMaxSize()) {
             Text(
-                "Your team has no format.\nPlease edit your team to specify the format",
+                if (viewModel.team.format == Format.NONE) "Your team has no format.\nPlease edit your team to specify the format"
+                else "This version of the app doesn't know your team's format (${viewModel.team.format.id}).\nPlease edit your team to specify another format",
                 textAlign = TextAlign.Center,
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.align(Alignment.Center)

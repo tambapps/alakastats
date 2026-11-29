@@ -51,7 +51,7 @@ class ManualReplayLoaderViewModel(
                 ?: return ManualReplayLoadState.Failed("The replay could not be found")
         }
         val formatData = team.format
-            .takeIf { it != Format.NONE }
+            .takeIf { it.isRegulation }
             ?.let { formatDataRepository.get(it) }
             ?.getOrNull()
         return ManualReplayLoadState.Loaded(team, formatData, replayToEdit)

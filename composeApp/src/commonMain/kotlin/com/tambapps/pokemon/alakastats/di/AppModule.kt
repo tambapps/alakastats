@@ -82,6 +82,7 @@ import com.tambapps.pokemon.alakastats.infrastructure.service.ShowdownReplayServ
 import com.tambapps.pokemon.alakastats.infrastructure.repository.KStoreShowdownReplayRepository
 import com.tambapps.pokemon.alakastats.infrastructure.repository.storage.createShowdownReplayDayKStore
 import com.tambapps.pokemon.alakastats.infrastructure.repository.storage.createShowdownReplayDaysKStore
+import com.tambapps.pokemon.alakastats.infrastructure.repository.storage.createShowdownReplayFormatsKStore
 import com.tambapps.pokemon.alakastats.domain.repository.ShowdownReplayRepository
 import com.tambapps.pokemon.alakastats.ui.screen.showdownreplays.ShowdownReplaysViewModel
 import com.tambapps.pokemon.alakastats.infrastructure.service.TeamlyticsSerializer
@@ -131,7 +132,7 @@ val appModules = listOf(module {
     singleOf(::ShowdownReplayService)
     singleOf(::AddReplaysToTeamUseCase)
     single<ShowdownReplayRepository> {
-        KStoreShowdownReplayRepository(::createShowdownReplayDaysKStore, ::createShowdownReplayDayKStore)
+        KStoreShowdownReplayRepository(::createShowdownReplayDaysKStore, ::createShowdownReplayDayKStore, createShowdownReplayFormatsKStore())
     }
     single { PokeApiGqlClient(get()) }
     singleOf(::LocalPokemonBaseStatsRepository).bind(PokemonBaseStatsRepository::class)

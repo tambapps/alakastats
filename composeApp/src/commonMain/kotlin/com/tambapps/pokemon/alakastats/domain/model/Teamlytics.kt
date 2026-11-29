@@ -7,43 +7,76 @@ import com.tambapps.pokemon.PokeStats
 import com.tambapps.pokemon.PokemonName
 import com.tambapps.pokemon.alakastats.ui.model.PokemonFilter
 import com.tambapps.pokemon.pokepaste.parser.PokePaste
+import kotlinx.serialization.Serializable
+import kotlin.jvm.JvmInline
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
 
 /**
- * @param showdownId the format's id on Pokémon Showdown, in best of 1, null for none
+ * A format, by its id: the name it's saved, synced and navigated with (e.g. REGULATION_MC). An id this version of the
+ * app doesn't know (a regulation removed, or added by a newer version) is kept as it is, for a team saved with it not
+ * to lose it, and is handled like no regulation ([isRegulation] false), shown by its id
  */
-enum class Format(
-    val displayedName: String,
-    val allowedMechanics: List<Mechanic>,
-    val pokemonLevel: Int? = null,
-    val showdownId: String? = null,
-) {
-    NONE("<none>", Mechanic.entries),
-    REGULATION_MC("Regulation M-C", allowedMechanics = listOf(Mechanic.MEGA_EVOLUTION), pokemonLevel = 50, showdownId = "gen9championsvgc2026regmc"),
-    REGULATION_MB("Regulation M-B", allowedMechanics = listOf(Mechanic.MEGA_EVOLUTION), pokemonLevel = 50, showdownId = "gen9championsvgc2026regmb"),
-    REGULATION_MA("Regulation M-A", allowedMechanics = listOf(Mechanic.MEGA_EVOLUTION), pokemonLevel = 50, showdownId = "gen9championsvgc2026regma");
+@Serializable
+@JvmInline
+value class Format(val id: String) {
 
+    private val declaration: FormatDeclaration? get() = DECLARATIONS[this]
+
+    /** Whether it's one of the regulations this version of the app knows, with their data (legal Pokémon…) */
+    val isRegulation: Boolean get() = declaration != null
+
+    val displayedName: String get() = declaration?.displayedName ?: if (this == NONE) "<none>" else id
+    val allowedMechanics: List<Mechanic> get() = declaration?.allowedMechanics ?: Mechanic.entries
+    val pokemonLevel: Int? get() = declaration?.pokemonLevel
+    /** The format's id on Pokémon Showdown, in best of 1, null for none */
+    val showdownId: String? get() = declaration?.showdownId
     /** The format's id on Pokémon Showdown in best of 3, null for none */
     val showdownBo3Id: String? get() = showdownId?.let { "${it}bo3" }
 
+    override fun toString() = id
+
     companion object {
+        val NONE = Format("NONE")
+        val REGULATION_MC = Format("REGULATION_MC")
+        val REGULATION_MB = Format("REGULATION_MB")
+        val REGULATION_MA = Format("REGULATION_MA")
+
+        /** The formats that can be chosen, in the order they're proposed */
+        val entries: List<Format> = listOf(NONE, REGULATION_MC, REGULATION_MB, REGULATION_MA)
+
         /**
          * The regulation played now, proposed by default (e.g. for a new team): the Pokédex's. To change with the
          * Pokédex for a new regulation, which StaticFormatDataFileTest checks
          */
         val CURRENT = REGULATION_MC
+
+        /** The format saved as [id], none for a missing one. An unknown id is kept */
+        fun of(id: String?): Format = id?.takeIf { it.isNotBlank() }?.let(::Format) ?: NONE
     }
 }
 
+private class FormatDeclaration(
+    val displayedName: String,
+    val allowedMechanics: List<Mechanic>,
+    val pokemonLevel: Int?,
+    val showdownId: String?,
+)
+
+private val DECLARATIONS: Map<Format, FormatDeclaration> = mapOf(
+    Format.REGULATION_MC to FormatDeclaration("Regulation M-C", listOf(Mechanic.MEGA_EVOLUTION), 50, "gen9championsvgc2026regmc"),
+    Format.REGULATION_MB to FormatDeclaration("Regulation M-B", listOf(Mechanic.MEGA_EVOLUTION), 50, "gen9championsvgc2026regmb"),
+    Format.REGULATION_MA to FormatDeclaration("Regulation M-A", listOf(Mechanic.MEGA_EVOLUTION), 50, "gen9championsvgc2026regma"),
+)
+
 /**
- * Whether a team uses the EVs of the main games, rather than Champions' stat points: only without regulation (e.g. a
- * team of a regulation outside Champions, no longer known, is read without), when an EV is above Champions' maximum
+ * Whether a team uses the EVs of the main games, rather than Champions' stat points: only without a known regulation
+ * (e.g. a team of a regulation outside Champions, no longer known), when an EV is above Champions' maximum
  */
 val Teamlytics.usesLegacySystem
     get() = pokePaste.pokemons.any { format.usesLegacySystem(it.evs) }
 
-fun Format.usesLegacySystem(evs: PokeStats) = this == Format.NONE && evs.any { it > 32 }
+fun Format.usesLegacySystem(evs: PokeStats) = !isRegulation && evs.any { it > 32 }
 
 data class CommonFilters(
     val opponentTeamFilters: List<List<PokemonFilter>>

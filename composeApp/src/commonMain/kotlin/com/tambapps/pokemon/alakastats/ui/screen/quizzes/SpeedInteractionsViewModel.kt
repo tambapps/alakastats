@@ -208,7 +208,8 @@ class SpeedInteractionsViewModel(
             return
         }
         val format = team.format
-        if (format == Format.NONE) {
+        // no format, or one this version of the app doesn't know
+        if (!format.isRegulation) {
             withContext(Dispatchers.Main) {
                 isLoading = false
                 noFormatSet = true

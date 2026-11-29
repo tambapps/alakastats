@@ -14,7 +14,7 @@ class LocalFormatDataRepository(
 ): FormatDataRepository {
 
     override suspend fun get(format: Format): Either<LoadFormatDataError, FormatData> {
-        return Either.catch { Res.readBytes("files/formats/${format.name}.json").decodeToString() }
+        return Either.catch { Res.readBytes("files/formats/${format.id}.json").decodeToString() }
             .map { json.decodeFromString<FormatDataEntity>(it) }
             .map { it.toDomain() }
             .mapLeft { LoadFormatDataError("Couldn't load format data: ${it.message}") }

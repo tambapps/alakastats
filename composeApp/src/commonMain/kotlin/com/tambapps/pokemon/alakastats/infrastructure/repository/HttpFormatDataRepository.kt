@@ -22,7 +22,7 @@ class HttpFormatDataRepository(
 
     override suspend fun get(format: Format): Either<LoadFormatDataError, FormatData> {
         return Either.catch {
-            val response = httpClient.get("$FORMATS_URL/${format.name}.json")
+            val response = httpClient.get("$FORMATS_URL/${format.id}.json")
             // the client doesn't expect success, and github answers a plain text 404 body
             check(response.status.isSuccess()) { "got status ${response.status}" }
             response.bodyAsText()

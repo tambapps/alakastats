@@ -16,6 +16,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
 
@@ -74,13 +75,15 @@ class TeamlyticsSerializerTest {
         assertEquals(emptyList(), team.replays)
     }
 
-    // the regulations outside Pokémon Champions were removed
+    // the regulations outside Pokémon Champions were removed: such a team keeps its format, handled like none
     @Test
-    fun aTeamOfARemovedRegulationHasNoRegulation() = runTest {
+    fun aTeamOfARemovedRegulationKeepsItsFormatWithoutRegulation() = runTest {
         val save = """{"name":"Rain","replays":[],"format":"REGULATION_H"}"""
 
         val team = serializer.loadTeam(save.encodeToByteArray()).getOrNull()!!
 
-        assertEquals(Format.NONE, team.format)
+        assertEquals(Format("REGULATION_H"), team.format)
+        assertFalse(team.format.isRegulation)
+        assertEquals("REGULATION_H", team.format.displayedName)
     }
 }

@@ -211,7 +211,8 @@ private fun FormatNameInput(viewModel: EditTeamViewModel) {
     FormatSelector(
         format = viewModel.format,
         onFormatChange = { viewModel.format = it },
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier.fillMaxWidth(),
+        formats = viewModel.formats,
     )
 }
 

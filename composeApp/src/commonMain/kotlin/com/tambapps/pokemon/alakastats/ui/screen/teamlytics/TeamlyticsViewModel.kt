@@ -135,7 +135,7 @@ class TeamlyticsViewModel(
 
             val formatData = teamlyticsResult.getOrNull()
                 ?.format
-                ?.takeIf { it != Format.NONE }
+                ?.takeIf { it.isRegulation }
                 ?.let { formatDataRepository.get(it) }
                 ?.getOrNull()
             withContext(Dispatchers.Main) {
