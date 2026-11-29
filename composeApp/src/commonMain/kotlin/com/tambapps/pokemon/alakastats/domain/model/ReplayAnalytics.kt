@@ -8,6 +8,7 @@ import com.tambapps.pokemon.PokeStats
 import com.tambapps.pokemon.Pokemon
 import com.tambapps.pokemon.PokemonName
 import com.tambapps.pokemon.TeraType
+import com.tambapps.pokemon.util.MegaUtils
 import com.tambapps.pokemon.alakastats.ui.model.ReplayFilters
 import com.tambapps.pokemon.pokepaste.parser.PokePaste
 import kotlin.jvm.JvmInline
@@ -274,5 +275,26 @@ data class Player(
 
     fun hasMegaEvolved(pokemonName: PokemonName) = megaEvolution?.pokemon?.baseMatches(pokemonName) == true
 
+    /** Whether a Pokémon Mega Evolved into a Mega: with its Mega Stone (e.g. Charizardite Y for charizard-mega-y, not X) */
+    fun hasMegaEvolvedInto(mega: PokemonName): Boolean {
+        val megaEvolution = megaEvolution ?: return false
+        return megaEvolution.pokemon.baseMatches(mega) && megaEvolution.item.normalized in megaStonesOf(mega)
+    }
+
+    /**
+     * Whether the team has a Mega: from the OTS, a Pokémon holding its Mega Stone. Without OTS (CTS), the items aren't
+     * known: the Pokémon that Mega Evolved into it, so that was played
+     */
+    fun hasMegaInTeam(mega: PokemonName): Boolean {
+        val otsPokemons = ots?.pokemons ?: return hasMegaEvolvedInto(mega)
+        val megaStones = megaStonesOf(mega)
+        return otsPokemons.any { it.name.baseMatches(mega) && it.item.normalized in megaStones }
+    }
+
     fun isLead(pokemonName: PokemonName) = lead.any { pokemonName.baseMatches(it) }
 }
+
+/** The normalized Mega Stones of a Mega (e.g. charizardite-y for charizard-mega-y), none for another Pokémon */
+private fun megaStonesOf(mega: PokemonName): Set<ItemName> = MegaUtils.getMegaStones(mega)
+    .filter { MegaUtils.getMegaPokemon(it)?.matches(mega) == true }
+    .mapTo(HashSet()) { it.normalized }

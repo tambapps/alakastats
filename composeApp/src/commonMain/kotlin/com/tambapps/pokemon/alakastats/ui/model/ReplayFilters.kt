@@ -26,30 +26,26 @@ data class ReplayFilters(
     }
 
 
-    private fun teamMatches(player: Player, pokemonFilters: List<PokemonFilter>): Boolean {
-        for (pokemonFilter in pokemonFilters) {
-            if (player.teamPreview.pokemons.none { it.name.matches(pokemonFilter.name) }) {
-                return false
-            }
-            if (pokemonFilter.asLead && player.lead.none { it.matches(pokemonFilter.name) }) {
-                return false
-            }
-        }
-        return true
+    /**
+     * Whether a team has the Pokémon. A Mega isn't in the team preview, showing its base form: with an OTS, the Pokémon
+     * holding its Mega Stone; without (CTS), the Pokémon that Mega Evolved into it
+     */
+    private fun teamMatches(player: Player, pokemonFilters: List<PokemonFilter>): Boolean = pokemonFilters.all { filter ->
+        val inTeam = if (filter.name.isMega) player.hasMegaInTeam(filter.name)
+        else player.teamPreview.pokemons.any { it.name.matches(filter.name) }
+        inTeam && (!filter.asLead || leads(player, filter.name))
     }
 
-    private fun selectionMatches(player: Player, pokemonFilters: List<PokemonFilter>): Boolean {
-        for (pokemonFilter in pokemonFilters) {
-            if (player.selection.none { it.matches(pokemonFilter.name) }) {
-                return false
-            }
-            if (pokemonFilter.asLead && player.lead.none { it.matches(pokemonFilter.name) }) {
-                return false
-            }
-        }
-        return true
+    /** Whether the Pokémon was played: for a Mega, played and Mega Evolved into it (with its Mega Stone) */
+    private fun selectionMatches(player: Player, pokemonFilters: List<PokemonFilter>): Boolean = pokemonFilters.all { filter ->
+        val selected = if (filter.name.isMega) player.hasSelected(filter.name) && player.hasMegaEvolvedInto(filter.name)
+        else player.selection.any { it.matches(filter.name) }
+        selected && (!filter.asLead || leads(player, filter.name))
     }
 
+    // a Mega leads as its base form, the one sent in
+    private fun leads(player: Player, pokemonName: PokemonName) =
+        if (pokemonName.isMega) player.isLead(pokemonName) else player.lead.any { it.matches(pokemonName) }
 }
 
 data class PokemonFilter(
