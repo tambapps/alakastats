@@ -3,6 +3,7 @@ package com.tambapps.pokemon.alakastats.domain.usecase
 import arrow.core.Either
 import com.tambapps.pokemon.alakastats.domain.error.DomainError
 import com.tambapps.pokemon.alakastats.domain.model.ReplayAnalytics
+import com.tambapps.pokemon.alakastats.domain.model.UserName
 
 interface ManageTeamReplaysUseCase: ManageReplayFiltersUseCase, ConsultTeamlyticsUseCase {
 
@@ -23,5 +24,8 @@ interface ManageTeamReplaysUseCase: ManageReplayFiltersUseCase, ConsultTeamlytic
      * @param replacements the new version of each replay
      */
     suspend fun replaceReplays(replacements: Map<ReplayAnalytics, ReplayAnalytics>): Either<DomainError, Unit>
+
+    /** Changes the team's Showdown names, e.g. to add a player's of the unidentified replays */
+    suspend fun setSdNames(names: List<UserName>): Either<DomainError, Unit>
 
 }

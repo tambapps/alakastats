@@ -8,7 +8,13 @@ import arrow.core.flatMap
 import arrow.core.getOrElse
 import com.tambapps.pokemon.alakastats.domain.model.FormatData
 import com.tambapps.pokemon.alakastats.domain.model.ReplayAnalytics
+import com.tambapps.pokemon.alakastats.domain.model.UserName
+import com.tambapps.pokemon.alakastats.domain.model.containsName
+import com.tambapps.pokemon.alakastats.util.isSdNameValid
 import com.tambapps.pokemon.alakastats.domain.model.isShowdownReplayUrl
+import com.tambapps.pokemon.alakastats.domain.model.isUnidentified
+import com.tambapps.pokemon.alakastats.domain.model.unidentifiedPlayerNames
+import com.tambapps.pokemon.alakastats.domain.model.unidentifiedReplays
 import com.tambapps.pokemon.alakastats.domain.usecase.ManageTeamReplaysUseCase
 import com.tambapps.pokemon.alakastats.infrastructure.service.ReplayAnalyticsService
 import com.tambapps.pokemon.alakastats.ui.SnackBar
@@ -65,7 +71,91 @@ class TeamReplayViewModel(
     var sort by mutableStateOf(ReplaySort())
         private set
 
-    val sortedReplays by derivedStateOf { team.sortedReplays(sort) }
+    /** the replays having no player of the team's sdNames, whatever the filters: they may hide them wrongly */
+    val unidentifiedReplays by derivedStateOf { useCase.originalTeam.unidentifiedReplays }
+
+    /** the players of the unidentified replays, to add one's name to the team's */
+    val unidentifiedPlayerNames by derivedStateOf { useCase.originalTeam.unidentifiedPlayerNames() }
+
+    // only what is shown, as the sort: nothing is saved, and the other tabs don't change
+    private var showOnlyUnidentified by mutableStateOf(false)
+
+    /** Whether only the unidentified replays are shown: not anymore once there are none */
+    val isShowingOnlyUnidentified get() = showOnlyUnidentified && unidentifiedReplays.isNotEmpty()
+
+    fun updateShowOnlyUnidentified(showOnly: Boolean) {
+        showOnlyUnidentified = showOnly
+    }
+
+    var showSdNamesDialog by mutableStateOf(false)
+        private set
+
+    /** the Showdown names being edited in the dialog, saved only when confirmed */
+    var sdNamesDraft by mutableStateOf<List<UserName>>(emptyList())
+        private set
+
+    var newSdNameInput by mutableStateOf("")
+
+    /** the players of the unidentified replays not in the draft: one click adds them */
+    val sdNameSuggestions get() = unidentifiedPlayerNames.filterNot { sdNamesDraft.containsName(it.name) }
+
+    /** how many replays would stay unidentified with the draft's names */
+    val unidentifiedCountWithDraft get() = useCase.originalTeam.replays.count { it.isUnidentified(sdNamesDraft) }
+
+    val canAddNewSdName get() = isSdNameValid(newSdNameInput) && !sdNamesDraft.containsName(UserName(newSdNameInput.trim()))
+
+    fun showSdNamesDialog() {
+        sdNamesDraft = useCase.originalTeam.sdNames
+        newSdNameInput = ""
+        showSdNamesDialog = true
+    }
+
+    fun hideSdNamesDialog() {
+        showSdNamesDialog = false
+    }
+
+    fun addDraftSdName(name: UserName) {
+        if (!sdNamesDraft.containsName(name)) sdNamesDraft = sdNamesDraft + name
+    }
+
+    fun addNewSdName() {
+        if (!canAddNewSdName) return
+        addDraftSdName(UserName(newSdNameInput.trim()))
+        newSdNameInput = ""
+    }
+
+    fun removeDraftSdName(name: UserName) {
+        sdNamesDraft = sdNamesDraft - name
+    }
+
+    fun saveSdNames(snackBar: SnackBar) {
+        val names = sdNamesDraft
+        hideSdNamesDialog()
+        if (names.isEmpty() || isLoading) return
+        isTabLoading = true
+        scope.launch {
+            val result = useCase.setSdNames(names)
+            withContext(Dispatchers.Main) {
+                isTabLoading = false
+                result.fold(
+                    ifLeft = { snackBar.show("Couldn't save the Showdown names: ${it.message}", SnackBar.Severity.ERROR) },
+                    ifRight = {
+                        val left = unidentifiedReplays.size
+                        snackBar.show(
+                            if (left == 0) "Saved the Showdown names: all the replays are identified"
+                            else "Saved the Showdown names: $left replay(s) still unidentified",
+                            if (left == 0) SnackBar.Severity.SUCCESS else SnackBar.Severity.WARNING,
+                        )
+                    },
+                )
+            }
+        }
+    }
+
+    val sortedReplays: List<ReplayAnalytics> by derivedStateOf {
+        val replays = team.sortedReplays(sort)
+        if (isShowingOnlyUnidentified) replays.filter { it.isUnidentified(team.sdNames) } else replays
+    }
 
     // remembered on this device
     var groupBySeries by mutableStateOf(false)

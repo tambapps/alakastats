@@ -43,6 +43,7 @@ import com.tambapps.pokemon.alakastats.domain.model.ReplayAnalytics
 import com.tambapps.pokemon.alakastats.domain.model.Teamlytics
 import com.tambapps.pokemon.alakastats.domain.model.getGameOutcome
 import com.tambapps.pokemon.alakastats.domain.model.isInternalMatch
+import com.tambapps.pokemon.alakastats.domain.model.isUnidentified
 import com.tambapps.pokemon.alakastats.domain.model.getPlayers
 import com.tambapps.pokemon.alakastats.ui.composables.ExpansionTile
 import com.tambapps.pokemon.alakastats.ui.composables.GameOutcomeCard
@@ -85,6 +86,10 @@ internal fun TeamReplayTabMobile(viewModel: TeamReplayViewModel, scrollState: La
             ReloadOutdatedReplaysHint(viewModel, Modifier.padding(vertical = 8.dp))
         }
 
+        item {
+            UnidentifiedReplaysBanner(viewModel, Modifier.padding(vertical = 8.dp))
+        }
+
         replaySelectionItem(viewModel)
 
         itemsIndexed(items) { index, item ->
@@ -107,20 +112,6 @@ internal fun TeamReplayTabMobile(viewModel: TeamReplayViewModel, scrollState: La
         }
     }
 
-}
-
-@Composable
-private fun MobileSdNamesWarning(viewModel: TeamReplayViewModel) {
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally
-    ){
-        Text("⚠\uFE0F\nYour showdown names didn't match with any player of this game",
-            textAlign = TextAlign.Center,
-            style = MaterialTheme.typography.bodyLarge)
-        Spacer(Modifier.height(4.dp))
-        EditSdNamesButton(viewModel)
-        Spacer(Modifier.height(16.dp))
-    }
 }
 
 @Composable
@@ -156,13 +147,14 @@ fun ReplayCompact(
     ) {
     val (currentPlayer, opponentPlayer) = team.getPlayers(replay)
     val gameOutput = team.getGameOutcome(replay)
+    val isUnidentified = team.isUnidentified(replay)
     ExpansionTile(
         title = { isExpanded ->
             // the tile's click selects it
             selected?.let { Checkbox(checked = it, onCheckedChange = null, modifier = Modifier.padding(end = 8.dp)) }
             GameOutcomeCard(gameOutput)
             VsText(currentPlayer, opponentPlayer, gameOutput, team.isInternalMatch(replay), replay, inSeries = inSeries,
-                showNotesIcon = !isExpanded)
+                showNotesIcon = !isExpanded, isUnidentified = isUnidentified)
         },
         subtitle = {
             // in a series, its card shows the team
@@ -197,24 +189,24 @@ fun ReplayCompact(
             }
             Spacer(Modifier.height(8.dp))
 
-            if (viewModel != null && gameOutput == GameOutcome.UNKNOWN) {
-                MobileSdNamesWarning(viewModel)
-            } else {
-                Spacer(Modifier.height(8.dp))
-                Row(Modifier.fillMaxWidth()) {
-                    MobilePlayer(
-                        modifier = Modifier.weight(1f),
-                        player = currentPlayer,
-                        playerName = "You",
-                        isYouPlayer = true
-                    )
+            if (isUnidentified && viewModel != null) {
+                EditSdNamesButton(viewModel, Modifier.align(Alignment.CenterHorizontally))
+            }
+            Spacer(Modifier.height(8.dp))
+            Row(Modifier.fillMaxWidth()) {
+                // neither player is the team's: both are shown by their names, in the replay's order
+                MobilePlayer(
+                    modifier = Modifier.weight(1f),
+                    player = if (isUnidentified) replay.player1 else currentPlayer,
+                    playerName = if (isUnidentified) replay.player1.name.value else "You",
+                    isYouPlayer = true
+                )
 
-                    MobilePlayer(
-                        modifier = Modifier.weight(1f),
-                        player = opponentPlayer,
-                        playerName = "Opponent",
-                    )
-                }
+                MobilePlayer(
+                    modifier = Modifier.weight(1f),
+                    player = if (isUnidentified) replay.player2 else opponentPlayer,
+                    playerName = if (isUnidentified) replay.player2.name.value else "Opponent",
+                )
             }
 
             if (!replay.notes.isNullOrBlank()) {

@@ -10,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 
 private val lightScheme = lightColorScheme(
     primary = primaryLight,
@@ -272,6 +273,42 @@ fun AppTheme(
     CompositionLocalProvider(LocalContentColor provides colorScheme.onSurface, content = content)
   }
 }
+
+/**
+ * The orange colors of a warning: something the user should look at, but not an error (e.g. the replays whose team's
+ * player is unknown)
+ *
+ * @param container the background of a warning's card, with [onContainer] on it
+ * @param accent a warning's icon or text on the screen's usual surfaces
+ * @param button the background of a warning's main action, with [onButton] on it
+ */
+data class WarningColors(
+  val container: Color,
+  val onContainer: Color,
+  val accent: Color,
+  val button: Color,
+  val onButton: Color,
+)
+
+private val lightWarningColors = WarningColors(
+  container = Color(0xFFFFE0B2),
+  onContainer = Color(0xFF3E2200),
+  accent = Color(0xFFB86000),
+  button = Color(0xFFFF9800),
+  onButton = Color(0xFF2B1700),
+)
+
+private val darkWarningColors = WarningColors(
+  container = Color(0xFF4A2800),
+  onContainer = Color(0xFFFFDCC2),
+  accent = Color(0xFFFFB74D),
+  button = Color(0xFFFFB74D),
+  onButton = Color(0xFF2B1700),
+)
+
+/** From the theme's surface rather than the system's, as the app may force a theme */
+val ColorScheme.warningColors: WarningColors
+  get() = if (surface.luminance() < 0.5f) darkWarningColors else lightWarningColors
 
 /**
  * Extension property for ColorScheme that provides a default icon color.

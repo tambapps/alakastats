@@ -66,7 +66,7 @@ import com.tambapps.pokemon.alakastats.domain.model.OpenTeamSheet
 import com.tambapps.pokemon.alakastats.domain.model.Player
 import com.tambapps.pokemon.alakastats.domain.model.ReplayAnalytics
 import com.tambapps.pokemon.alakastats.domain.model.Teamlytics
-import com.tambapps.pokemon.alakastats.domain.model.containsName
+import com.tambapps.pokemon.alakastats.domain.model.isYouPlayer1
 import com.tambapps.pokemon.alakastats.domain.model.isShowdownReplayUrl
 import com.tambapps.pokemon.alakastats.ui.LocalSnackBar
 import com.tambapps.pokemon.alakastats.ui.composables.FabLayout
@@ -87,13 +87,15 @@ import com.tambapps.pokemon.alakastats.ui.service.FacingDirection
 import com.tambapps.pokemon.alakastats.ui.service.PokemonArtwork
 import com.tambapps.pokemon.alakastats.ui.service.TeraTypeImage
 import com.tambapps.pokemon.alakastats.ui.theme.LocalIsCompact
+import com.tambapps.pokemon.alakastats.ui.theme.warningColors
 import com.tambapps.pokemon.alakastats.util.copyToClipboard
 import com.tambapps.pokemon.alakastats.util.titlecase
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.painterResource
 
-// the filters bar, the header, the hint about outdated replays and the selection bar, on mobile and on desktop
-private const val REPLAY_LIST_ITEMS_BEFORE_REPLAYS = 4
+// the filters bar, the header, the hint about outdated replays, the banner about unidentified replays and the selection
+// bar, on mobile and on desktop
+private const val REPLAY_LIST_ITEMS_BEFORE_REPLAYS = 5
 
 @Composable
 fun TeamReplayTab(viewModel: TeamReplayViewModel) {
@@ -133,6 +135,9 @@ fun TeamReplayTab(viewModel: TeamReplayViewModel) {
         }
         if (viewModel.replayToRemove != null) {
             RemoveReplayDialog(viewModel)
+        }
+        if (viewModel.showSdNamesDialog) {
+            SdNamesDialog(viewModel)
         }
     }
 }
@@ -334,7 +339,7 @@ internal fun ViewReplayButton(
         }
         return
     }
-    val asP2 = !team.sdNames.containsName(replay.player1.name)
+    val asP2 = !replay.isYouPlayer1(team.sdNames)
     var browserUrl = url.removeSuffix(".json")
     if (asP2) {
         browserUrl += "?p2"
@@ -349,21 +354,6 @@ internal fun ViewReplayButton(
     }
     if (showViewer) {
         ReplayViewerDialog(url, browserUrl, replay.textToCopy(), asP2, onDismissRequest = { showViewer = false })
-    }
-}
-
-@Composable
-internal fun EditSdNamesButton(viewModel: TeamReplayViewModel) {
-    val navigator = LocalAppNavigator.current
-    val guardedChange = rememberGuardedChange()
-
-    // don't push because when coming to the screen, this screen doesn't recompose and take into account the updated team
-    OutlinedButton(onClick = {
-        guardedChange {
-            navigator.replace(AppRoute.EditTeam(viewModel.team.id, redirectToTeamlytics = true))
-        }
-    }) {
-        Text("Edit Showdown Names")
     }
 }
 
@@ -566,6 +556,8 @@ internal fun VsText(
     isInternalMatch: Boolean,
     replay: ReplayAnalytics,
     modifier: Modifier = Modifier,
+    // no player is the team's: which one to see it from is unknown
+    isUnidentified: Boolean = false,
     // in its series' card, which already tells the opponent: the game's number is enough
     inSeries: Boolean = false,
     // the card is folded: its notes aren't shown
@@ -574,7 +566,9 @@ internal fun VsText(
     val gameTitle = replay.bestOf?.takeIf { inSeries }?.let { "Game ${it.game}" }
     val text = when {
         gameTitle != null -> gameTitle
-        gameOutcome == GameOutcome.UNKNOWN -> "${currentPlayer.name.value}\nVS\n${opponentPlayer.name.value}"
+        // in the replay's order, as neither is the team's
+        isUnidentified -> "${replay.player1.name.value} VS ${replay.player2.name.value}"
+        gameOutcome == GameOutcome.UNKNOWN -> "${currentPlayer.name.value} VS ${opponentPlayer.name.value}"
         // both players are the user's: the outcome is the first one's
         isInternalMatch -> "${currentPlayer.name.value} VS ${opponentPlayer.name.value}"
         else -> "VS ${opponentPlayer.name.value}"
@@ -585,7 +579,6 @@ internal fun VsText(
                 text = text,
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = if (gameTitle != null) FontWeight.Bold else null,
-                textAlign = if (gameOutcome != GameOutcome.UNKNOWN || gameTitle != null) null else TextAlign.Center,
                 overflow = TextOverflow.Ellipsis,
                 maxLines = 1
             )
@@ -620,6 +613,19 @@ internal fun VsText(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
+        }
+        if (isUnidentified) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                WarningIcon()
+                Spacer(Modifier.width(4.dp))
+                Text(
+                    text = "Neither player is among the team's Showdown names",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.warningColors.accent,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
     }
 }

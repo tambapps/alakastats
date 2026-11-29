@@ -15,6 +15,7 @@ import com.tambapps.pokemon.alakastats.domain.model.ReplayAnalytics
 import com.tambapps.pokemon.alakastats.domain.model.Teamlytics
 import com.tambapps.pokemon.alakastats.domain.model.TeamlyticsData
 import com.tambapps.pokemon.alakastats.domain.model.TeamlyticsNotes
+import com.tambapps.pokemon.alakastats.domain.model.UserName
 import com.tambapps.pokemon.alakastats.domain.model.withComputedElo
 import com.tambapps.pokemon.alakastats.domain.model.withContext
 import com.tambapps.pokemon.alakastats.domain.repository.FormatDataRepository
@@ -191,6 +192,14 @@ class TeamlyticsViewModel(
         val currentTeam = originalTeam
         val replays = currentTeam.replays.map { replacements[it] ?: it }
         return save(currentTeam.copy(replays = replays.withComputedElo())).also { onReplaysModified() }
+    }
+
+    override suspend fun setSdNames(names: List<UserName>): Either<DomainError, Unit> {
+        val currentTeam = originalTeam
+        val sdNames = names.distinctBy { it.value.lowercase() }
+        if (sdNames == currentTeam.sdNames) return Unit.right()
+        // the filters match the replays with the team's player, which changes for the replays now (un)identified
+        return save(currentTeam.copy(sdNames = sdNames)).also { onReplaysModified() }
     }
 
     /**

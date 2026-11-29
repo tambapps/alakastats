@@ -38,6 +38,7 @@ import com.tambapps.pokemon.alakastats.domain.model.ReplayAnalytics
 import com.tambapps.pokemon.alakastats.domain.model.Teamlytics
 import com.tambapps.pokemon.alakastats.domain.model.getGameOutcome
 import com.tambapps.pokemon.alakastats.domain.model.isInternalMatch
+import com.tambapps.pokemon.alakastats.domain.model.isUnidentified
 import com.tambapps.pokemon.alakastats.domain.model.getPlayers
 import com.tambapps.pokemon.alakastats.ui.composables.ExpansionTile
 import com.tambapps.pokemon.alakastats.ui.composables.GameOutcomeCard
@@ -79,6 +80,9 @@ internal fun TeamReplayTabDesktop(viewModel: TeamReplayViewModel, scrollState: L
         }
         item {
             ReloadOutdatedReplaysHint(viewModel, Modifier.padding(bottom = 16.dp))
+        }
+        item {
+            UnidentifiedReplaysBanner(viewModel, Modifier.padding(bottom = 16.dp))
         }
         replaySelectionItem(viewModel)
         itemsIndexed(viewModel.replayItems) { index, item ->
@@ -124,7 +128,8 @@ fun ExpandableDesktopReplay(
             gameOutput,
             currentPlayer = currentPlayer,
             opponentPlayer = opponentPlayer,
-            viewModel = null
+            viewModel = null,
+            isUnidentified = team.isUnidentified(replay),
         )
     }
 }
@@ -166,7 +171,8 @@ fun DesktopReplay(viewModel: TeamReplayViewModel, team: Teamlytics, replay: Repl
             gameOutput,
             currentPlayer = currentPlayer,
             opponentPlayer = opponentPlayer,
-            viewModel
+            viewModel,
+            isUnidentified = team.isUnidentified(replay),
         )
         Spacer(Modifier.height(8.dp))
     }
@@ -192,9 +198,15 @@ private fun HeadRow(
         // the card's click selects it
         selected?.let { Checkbox(checked = it, onCheckedChange = null, modifier = Modifier.padding(end = 8.dp)) }
         GameOutcomeCard(gameOutcome)
-        VsText(currentPlayer, opponentPlayer, gameOutcome, team.isInternalMatch(replay), replay, inSeries = inSeries)
+        val isUnidentified = team.isUnidentified(replay)
+        VsText(currentPlayer, opponentPlayer, gameOutcome, team.isInternalMatch(replay), replay, inSeries = inSeries,
+            isUnidentified = isUnidentified)
         Spacer(Modifier.width(16.dp))
-        if (inSeries) {
+        if (isUnidentified) {
+            // the opponent's team is unknown: the card shows both
+            Spacer(Modifier.weight(1f))
+            viewModel?.let { EditSdNamesButton(it) }
+        } else if (inSeries) {
             // the series' card shows the team and its sheet, and the game what was brought, just below
             Spacer(Modifier.weight(1f))
         } else if (gameOutcome != GameOutcome.UNKNOWN) {
@@ -235,28 +247,26 @@ private fun ReplayContent(
     currentPlayer: Player,
     opponentPlayer: Player,
     viewModel: TeamReplayViewModel?,
+    isUnidentified: Boolean,
 ) {
-    if (gameOutcome == GameOutcome.UNKNOWN) {
-        DesktopSdNamesWarning(viewModel)
-    } else {
-        Row(
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            DesktopPlayer(
-                modifier = Modifier.weight(1f),
-                player = currentPlayer,
-                playerName = "You",
-                useAlternativeSurfaceContainer = viewModel == null,
-                isYouPlayer = true
-            )
-            Spacer(Modifier.width(8.dp))
-            DesktopPlayer(
-                modifier = Modifier.weight(1f),
-                player = opponentPlayer,
-                playerName = "Opponent",
-                useAlternativeSurfaceContainer = viewModel == null
-            )
-        }
+    Row(
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        // neither player is the team's: both are shown by their names, in the replay's order
+        DesktopPlayer(
+            modifier = Modifier.weight(1f),
+            player = if (isUnidentified) replay.player1 else currentPlayer,
+            playerName = if (isUnidentified) replay.player1.name.value else "You",
+            useAlternativeSurfaceContainer = viewModel == null,
+            isYouPlayer = true
+        )
+        Spacer(Modifier.width(8.dp))
+        DesktopPlayer(
+            modifier = Modifier.weight(1f),
+            player = if (isUnidentified) replay.player2 else opponentPlayer,
+            playerName = if (isUnidentified) replay.player2.name.value else "Opponent",
+            useAlternativeSurfaceContainer = viewModel == null
+        )
     }
     if (!replay.notes.isNullOrBlank()) {
         Spacer(Modifier.height(4.dp))
@@ -266,20 +276,6 @@ private fun ReplayContent(
             textAlign = TextAlign.Center
         )
         Spacer(Modifier.height(16.dp))
-    }
-}
-
-@Composable
-private fun DesktopSdNamesWarning(viewModel: TeamReplayViewModel?) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(
-            "⚠\uFE0F your showdown names didn't match with any player of this game",
-            style = MaterialTheme.typography.bodyLarge
-        )
-        Spacer(Modifier.width(16.dp))
-        viewModel?.let { EditSdNamesButton(it) }
     }
 }
 

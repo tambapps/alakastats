@@ -16,34 +16,65 @@ import kotlin.jvm.JvmInline
 // showdown names aren't case-sensitive, and the replays of a same player can have different cases
 fun List<UserName>.containsName(name: UserName?) = name != null && any { it.matches(name) }
 
+/**
+ * Whether the team's player is the player 1. A manual replay's is, by construction: it keeps being the team's even when
+ * its name was removed from the sdNames since. An unidentified replay's is said to be the player 2
+ */
+fun ReplayAnalytics.isYouPlayer1(sdNames: List<UserName>) = isManual || sdNames.containsName(player1.name)
+
+/**
+ * Whether no player of the replay is one of the team's sdNames: the app can't tell which one is the team's, so the
+ * player 2 is taken for it, maybe wrongly. A manual replay is always identified
+ */
+fun ReplayAnalytics.isUnidentified(sdNames: List<UserName>) = !isManual && players.none { sdNames.containsName(it.name) }
+
+fun Teamlytics.isUnidentified(replay: ReplayAnalytics) = replay.isUnidentified(sdNames)
+
+val Teamlytics.unidentifiedReplays get() = replays.filter { it.isUnidentified(sdNames) }
+
+/**
+ * The names of the players of the unidentified replays, one of which may be a name of the team's missing from its
+ * sdNames: the most frequent first, as a name in several of them is more likely the team's
+ */
+fun Teamlytics.unidentifiedPlayerNames(): List<UnidentifiedPlayerName> = unidentifiedReplays
+    .flatMap { replay -> replay.players.map { it.name }.distinctBy { it.value.lowercase() } }
+    .groupBy { it.value.lowercase() }
+    .map { (_, names) -> UnidentifiedPlayerName(names.first(), names.size) }
+    .sortedWith(compareByDescending<UnidentifiedPlayerName> { it.replayCount }.thenBy { it.name.value.lowercase() })
+
+/** @param replayCount the number of unidentified replays the player is in */
+data class UnidentifiedPlayerName(val name: UserName, val replayCount: Int)
+
 fun Teamlytics.getOpponentPlayer(replay: ReplayAnalytics) =
-    if (sdNames.containsName(replay.player1.name)) replay.player2
+    if (replay.isYouPlayer1(sdNames)) replay.player2
     else replay.player1
 
 fun Teamlytics.getYouPlayer(replay: ReplayAnalytics) =
-    if (sdNames.containsName(replay.player1.name)) replay.player1
+    if (replay.isYouPlayer1(sdNames)) replay.player1
     else replay.player2
 
 fun Teamlytics.getPlayers(replay: ReplayAnalytics): Pair<Player, Player> =
-    if (sdNames.containsName(replay.player1.name)) replay.player1 to replay.player2
+    if (replay.isYouPlayer1(sdNames)) replay.player1 to replay.player2
     else replay.player2 to replay.player1
 
 // a match between two of the team's sdNames: it tells nothing about the team, so it isn't counted in the stats
-fun ReplayAnalytics.isInternalMatch(sdNames: List<UserName>) = players.all { sdNames.containsName(it.name) }
+fun ReplayAnalytics.isInternalMatch(sdNames: List<UserName>) = !isManual && players.all { sdNames.containsName(it.name) }
 
 fun Teamlytics.isInternalMatch(replay: ReplayAnalytics) = replay.isInternalMatch(sdNames)
 
-fun Teamlytics.getGameOutcome(replay: ReplayAnalytics) = when {
+fun ReplayAnalytics.getGameOutcome(sdNames: List<UserName>) = when {
     // the player 1 is the "you" player
-    isInternalMatch(replay) -> when {
-        replay.hasWon(replay.player1) -> GameOutcome.WIN
-        replay.hasWon(replay.player2) -> GameOutcome.LOOSE
+    isManual || isInternalMatch(sdNames) -> when {
+        hasWon(player1) -> GameOutcome.WIN
+        hasWon(player2) -> GameOutcome.LOOSE
         else -> GameOutcome.UNKNOWN
     }
-    sdNames.containsName(replay.winner) -> GameOutcome.WIN
-    sdNames.containsName(replay.looser) -> GameOutcome.LOOSE
+    sdNames.containsName(winner) -> GameOutcome.WIN
+    sdNames.containsName(looser) -> GameOutcome.LOOSE
     else -> GameOutcome.UNKNOWN
 }
+
+fun Teamlytics.getGameOutcome(replay: ReplayAnalytics) = replay.getGameOutcome(sdNames)
 
 class TeamlyticsContext(val team: Teamlytics) {
     val ReplayAnalytics.gameOutcome: GameOutcome
