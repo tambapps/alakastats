@@ -2,6 +2,7 @@ package com.tambapps.pokemon.alakastats.ui.screen.teamlytics
 
 import alakastats.composeapp.generated.resources.Res
 import alakastats.composeapp.generated.resources.add
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -41,6 +42,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.swmansion.kmpwheelpicker.rememberWheelPickerState
 import com.tambapps.pokemon.PokemonName
@@ -322,25 +324,49 @@ internal fun PokemonFilterButton(
         if (pokemons.isNotEmpty()) {
             Spacer(Modifier.width(if (isCompact) 4.dp else 8.dp))
 
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                val iconSize = if (isCompact) 32.dp else 40.dp
-                val offset = iconSize * - 0.2f
-                pokemons.chunked(3).forEach { pokemonChunk ->
-                    Row {
-                        pokemonChunk.forEach { p ->
-                            PokemonSprite(
-                                p.name,
-                                Modifier.size(iconSize)
-                                    .scale(1.5f)
-                                    .offset(y = offset)
-                            )
-                        }
+            val iconSize = if (isCompact) 32.dp else 40.dp
+            // the leads first, as everywhere else ("Lead" then "Back"), on the lead chips' color of the dialog
+            val (leads, others) = pokemons.partition { it.asLead }
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                if (leads.isNotEmpty()) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier
+                            .background(MaterialTheme.colorScheme.secondaryContainer, RoundedCornerShape(8.dp))
+                            .padding(horizontal = 4.dp, vertical = 2.dp)
+                    ) {
+                        FilterSpriteGrid(leads, iconSize)
+                        Text(
+                            "Lead",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSecondaryContainer,
+                        )
                     }
+                }
+                if (others.isNotEmpty()) {
+                    FilterSpriteGrid(others, iconSize)
                 }
             }
             Spacer(Modifier.width(18.dp))
 
             ClearIcon(onClear)
+        }
+    }
+}
+
+// up to 3 on a row, balanced: 4 Pokémon on 2 rows of 2, 5 on 3 + 2, 6 on 2 rows of 3
+internal fun spriteGridColumns(count: Int) = if (count <= 3) count else (count + 1) / 2
+
+@Composable
+private fun FilterSpriteGrid(pokemons: List<PokemonFilter>, iconSize: Dp) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        pokemons.chunked(spriteGridColumns(pokemons.size)).forEach { row ->
+            Row {
+                row.forEach { p -> PokemonSprite(p.name, Modifier.size(iconSize)) }
+            }
         }
     }
 }

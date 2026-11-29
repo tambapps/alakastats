@@ -62,6 +62,11 @@ class PokemonsFilterTest {
     }
 
     @Test
+    fun spritesAreOnBalancedRows() {
+        assertEquals(listOf(1, 2, 3, 2, 3, 3), (1..6).map(::spriteGridColumns))
+    }
+
+    @Test
     fun noLeadInAFilterWithoutLeads() {
         val pokemons = listOf(incineroar, rillaboom)
         assertFalse(team.canToggleLead(pokemons, incineroar))

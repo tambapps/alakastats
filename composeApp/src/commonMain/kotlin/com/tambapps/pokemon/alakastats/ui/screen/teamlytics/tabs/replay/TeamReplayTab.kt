@@ -632,17 +632,14 @@ internal fun VsText(
 
 @Composable
 fun NoReplay(viewModel: TeamlyticsFiltersTabViewModel) {
-    Box(
-        modifier = Modifier.fillMaxSize(),
-        contentAlignment = Alignment.Center
-    ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
+    // the message below the filters, not under them: on mobile, the filters reach the middle of the screen
+    Column(Modifier.fillMaxSize()) {
+        FiltersBar(viewModel, Modifier.padding(16.dp))
+        Box(
+            modifier = Modifier.fillMaxWidth().weight(1f),
+            contentAlignment = Alignment.Center
         ) {
             Text(if (!viewModel.useCase.hasFilteredReplays) "No replays were found" else "No replays matched the filters")
         }
-
-        FiltersBar(viewModel, Modifier.align(Alignment.TopStart).padding(16.dp))
     }
 }
