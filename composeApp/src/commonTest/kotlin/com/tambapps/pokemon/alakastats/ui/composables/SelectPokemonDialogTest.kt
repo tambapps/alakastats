@@ -47,15 +47,25 @@ class SelectPokemonDialogTest {
         assertEquals(listOf(charizard), search("caufeu"))
     }
 
+    // e.g. the Megas the sprites' mapping doesn't have
     @Test
-    fun onlyTheLegalPokemonAreListed() {
-        val sirfetchd = PokemonName("sirfetch-d")
-        val all = pokemons + sirfetchd
-        // the legal names written otherwise
-        val legal = listOf(PokemonName("charizard"), PokemonName("Sirfetch’d"))
-        assertEquals(listOf(charizard, sirfetchd), legalOnly(all, legal))
-        // unknown legal Pokémon: all of them
-        assertEquals(all, legalOnly(all, emptyList()))
+    fun theLegalPokemonAreListedWhenKnown() {
+        val megaRaichuX = PokemonName("raichu-mega-x")
+        val vivillon = PokemonName("vivillon")
+        val vivillonPolar = PokemonName("vivillon-polar")
+        val hangry = PokemonName("morpeko-hangry")
+        val legal = listOf(charizard, megaRaichuX, vivillon, vivillonPolar, hangry)
+        // without the cosmetic forms, the same Pokémon, nor the forms only taken in battle
+        assertEquals(
+            listOf(charizard, megaRaichuX, vivillon),
+            selectablePokemons(pokemons, legal, battleOnlyForms = listOf(hangry), cosmeticForms = listOf(PokemonName("Vivillon-Polar"))),
+        )
+    }
+
+    @Test
+    fun allThePokemonAreListedWhenTheLegalOnesArentKnown() {
+        val hangry = PokemonName("morpeko-hangry")
+        assertEquals(pokemons, selectablePokemons(pokemons + hangry, emptyList(), listOf(hangry), emptyList()))
     }
 
     @Test

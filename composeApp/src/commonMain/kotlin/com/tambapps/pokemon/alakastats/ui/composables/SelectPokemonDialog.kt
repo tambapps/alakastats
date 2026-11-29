@@ -109,8 +109,9 @@ fun SelectPokemonDialog(
  *
  * @param confirmButtonText the text of the button importing a pokepaste
  * @param containsValidator whether a Pokémon was already selected: listed, but not selectable
- * @param format the regulation whose legal Pokémon only are listed, all of them when its legal Pokémon aren't known
- * (e.g. no regulation)
+ * @param allPokemons the Pokémon listed when the regulation's legal Pokémon aren't known
+ * @param format the regulation whose legal Pokémon are listed, instead of [allPokemons] (e.g. the Megas that have no
+ * entry in the sprites' mapping). [allPokemons] when they aren't known (e.g. no regulation)
  */
 @Composable
 fun SelectPokemonDialog(
@@ -119,7 +120,7 @@ fun SelectPokemonDialog(
     title: String,
     confirmButtonText: String,
     containsValidator: (PokemonName) -> Boolean = { false },
-    // the pokemons that can be selected
+    // the pokemons that can be selected, without a regulation's legal Pokémon
     allPokemons: List<PokemonName> = availablePokemonNames(),
     // if set, the text field is multiline and also accepts a pokepaste, whose first pokemon is selected
     onPokepasteSelect: ((Pokemon) -> Unit)? = null,
@@ -137,14 +138,15 @@ fun SelectPokemonDialog(
     val battleOnlyForms by produceState(emptyList<PokemonName>()) {
         value = staticPokemonDataRepository.get().battleOnlyForms
     }
-    val selectablePokemons = remember(allPokemons, legalPokemons, battleOnlyForms) {
-        withoutForms(legalOnly(allPokemons, legalPokemons), battleOnlyForms)
+    // for the French names (a Pokémon is searched by its English or French name), and the cosmetic forms
+    val pokedexRepository = koinInject<PokedexRepository>()
+    val pokedex by produceState<Pokedex?>(null) { value = pokedexRepository.getPokedex().getOrNull() }
+    val selectablePokemons = remember(allPokemons, legalPokemons, battleOnlyForms, pokedex) {
+        val cosmeticForms = pokedex?.species?.flatMap { it.cosmeticForms }.orEmpty()
+        selectablePokemons(allPokemons, legalPokemons, battleOnlyForms, cosmeticForms)
     }
     // more than one line: a pokepaste
     val isPokepaste = onPokepasteSelect != null && text.trim().contains('\n')
-    // for the French names: a Pokémon is searched by its English or French name
-    val pokedexRepository = koinInject<PokedexRepository>()
-    val pokedex by produceState<Pokedex?>(null) { value = pokedexRepository.getPokedex().getOrNull() }
     val frenchNames = remember(pokedex, selectablePokemons) {
         val loaded = pokedex ?: return@remember emptyMap()
         selectablePokemons.mapNotNull { name -> loaded.frenchNameOf(name)?.let { name to it } }.toMap()
@@ -321,14 +323,17 @@ private suspend fun LazyListState.keepVisible(index: Int) {
 }
 
 /**
- * The Pokémon that are legal, compared by their names without case and punctuation (the app's names come from
- * several places, e.g. sirfetch-d and Sirfetch’d). All of them when the legal ones aren't known (empty)
+ * The Pokémon the picker lists: a regulation's legal Pokémon when they're known, but its cosmetic forms (e.g.
+ * Vivillon-Polar, the same Pokémon as Vivillon); else all of them. Never the forms only taken in battle
  */
-internal fun legalOnly(pokemons: List<PokemonName>, legalPokemons: List<PokemonName>): List<PokemonName> {
-    if (legalPokemons.isEmpty()) return pokemons
-    val legal = legalPokemons.mapTo(HashSet()) { foldName(it.value) }
-    return pokemons.filter { foldName(it.value) in legal }
-}
+internal fun selectablePokemons(
+    allPokemons: List<PokemonName>,
+    legalPokemons: List<PokemonName>,
+    battleOnlyForms: List<PokemonName>,
+    cosmeticForms: List<PokemonName>,
+): List<PokemonName> =
+    if (legalPokemons.isNotEmpty()) withoutForms(legalPokemons, battleOnlyForms + cosmeticForms)
+    else withoutForms(allPokemons, battleOnlyForms)
 
 /** The Pokémon but some forms (e.g. the forms only taken in battle), compared by their names without case and punctuation */
 internal fun withoutForms(pokemons: List<PokemonName>, forms: List<PokemonName>): List<PokemonName> {
