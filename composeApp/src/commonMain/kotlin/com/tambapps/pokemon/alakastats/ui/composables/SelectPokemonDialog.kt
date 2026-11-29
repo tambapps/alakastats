@@ -69,7 +69,6 @@ import com.tambapps.pokemon.alakastats.domain.model.foldName
 import com.tambapps.pokemon.alakastats.domain.repository.PokedexRepository
 import com.tambapps.pokemon.alakastats.domain.repository.StaticFormatDataRepository
 import com.tambapps.pokemon.alakastats.domain.repository.StaticPokemonDataRepository
-import com.tambapps.pokemon.alakastats.ui.model.PokemonFilter
 import com.tambapps.pokemon.alakastats.ui.service.PokemonSprite
 import com.tambapps.pokemon.alakastats.ui.service.availablePokemonNames
 import com.tambapps.pokemon.alakastats.ui.service.imageName
@@ -82,24 +81,6 @@ import org.koin.compose.koinInject
 private const val POKEPASTE_MAX_LINES = 10
 private val DESKTOP_DIALOG_WIDTH = 520.dp
 private val DESKTOP_DIALOG_HEIGHT = 640.dp
-
-@Composable
-fun SelectPokemonDialog(
-    containsValidator: (PokemonName) -> Boolean,
-    asLead: Boolean,
-    onAdd: (PokemonFilter) -> Unit,
-    onDismissRequest: () -> Unit,
-    title: String,
-    confirmButtonText: String,
-    format: Format = Format.NONE,
-) = SelectPokemonDialog(
-    onSelect = { onAdd.invoke(PokemonFilter(it, asLead)) },
-    onDismissRequest = onDismissRequest,
-    title = title,
-    confirmButtonText = confirmButtonText,
-    containsValidator = containsValidator,
-    format = format,
-)
 
 /**
  * A search of a Pokémon by its English or French name, its results listed under the text field: a Pokémon is selected

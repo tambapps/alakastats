@@ -72,7 +72,6 @@ import com.tambapps.pokemon.alakastats.ui.theme.LocalIsCompact
 import com.tambapps.pokemon.alakastats.ui.theme.defaultIconColor
 import com.tambapps.pokemon.alakastats.util.isSdNameValid
 import org.jetbrains.compose.resources.painterResource
-import kotlin.jvm.JvmInline
 
 private class FiltersViewModel(
     private val useCase: ManageReplayFiltersUseCase,
@@ -81,8 +80,7 @@ private class FiltersViewModel(
     fun applyFilters(filters: ReplayFilters) = useCase.applyFilters(filters)
 }
 
-@JvmInline
-private value class AddPokemonDialogState(val asLead: Boolean)
+internal const val MAX_LEADS = 2
 
 internal data class PokemonsFilter(
     val shortTitle: String,
@@ -90,7 +88,20 @@ internal data class PokemonsFilter(
     val pokemons: List<PokemonFilter>,
     val allowLead: Boolean,
     val max: Int,
-)
+) {
+    fun canAdd(pokemons: List<PokemonFilter>) = pokemons.size < max
+
+    fun leadCount(pokemons: List<PokemonFilter>) = pokemons.count { it.asLead }
+
+    // a lead can always stop leading, a Pokémon can lead while less than 2 do
+    fun canToggleLead(pokemons: List<PokemonFilter>, pokemon: PokemonFilter) =
+        allowLead && (pokemon.asLead || leadCount(pokemons) < MAX_LEADS)
+
+    // the Pokémon switched to or from lead, the list unchanged when it can't be
+    fun toggleLead(pokemons: List<PokemonFilter>, pokemon: PokemonFilter): List<PokemonFilter> =
+        if (!canToggleLead(pokemons, pokemon)) pokemons
+        else pokemons.map { if (it == pokemon) it.copy(asLead = !it.asLead) else it }
+}
 
 @Composable
 fun FiltersBar(
@@ -184,7 +195,7 @@ internal fun SetPokemonFilterDialog(
     format: Format = Format.NONE,
 ) {
     val pokemons = remember { mutableStateListOf<PokemonFilter>().apply { addAll(filter.pokemons) } }
-    var addPokemonDialogState by remember { mutableStateOf<AddPokemonDialogState?>(null) }
+    var showAddPokemonDialog by remember { mutableStateOf(false) }
 
     AlertDialog(
         title = {
@@ -201,32 +212,22 @@ internal fun SetPokemonFilterDialog(
                         PokemonFilterChip(
                             pokemonName = pokemonFilter.name,
                             onClick = { pokemons.remove(pokemonFilter) },
-                            asLead = pokemonFilter.asLead
+                            asLead = pokemonFilter.asLead,
+                            onToggleLead = if (!filter.allowLead) null else ({
+                                val toggled = filter.toggleLead(pokemons, pokemonFilter)
+                                pokemons.clear()
+                                pokemons.addAll(toggled)
+                            }),
+                            canToggleLead = filter.canToggleLead(pokemons, pokemonFilter),
+                            onRemove = { pokemons.remove(pokemonFilter) },
                         )
                     }
                 }
 
-                if (filter.allowLead && pokemons.count { it.asLead } < 2) {
+                if (filter.canAdd(pokemons)) {
                     Spacer(Modifier.height(8.dp))
                     OutlinedButton(
-                        onClick = { addPokemonDialogState = AddPokemonDialogState(asLead = true) },
-                        shape = CircleShape,
-                        contentPadding = PaddingValues(0.dp),
-                    ) {
-                        Icon(
-                            painter = painterResource(Res.drawable.add),
-                            contentDescription = "Add Lead Pokemon",
-                            tint = MaterialTheme.colorScheme.defaultIconColor
-                        )
-                        Text("Add Lead Pokemon")
-                        Spacer(Modifier.width(8.dp))
-                    }
-                }
-
-                if (pokemons.size < filter.max) {
-                    Spacer(Modifier.height(8.dp))
-                    OutlinedButton(
-                        onClick = { addPokemonDialogState = AddPokemonDialogState(asLead = false) },
+                        onClick = { showAddPokemonDialog = true },
                         shape = CircleShape,
                         contentPadding = PaddingValues(0.dp),
                     ) {
@@ -264,23 +265,23 @@ internal fun SetPokemonFilterDialog(
         onDismissRequest = onDismiss
     )
 
-    addPokemonDialogState?.let { state ->
+    if (showAddPokemonDialog) {
         val pickOtherState = remember { mutableStateOf(false) }
+        // added as a non-lead, the chip's "Lead" checkbox switching it
+        val add = { name: PokemonName -> pokemons.add(PokemonFilter(name, asLead = false)) }
         if (!pickOtherState.value && myPokemons != null && myPokemons.isNotEmpty()) {
             AddMyPokemonNameDialog(
                 containsValidator = { pName -> pokemons.isNotEmpty() && pokemons.any { it.name.matches(pName) } },
-                onDismissRequest = { addPokemonDialogState = null },
-                asLead = state.asLead,
-                onAdd = { pokemons.add(it) },
+                onDismissRequest = { showAddPokemonDialog = false },
+                onAdd = { add(it) },
                 myPokemons = myPokemons,
                 pickOtherState = pickOtherState
             )
         } else {
             SelectPokemonDialog(
                 containsValidator = { pName -> pokemons.isNotEmpty() && pokemons.any { it.name.matches(pName) } },
-                onDismissRequest = { addPokemonDialogState = null },
-                asLead = state.asLead,
-                onAdd = { pokemons.add(it) },
+                onDismissRequest = { showAddPokemonDialog = false },
+                onSelect = { add(it) },
                 title = "Add Pokemon Filter",
                 confirmButtonText = "Add",
                 format = format,
@@ -547,8 +548,7 @@ private fun UsernameButton(viewModel: FiltersViewModel) {
 private fun AddMyPokemonNameDialog(
     myPokemons: List<PokemonName>,
     containsValidator: (PokemonName) -> Boolean,
-    asLead: Boolean,
-    onAdd: (PokemonFilter) -> Unit,
+    onAdd: (PokemonName) -> Unit,
     onDismissRequest: () -> Unit,
     pickOtherState: MutableState<Boolean>
 ) {
@@ -561,7 +561,7 @@ private fun AddMyPokemonNameDialog(
         } else if (containsValidator.invoke(pokemonName)) {
             snackBar.show("${pokemonName.pretty} was already selected", SnackBar.Severity.ERROR)
         } else {
-            onAdd.invoke(PokemonFilter(pokemonName, asLead))
+            onAdd.invoke(pokemonName)
         }
         onDismissRequest.invoke()
     }
