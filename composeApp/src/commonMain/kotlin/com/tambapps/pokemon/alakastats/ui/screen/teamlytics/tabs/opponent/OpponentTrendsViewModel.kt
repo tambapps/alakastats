@@ -123,8 +123,10 @@ class MatchupsViewModel(
         val stats = buildMap {
             for (replay in replays) {
                 for (pokemonName in replayPokemonsSupplier.invoke(this@withContext, replay)) {
-                    val currentStats = getOrPut(pokemonName.baseNormalized) { statGenerator.invoke(pokemonName) }
-                    this[pokemonName.baseNormalized] = statUpdater.invoke(this@withContext, replay, currentStats)
+                    // by Pokémon, its cosmetic forms aside: not by species, which would merge e.g. Rotom-Wash and Rotom-Heat
+                    val key = pokemonName.cosmeticNormalized
+                    val currentStats = getOrPut(key) { statGenerator.invoke(pokemonName) }
+                    this[key] = statUpdater.invoke(this@withContext, replay, currentStats)
                 }
             }
         }.values

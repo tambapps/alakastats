@@ -31,21 +31,22 @@ data class ReplayFilters(
      * holding its Mega Stone; without (CTS), the Pokémon that Mega Evolved into it
      */
     private fun teamMatches(player: Player, pokemonFilters: List<PokemonFilter>): Boolean = pokemonFilters.all { filter ->
+        // the team preview may hide the form, e.g. Gourgeist for any size
         val inTeam = if (filter.name.isMega) player.hasMegaInTeam(filter.name)
-        else player.teamPreview.pokemons.any { it.name.matches(filter.name) }
+        else player.teamPreview.pokemons.any { it.name.teamPreviewMatches(filter.name) }
         inTeam && (!filter.asLead || leads(player, filter.name))
     }
 
     /** Whether the Pokémon was played: for a Mega, played and Mega Evolved into it (with its Mega Stone) */
     private fun selectionMatches(player: Player, pokemonFilters: List<PokemonFilter>): Boolean = pokemonFilters.all { filter ->
         val selected = if (filter.name.isMega) player.hasSelected(filter.name) && player.hasMegaEvolvedInto(filter.name)
-        else player.selection.any { it.matches(filter.name) }
+        else player.selection.any { it.cosmeticMatches(filter.name) }
         selected && (!filter.asLead || leads(player, filter.name))
     }
 
     // a Mega leads as its base form, the one sent in
     private fun leads(player: Player, pokemonName: PokemonName) =
-        if (pokemonName.isMega) player.isLead(pokemonName) else player.lead.any { it.matches(pokemonName) }
+        if (pokemonName.isMega) player.isLead(pokemonName) else player.lead.any { it.cosmeticMatches(pokemonName) }
 }
 
 data class PokemonFilter(

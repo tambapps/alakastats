@@ -318,11 +318,11 @@ class ManualReplayViewModel(
     }
 
     // mega forms are stored as their base form, with the mega switch turned on
-    private val PokemonName.baseForm get() = if (isMega) baseNormalized else normalized
+    // (keeping the gender deciding the mega, e.g. meowstic-f for meowstic-f-mega)
+    private val PokemonName.baseForm get() = if (isMega) MegaUtils.getPokemonOfMega(this) else normalized
 
     // the picked mega form tells us which mega stone it holds
-    private fun megaStoneOf(megaName: PokemonName) = MegaUtils.getMegaStones(megaName)
-        .find { MegaUtils.getMegaPokemon(it)?.matches(megaName) == true }
+    private fun megaStoneOf(megaName: PokemonName) = MegaUtils.getMegaStonesOf(megaName).firstOrNull()
 
     fun removeOpponentPokemon(pokemonState: OpponentPokemonState) {
         opponentPokemonStates.remove(pokemonState)

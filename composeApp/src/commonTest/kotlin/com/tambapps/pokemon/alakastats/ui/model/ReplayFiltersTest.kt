@@ -48,9 +48,10 @@ class ReplayFiltersTest {
         selection: List<PokemonName>,
         ots: OpenTeamSheet? = null,
         megaEvolution: MegaEvolution? = null,
+        team: List<PokemonName> = listOf(charizard, incineroar),
     ) = Player(
         name = UserName(name),
-        teamPreview = TeamPreview(listOf(charizard, incineroar).map { TeamPreviewPokemon(it, 50) }),
+        teamPreview = TeamPreview(team.map { TeamPreviewPokemon(it, 50) }),
         selection = selection,
         beforeElo = null,
         afterElo = null,
@@ -119,6 +120,81 @@ class ReplayFiltersTest {
         val notLeading = opponent(selection = listOf(incineroar, PokemonName("Garchomp"), charizard), megaStone = "Charizardite Y")
         assertFalse(selection(megaCharizardY, asLead = true).matches(notLeading))
         assertTrue(selection(megaCharizardY).matches(notLeading))
+    }
+
+    // Showdown hides Gourgeist's size at team preview (Gourgeist-*, read as gourgeist), but shows it once sent in
+    private val formsOpponent = player(
+        "opponent",
+        team = listOf("rotom-wash", "gourgeist", "vivillon-polar", "alcremie-ruby-cream").map(::PokemonName),
+        selection = listOf("rotom-wash", "gourgeist-large", "alcremie-ruby-cream").map(::PokemonName),
+    )
+
+    @Test
+    fun aFormIsADifferentPokemonInTheTeam() {
+        assertTrue(team(PokemonName("rotom-wash")).matches(formsOpponent))
+        assertFalse(team(PokemonName("rotom-heat")).matches(formsOpponent))
+        assertFalse(team(PokemonName("rotom")).matches(formsOpponent))
+    }
+
+    @Test
+    fun ursalunaAndUrsalunaBloodmoonAreDifferentPokemon() {
+        val bloodmoon = PokemonName("ursaluna-bloodmoon")
+        val ursaluna = PokemonName("ursaluna")
+        val withBloodmoon = player("opponent", team = listOf(bloodmoon, incineroar), selection = listOf(bloodmoon, incineroar))
+        val withUrsaluna = player("opponent", team = listOf(ursaluna, incineroar), selection = listOf(ursaluna, incineroar))
+        assertTrue(team(bloodmoon).matches(withBloodmoon))
+        assertTrue(selection(bloodmoon, asLead = true).matches(withBloodmoon))
+        assertFalse(team(ursaluna).matches(withBloodmoon))
+        assertFalse(selection(ursaluna).matches(withBloodmoon))
+        assertTrue(team(ursaluna).matches(withUrsaluna))
+        assertFalse(team(bloodmoon).matches(withUrsaluna))
+    }
+
+    @Test
+    fun aFormHiddenAtTeamPreviewIsInTheTeam() {
+        assertTrue(team(PokemonName("gourgeist-large")).matches(formsOpponent))
+        assertTrue(team(PokemonName("gourgeist-small")).matches(formsOpponent))
+    }
+
+    @Test
+    fun aCosmeticFormIsThePokemon() {
+        assertTrue(team(PokemonName("vivillon")).matches(formsOpponent))
+        assertTrue(team(PokemonName("alcremie")).matches(formsOpponent))
+        assertTrue(selection(PokemonName("alcremie")).matches(formsOpponent))
+    }
+
+    // once sent in, the form is known
+    @Test
+    fun theSelectionTellsTheForm() {
+        assertTrue(selection(PokemonName("gourgeist-large")).matches(formsOpponent))
+        assertFalse(selection(PokemonName("gourgeist-small")).matches(formsOpponent))
+        assertFalse(selection(PokemonName("rotom-heat")).matches(formsOpponent))
+        assertTrue(selection(PokemonName("rotom-wash"), asLead = true).matches(formsOpponent))
+        assertFalse(selection(PokemonName("alcremie"), asLead = true).matches(formsOpponent))
+    }
+
+    // the legal Pokémon name Meowstic's Megas by gender, sharing Meowsticite
+    @Test
+    fun meowsticsMegaIsFilteredByGender() {
+        val femaleMega = PokemonName("meowstic-f-mega")
+        val maleMega = PokemonName("meowstic-m-mega")
+        val withOts = player(
+            "opponent",
+            team = listOf(PokemonName("meowstic-f"), incineroar),
+            selection = listOf(incineroar),
+            ots = OpenTeamSheet(listOf(otsPokemon(PokemonName("meowstic-f"), "Meowsticite"))),
+        )
+        assertTrue(team(femaleMega).matches(withOts))
+        assertFalse(team(maleMega).matches(withOts))
+
+        val megaEvolved = player(
+            "opponent",
+            team = listOf(PokemonName("meowstic"), incineroar),
+            selection = listOf(PokemonName("meowstic"), incineroar),
+            megaEvolution = MegaEvolution(PokemonName("meowstic"), ItemName("Meowsticite")),
+        )
+        assertTrue(selection(maleMega).matches(megaEvolved))
+        assertFalse(selection(femaleMega).matches(megaEvolved))
     }
 
     @Test

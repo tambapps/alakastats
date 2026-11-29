@@ -3,6 +3,7 @@ package com.tambapps.pokemon.alakastats.domain.model
 import com.tambapps.pokemon.ItemName
 import com.tambapps.pokemon.PokemonName
 import com.tambapps.pokemon.alakastats.ui.model.PokemonFilter
+import com.tambapps.pokemon.util.MegaUtils.megaEvolvesInto
 
 /**
  * What the app keeps of a public Showdown replay: enough to show and filter it, the whole log being fetched again from
@@ -68,6 +69,22 @@ data class ShowdownReplayPlayer(
     /** The item of each brought Pokémon, in the order of [brought], when known */
     val broughtItems: List<ItemName?>
         get() = brought.map { pokemon -> items.getOrNull(team.indexOfFirst { it.baseMatches(pokemon) }) }
+
+    /**
+     * Whether the team has this Pokémon: a Mega from the Mega Stone held, the team preview possibly hiding the form (e.g.
+     * Gourgeist for any size). Other forms are different Pokémon (Rotom-Wash isn't Rotom-Heat)
+     */
+    fun hasInTeam(pokemon: PokemonName): Boolean =
+        if (pokemon.isMega) team.indices.any { team[it].megaEvolvesInto(items.getOrNull(it), pokemon) }
+        else team.any { it.teamPreviewMatches(pokemon) }
+
+    /** Whether this Pokémon went on the field, among the first 2 [asLead]: a Mega from the Mega Stone of the one brought */
+    fun hasBrought(pokemon: PokemonName, asLead: Boolean): Boolean {
+        val pokemons = if (asLead) lead else brought
+        if (!pokemon.isMega) return pokemons.any { it.cosmeticMatches(pokemon) }
+        val items = broughtItems
+        return pokemons.indices.any { pokemons[it].megaEvolvesInto(items.getOrNull(it), pokemon) }
+    }
 }
 
 /**
@@ -101,9 +118,7 @@ data class ShowdownReplayFilters(
     }
 
     private fun matches(player: ShowdownReplayPlayer) =
-        teamPokemons.all { pokemon -> player.team.any { it.baseMatches(pokemon) } }
-            && broughtPokemons.all { filter ->
-                (if (filter.asLead) player.lead else player.brought).any { it.baseMatches(filter.name) }
-            }
+        teamPokemons.all { pokemon -> player.hasInTeam(pokemon) }
+            && broughtPokemons.all { filter -> player.hasBrought(filter.name, asLead = filter.asLead) }
             && (userName.isNullOrBlank() || player.name.value.contains(userName.trim(), ignoreCase = true))
 }

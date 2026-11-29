@@ -1,5 +1,6 @@
 package com.tambapps.pokemon.alakastats.domain.model
 
+import com.tambapps.pokemon.ItemName
 import com.tambapps.pokemon.PokemonName
 import com.tambapps.pokemon.alakastats.ui.model.PokemonFilter
 import kotlin.test.Test
@@ -61,9 +62,77 @@ class ShowdownReplayFiltersTest {
         assertFalse(ShowdownReplayFilters(teamPokemons = names("rillaboom")).matches(replay))
     }
 
+    // Ursaluna-Bloodmoon, Rotom-Wash or Indeedee-F aren't the Pokémon of their species' other forms
     @Test
-    fun aPokemonInATeamMatchesItsOtherForms() {
-        assertTrue(ShowdownReplayFilters(teamPokemons = names("ursaluna-bloodmoon")).matches(replay))
+    fun aFormIsADifferentPokemon() {
+        assertTrue(ShowdownReplayFilters(teamPokemons = names("ursaluna")).matches(replay))
+        assertFalse(ShowdownReplayFilters(teamPokemons = names("ursaluna-bloodmoon")).matches(replay))
+        assertFalse(ShowdownReplayFilters(teamPokemons = names("basculegion-f")).matches(replay))
+        assertFalse(ShowdownReplayFilters(broughtPokemons = brought("garchomp-mega")).matches(replay))
+    }
+
+    @Test
+    fun ursalunaBloodmoonIsOnlyFoundByItself() {
+        val bloodmoon = replay.copy(
+            players = listOf(player("Alaka", listOf("ursaluna-bloodmoon", "incineroar"), listOf("ursaluna-bloodmoon", "incineroar"))),
+        )
+        assertTrue(ShowdownReplayFilters(teamPokemons = names("ursaluna-bloodmoon"), broughtPokemons = brought("ursaluna-bloodmoon")).matches(bloodmoon))
+        assertFalse(ShowdownReplayFilters(teamPokemons = names("ursaluna")).matches(bloodmoon))
+        assertFalse(ShowdownReplayFilters(broughtPokemons = brought("ursaluna")).matches(bloodmoon))
+    }
+
+    private val formsReplay = replay.copy(
+        players = listOf(
+            player("Alaka", listOf("rotom-wash", "gourgeist", "sinistcha-masterpiece", "tauros-paldea-aqua"), listOf("rotom-wash", "gourgeist-large", "sinistcha-masterpiece")),
+        ),
+    )
+
+    @Test
+    fun aFormHiddenAtTeamPreviewIsInTheTeamButTheSelectionTellsIt() {
+        assertTrue(ShowdownReplayFilters(teamPokemons = names("gourgeist-small")).matches(formsReplay))
+        assertTrue(ShowdownReplayFilters(broughtPokemons = brought("gourgeist-large")).matches(formsReplay))
+        assertFalse(ShowdownReplayFilters(broughtPokemons = brought("gourgeist-small")).matches(formsReplay))
+    }
+
+    @Test
+    fun aCosmeticFormIsThePokemonButNotAnotherForm() {
+        assertTrue(ShowdownReplayFilters(teamPokemons = names("sinistcha"), broughtPokemons = brought("sinistcha")).matches(formsReplay))
+        assertFalse(ShowdownReplayFilters(teamPokemons = names("rotom-heat")).matches(formsReplay))
+        assertFalse(ShowdownReplayFilters(teamPokemons = names("tauros")).matches(formsReplay))
+        assertFalse(ShowdownReplayFilters(teamPokemons = names("tauros-paldea-blaze")).matches(formsReplay))
+    }
+
+    private fun megaReplay(team: List<String>, items: List<String?>, brought: List<String>) = replay.copy(
+        players = listOf(
+            ShowdownReplayPlayer(
+                name = UserName("Alaka"),
+                team = team.map(::PokemonName),
+                items = items.map { it?.let(::ItemName) },
+                brought = brought.map(::PokemonName),
+                beforeElo = null,
+                afterElo = null,
+            ),
+        ),
+    )
+
+    // the Mega Stone held tells the Mega, not the species
+    @Test
+    fun aMegaIsTheOneOfItsMegaStone() {
+        val charizardY = megaReplay(listOf("charizard", "incineroar"), listOf("charizardite-y", null), listOf("charizard", "incineroar"))
+        assertTrue(ShowdownReplayFilters(teamPokemons = names("charizard-mega-y")).matches(charizardY))
+        assertFalse(ShowdownReplayFilters(teamPokemons = names("charizard-mega-x")).matches(charizardY))
+        assertTrue(ShowdownReplayFilters(broughtPokemons = listOf(PokemonFilter(PokemonName("charizard-mega-y"), asLead = true))).matches(charizardY))
+        assertFalse(ShowdownReplayFilters(broughtPokemons = brought("charizard-mega-x")).matches(charizardY))
+        // its item unknown, nothing tells it was the Mega
+        val unknownItem = megaReplay(listOf("charizard", "incineroar"), listOf(null, null), listOf("charizard"))
+        assertFalse(ShowdownReplayFilters(teamPokemons = names("charizard-mega-y")).matches(unknownItem))
+    }
+
+    @Test
+    fun meowsticsMegaIsTheOneOfItsGender() {
+        val female = megaReplay(listOf("meowstic-f", "incineroar"), listOf("meowsticite", null), listOf("meowstic-f"))
+        assertTrue(ShowdownReplayFilters(teamPokemons = names("meowstic-f-mega"), broughtPokemons = brought("meowstic-f-mega")).matches(female))
+        assertFalse(ShowdownReplayFilters(teamPokemons = names("meowstic-m-mega")).matches(female))
     }
 
     @Test
