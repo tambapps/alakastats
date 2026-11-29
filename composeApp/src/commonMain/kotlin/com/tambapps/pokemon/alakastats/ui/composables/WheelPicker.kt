@@ -40,7 +40,7 @@ import com.tambapps.pokemon.alakastats.ui.theme.LocalIsCompact
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 
-private const val BUFFER_SIZE = 3
+private const val BUFFER_SIZE = 6
 
 /**
  * On desktop, Enter confirms the wheel's item and Up/Down move the wheel (the state keeps the index in range).
