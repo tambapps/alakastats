@@ -25,6 +25,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -737,6 +738,8 @@ internal fun CritChip(isCritical: Boolean, alwaysCrits: Boolean, onCriticalChang
         enabled = !alwaysCrits,
         onClick = { onCriticalChange(!isCritical) },
         label = { Text("Crit", maxLines = 1, softWrap = false) },
+        // the chip's colors, following its selected and disabled states
+        leadingIcon = { CritIcon(Modifier.size(FilterChipDefaults.IconSize), tint = LocalContentColor.current) },
     )
 }
 

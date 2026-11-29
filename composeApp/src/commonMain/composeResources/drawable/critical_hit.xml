@@ -1,0 +1,10 @@
+<!-- an explosion, marking a move calculated as a critical hit -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+  <path
+      android:pathData="M12,1L13.91,7.38L18.36,5.64L17.08,9.9L22.5,12L16.43,13.84L18.01,18.01L14.14,17.17L12,23L10.09,16.62L5.28,18.72L7.01,14.07L2,12L7.47,10.12L5.99,5.99L9.9,6.92Z"
+      android:fillColor="#ffffff"/>
+</vector>

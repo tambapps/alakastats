@@ -3,6 +3,7 @@ package com.tambapps.pokemon.alakastats.ui.screen.damagecalc
 import alakastats.composeapp.generated.resources.Res
 import alakastats.composeapp.generated.resources.arrow_forward
 import alakastats.composeapp.generated.resources.content_copy
+import alakastats.composeapp.generated.resources.critical_hit
 import alakastats.composeapp.generated.resources.swap_horiz
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
@@ -308,6 +309,15 @@ internal fun MoveSuggestionTypeIcon(moveName: String) {
 }
 
 /**
+ * An explosion, after a move calculated as a critical hit wherever its crit toggle is out of sight, and in the toggle
+ * itself to tie the two
+ */
+@Composable
+internal fun CritIcon(modifier: Modifier = Modifier, tint: Color = MaterialTheme.colorScheme.primary) {
+    Icon(painterResource(Res.drawable.critical_hit), contentDescription = "Critical hit", modifier = modifier, tint = tint)
+}
+
+/**
  * The type of the move at [index] of the [side] pokemon: the one it has in the calc when there's one (e.g. Weather Ball
  * in Rain), else its own
  */
@@ -332,6 +342,9 @@ internal fun MoveChips(viewModel: DamageCalcViewModel, modifier: Modifier = Modi
                 onClick = { viewModel.selectMove(DamageCalcSide.ATTACKER, index) },
                 label = { Text(if (hits > 1) "$move ×$hits" else move) },
                 leadingIcon = moveType?.let { { MoveTypeImage(it, Modifier.size(FilterChipDefaults.IconSize)) } },
+                trailingIcon = if (attacker.isCritical(index)) {
+                    { CritIcon(Modifier.size(FilterChipDefaults.IconSize)) }
+                } else null,
                 // opaque like the pages' tiles, the field effects being drawn behind
                 colors = FilterChipDefaults.filterChipColors(containerColor = MaterialTheme.colorScheme.surface),
             )

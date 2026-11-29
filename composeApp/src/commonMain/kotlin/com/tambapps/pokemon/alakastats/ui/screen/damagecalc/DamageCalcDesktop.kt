@@ -170,16 +170,24 @@ private fun DesktopCompactResult(viewModel: DamageCalcViewModel) {
             viewModel.moveTypeOf(viewModel.selectedMoveSide, viewModel.selectedMoveIndex)?.let {
                 MoveTypeImage(it, Modifier.size(MOVE_TYPE_ICON_SIZE))
             }
-            val moveName = viewModel.pokemonState(viewModel.selectedMoveSide).moves
-                .getOrNull(viewModel.selectedMoveIndex).orEmpty()
-            Text(
-                moveName,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f, fill = false),
-            )
+            val movePokemon = viewModel.pokemonState(viewModel.selectedMoveSide)
+            val moveName = movePokemon.moves.getOrNull(viewModel.selectedMoveIndex).orEmpty()
+            // the name and its crit icon kept together, the row's spacing being for the result's parts
+            Row(
+                Modifier.weight(1f, fill = false),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Text(
+                    moveName,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                if (movePokemon.isCritical(viewModel.selectedMoveIndex)) CritIcon(Modifier.size(MOVE_TYPE_ICON_SIZE))
+            }
             when (result) {
                 is DamageCalcResult.Success -> {
                     Text(result.shownDamageText, style = MaterialTheme.typography.titleMedium, maxLines = 1)
@@ -284,6 +292,7 @@ private fun SideMoveResults(viewModel: DamageCalcViewModel, side: DamageCalcSide
                     MoveResultCard(
                         moveName = pokemon.moves.getOrNull(index).orEmpty(),
                         moveType = viewModel.moveTypeOf(side, index),
+                        isCritical = pokemon.isCritical(index),
                         result = moveResults[index],
                         isSelected = viewModel.selectedMoveSide == side && viewModel.selectedMoveIndex == index,
                         onClick = { viewModel.selectMove(side, index) },
@@ -301,6 +310,7 @@ private fun SideMoveResults(viewModel: DamageCalcViewModel, side: DamageCalcSide
 private fun MoveResultCard(
     moveName: String,
     moveType: PokeType?,
+    isCritical: Boolean,
     result: DamageCalcResult,
     isSelected: Boolean,
     onClick: () -> Unit,
@@ -326,7 +336,13 @@ private fun MoveResultCard(
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
+                    // a long name ellipsized rather than the crit icon pushed out
+                    modifier = Modifier.weight(1f, fill = false),
                 )
+                if (isCritical) {
+                    Spacer(Modifier.width(4.dp))
+                    CritIcon(Modifier.size(MOVE_TYPE_ICON_SIZE))
+                }
             }
             when (result) {
                 is DamageCalcResult.Success -> {
