@@ -100,10 +100,6 @@ sealed interface AppRoute : NavKey {
     @Serializable
     data object DamageCalc : AppRoute
 
-    /** The damage calc alone, without the navigation bar, on the web app's damage-calc page */
-    @Serializable
-    data object StandaloneDamageCalc : AppRoute
-
     /** @param replayRef the replay to scroll to in the replays tab, null for none */
     @Serializable
     data class Teamlytics(
@@ -244,9 +240,7 @@ fun AppNavDisplay(startRoutes: List<AppRoute>, backStackEffect: @Composable (Nav
                     entry<AppRoute.PokedexMove> { PokedexMoveScreen(it.move) }
                     entry<AppRoute.CloudSync> { CloudSyncScreen() }
                     entry<AppRoute.About> { AboutScreen() }
-                    // the standalone one has no navigation bar
                     entry<AppRoute.DamageCalc> { DamageCalcScreen() }
-                    entry<AppRoute.StandaloneDamageCalc> { DamageCalcScreen() }
                     // the same content whatever the tab: changing it keeps the screen and its view model
                     entry<AppRoute.Teamlytics>(clazzContentKey = { "teamlytics-${it.teamId}" }) {
                         TeamlyticsScreen(it.teamId, it.tab, it.replayRef)

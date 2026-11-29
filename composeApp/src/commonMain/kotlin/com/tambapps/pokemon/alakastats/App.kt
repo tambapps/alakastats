@@ -18,8 +18,7 @@ import com.tambapps.pokemon.alakastats.ui.theme.ProvideIsCompact
 import org.koin.compose.koinInject
 
 /**
- * @param startRoutes the screens at start, the last one being shown, e.g. the damage calc alone on the web app's
- * damage-calc page
+ * @param startRoutes the screens at start, the last one being shown, e.g. the ones of the web app's URL
  * @param backStackEffect what follows the back stack, e.g. the web app's URL
  */
 @Composable

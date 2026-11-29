@@ -22,7 +22,7 @@ private const val REPLAY_REF_PARAM = "replayRef"
 
 /**
  * The screens to open for each fixed path, the last one being shown. The screens below are there for the back button of
- * the screens to work. damage-calc is also a real page, showing the damage calc alone: it's what opens from its URL
+ * the screens to work
  */
 private val BACK_STACK_BY_PATH: Map<String, List<AppRoute>> = mapOf(
     "" to listOf(AppRoute.Home),

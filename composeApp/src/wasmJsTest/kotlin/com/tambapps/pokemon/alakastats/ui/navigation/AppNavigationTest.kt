@@ -146,7 +146,6 @@ class AppNavigationTest {
             AppRoute.CloudSync,
             AppRoute.About,
             AppRoute.DamageCalc,
-            AppRoute.StandaloneDamageCalc,
             AppRoute.Teamlytics(teamId),
             AppRoute.Teamlytics(Uuid.random(), TeamlyticsTab.GAME_PLANS),
             AppRoute.Teamlytics(Uuid.random(), TeamlyticsTab.REPLAYS, "gen9vgc2026-123"),
@@ -326,7 +325,7 @@ class AppNavigationTest {
     }
 
     private val partsOfTheApp = listOf<AppRoute>(AppRoute.Home, AppRoute.ShowdownReplays, AppRoute.DamageCalc, AppRoute.Quizzes, AppRoute.Pokedex)
-    private val screensBelowTheParts = listOf(AppRoute.StandaloneDamageCalc, AppRoute.NatureQuizSetup, AppRoute.Teamlytics(Uuid.random()), AppRoute.About, AppRoute.PokedexPokemon("metagross"))
+    private val screensBelowTheParts = listOf(AppRoute.NatureQuizSetup, AppRoute.Teamlytics(Uuid.random()), AppRoute.About, AppRoute.PokedexPokemon("metagross"))
 
     // the drawer's content is there even when it's closed: its menu button is what tells
     private fun menuButtonIsOnlyOnTheParts(isCompact: Boolean) = runComposeUiTest {
@@ -600,7 +599,6 @@ class AppNavigationTest {
     @Test fun aboutOpens() = screenOpens(AppRoute.About)
     @Test fun cloudSyncOpens() = screenOpens(AppRoute.CloudSync)
     @Test fun damageCalcOpens() = screenOpens(AppRoute.DamageCalc)
-    @Test fun standaloneDamageCalcOpens() = screenOpens(AppRoute.StandaloneDamageCalc)
     @Test fun teamlyticsOpens() = screenOpens(AppRoute.Teamlytics(Uuid.random()))
     @Test fun teamlyticsOpensOnATab() = screenOpens(AppRoute.Teamlytics(Uuid.random(), TeamlyticsTab.REPLAYS))
     @Test fun createTeamOpens() = screenOpens(AppRoute.EditTeam())

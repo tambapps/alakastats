@@ -5,8 +5,7 @@ import com.tambapps.pokemon.alakastats.ui.theme.LocalIsCompact
 import org.koin.compose.viewmodel.koinViewModel
 
 /**
- * No back button: it's one of the parts of the app, reached from the navigation bar, or the damage calc alone on the
- * web app's damage-calc page
+ * No back button: it's one of the parts of the app, reached from the navigation bar
  */
 @Composable
 fun DamageCalcScreen() {
