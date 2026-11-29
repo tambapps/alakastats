@@ -189,3 +189,20 @@ node generate_static_format_data.js REGULATION_MA <folder>
 ```
 
 For a new regulation: add its `Format`, its Showdown id to the script's `SHOWDOWN_IDS`, then generate its file.
+
+## `generate_battle_only_forms.js`: the forms only taken in battle
+
+```bash
+node generate_battle_only_forms.js [path to pokemon-showdown]
+```
+
+Generates `composeResources/files/static/battle-only-forms.json`, read by `LocalStaticPokemonDataRepository`: the forms
+only taken in battle, under conditions (e.g. `morpeko-hangry`, `aegislash-blade`, `castform-sunny`), from every Pokémon
+of Showdown, as the app's names. A team can't have them: the Pokémon pickers leave them out. The Megas aren't among
+them, being battle forms of their own.
+
+- Like the static data of the regulations, the file is an object for its schema to evolve (`schemaVersion`, the
+  Showdown commit it was generated from, `battleOnlyForms`), in a `static` folder: it doesn't change over time.
+- `BattleOnlyFormsFileTest` checks the result: the file is read, has no Mega, and has the Pokédex's forms only taken in
+  battle.
+- Run it again when Showdown adds Pokémon (e.g. a new game).

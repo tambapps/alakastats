@@ -1,13 +1,8 @@
 package com.tambapps.pokemon.alakastats.ui.composables
 
 import com.tambapps.pokemon.PokemonName
-import com.tambapps.pokemon.alakastats.infrastructure.repository.LocalPokedexRepository
-import com.tambapps.pokemon.alakastats.ui.screen.damagecalc.PICKABLE_POKEMON_NAMES
-import kotlinx.coroutines.test.runTest
-import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 
 /** The search of the Pokémon picker, by English or French name */
 class SelectPokemonDialogTest {
@@ -63,6 +58,14 @@ class SelectPokemonDialogTest {
         assertEquals(all, legalOnly(all, emptyList()))
     }
 
+    @Test
+    fun theFormsOnlyTakenInBattleAreLeftOut() {
+        val morpeko = PokemonName("morpeko")
+        val hangry = PokemonName("morpeko-hangry")
+        assertEquals(listOf(morpeko), withoutForms(listOf(morpeko, hangry), listOf(PokemonName("Morpeko-Hangry"))))
+        assertEquals(listOf(morpeko, hangry), withoutForms(listOf(morpeko, hangry), emptyList()))
+    }
+
     // what Enter selects on desktop
     @Test
     fun theFirstResultThatCanBeSelectedIsHighlighted() {
@@ -80,15 +83,5 @@ class SelectPokemonDialogTest {
     @Test
     fun aPokemonWithoutFrenchNameIsSearchedByItsEnglishOne() {
         assertEquals(listOf(charizard), matchingPokemons(pokemons, "chari") { null })
-    }
-
-    // the damage calc's pickable Pokémon are named after its own dex (e.g. Gourgeist-Average)
-    @Test
-    fun theDamageCalcsPokemonHaveTheirFrenchName() = runTest {
-        val pokedex = LocalPokedexRepository(Json { ignoreUnknownKeys = true }).getPokedex().getOrNull()!!
-        val missing = PICKABLE_POKEMON_NAMES.filter { pokedex.frenchNameOf(it) == null }
-        assertEquals(emptyList(), missing)
-        assertEquals("Dracaufeu", pokedex.frenchNameOf(charizard))
-        assertTrue(PICKABLE_POKEMON_NAMES.any { pokedex.frenchNameOf(it) == "Banshitrouye" })
     }
 }

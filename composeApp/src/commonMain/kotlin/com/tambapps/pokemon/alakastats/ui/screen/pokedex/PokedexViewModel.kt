@@ -85,9 +85,16 @@ class PokedexViewModel(
             if (pokemon != null) formToShowInstead = pokemon.pokemonName.normalized else isUnknown = true
             return
         }
+        val base = shown.baseSpecies?.let(pokedex::species)
+        if (shown.isBattleOnly && base != null) {
+            // e.g. morpeko-hangry: a form only taken in battle isn't shown, but the Pokémon taking it
+            formToShowInstead = base.pokemonName.normalized
+            return
+        }
         species = shown
         selectedForm = shown.pokemonName.normalized
-        forms = pokedex.formsOf(shown).map { it.pokemonName.normalized }
+        // the forms a team can have, and the Megas
+        forms = pokedex.formsOf(shown).filterNot { it.isBattleOnly }.map { it.pokemonName.normalized }
     }
 
     private suspend fun loadPokedex(): Pokedex? {

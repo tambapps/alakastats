@@ -84,6 +84,16 @@ class PokedexViewModelTest {
         assertFalse(viewModel.isUnknown)
     }
 
+    // a team can't have them
+    @Test
+    fun theFormsOnlyTakenInBattleArentShown() = runTest {
+        viewModel.show(PokemonName("Morpeko"))
+        assertEquals(listOf(PokemonName("morpeko")), viewModel.forms)
+        // e.g. from an URL: the Pokémon taking it instead
+        viewModel.show(PokemonName("Morpeko-Hangry"))
+        assertEquals(PokemonName("morpeko"), viewModel.formToShowInstead)
+    }
+
     @Test
     fun aPokemonNotInThePokedexIsUnknown() = runTest {
         viewModel.show(PokemonName("missingno"))

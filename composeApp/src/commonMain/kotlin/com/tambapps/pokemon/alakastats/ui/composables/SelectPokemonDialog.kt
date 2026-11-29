@@ -68,6 +68,7 @@ import com.tambapps.pokemon.alakastats.domain.model.Pokedex
 import com.tambapps.pokemon.alakastats.domain.model.foldName
 import com.tambapps.pokemon.alakastats.domain.repository.PokedexRepository
 import com.tambapps.pokemon.alakastats.domain.repository.StaticFormatDataRepository
+import com.tambapps.pokemon.alakastats.domain.repository.StaticPokemonDataRepository
 import com.tambapps.pokemon.alakastats.ui.model.PokemonFilter
 import com.tambapps.pokemon.alakastats.ui.service.PokemonSprite
 import com.tambapps.pokemon.alakastats.ui.service.availablePokemonNames
@@ -131,7 +132,14 @@ fun SelectPokemonDialog(
     val legalPokemons by produceState(emptyList<PokemonName>(), format) {
         value = staticFormatDataRepository.get(format).legalPokemons
     }
-    val selectablePokemons = remember(allPokemons, legalPokemons) { legalOnly(allPokemons, legalPokemons) }
+    // the forms only taken in battle (e.g. Morpeko-Hangry) aren't picked: a team can't have them
+    val staticPokemonDataRepository = koinInject<StaticPokemonDataRepository>()
+    val battleOnlyForms by produceState(emptyList<PokemonName>()) {
+        value = staticPokemonDataRepository.get().battleOnlyForms
+    }
+    val selectablePokemons = remember(allPokemons, legalPokemons, battleOnlyForms) {
+        withoutForms(legalOnly(allPokemons, legalPokemons), battleOnlyForms)
+    }
     // more than one line: a pokepaste
     val isPokepaste = onPokepasteSelect != null && text.trim().contains('\n')
     // for the French names: a Pokémon is searched by its English or French name
@@ -320,6 +328,13 @@ internal fun legalOnly(pokemons: List<PokemonName>, legalPokemons: List<PokemonN
     if (legalPokemons.isEmpty()) return pokemons
     val legal = legalPokemons.mapTo(HashSet()) { foldName(it.value) }
     return pokemons.filter { foldName(it.value) in legal }
+}
+
+/** The Pokémon but some forms (e.g. the forms only taken in battle), compared by their names without case and punctuation */
+internal fun withoutForms(pokemons: List<PokemonName>, forms: List<PokemonName>): List<PokemonName> {
+    if (forms.isEmpty()) return pokemons
+    val excluded = forms.mapTo(HashSet()) { foldName(it.value) }
+    return pokemons.filterNot { foldName(it.value) in excluded }
 }
 
 /** The index of the first Pokémon that can be selected (not already selected), -1 for none */
