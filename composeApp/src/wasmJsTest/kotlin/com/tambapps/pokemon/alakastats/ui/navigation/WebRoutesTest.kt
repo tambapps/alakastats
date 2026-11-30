@@ -24,6 +24,7 @@ class WebRoutesTest {
         assertEquals(listOf(AppRoute.Home, AppRoute.Pokedex, AppRoute.PokedexPokemon()), WebRoutes.backStackOf("pokedex/pokemon"))
         assertEquals(listOf(AppRoute.Home, AppRoute.Pokedex, AppRoute.PokedexAbilities), WebRoutes.backStackOf("pokedex/abilities"))
         assertEquals(listOf(AppRoute.Home, AppRoute.Pokedex, AppRoute.PokedexMoves), WebRoutes.backStackOf("pokedex/moves"))
+        assertEquals(listOf(AppRoute.Home, AppRoute.Pokedex, AppRoute.SpeedTiers), WebRoutes.backStackOf("pokedex/speed-tiers"))
     }
 
     @Test

@@ -2,6 +2,7 @@ package com.tambapps.pokemon.alakastats.ui.screen.pokedex
 
 import alakastats.composeapp.generated.resources.Res
 import alakastats.composeapp.generated.resources.ability
+import alakastats.composeapp.generated.resources.condition_tailwind
 import alakastats.composeapp.generated.resources.move_physical
 import androidx.compose.foundation.Image
 import com.tambapps.pokemon.PokemonName
@@ -66,6 +67,7 @@ internal enum class PokedexSection(
     POKEMON("Pokémon", "Search a Pokémon, its stats and its forms", null, AppRoute.PokedexPokemon(), artwork = PokemonName("alakazam")),
     ABILITIES("Abilities", "What each ability does, and who has it", Res.drawable.ability, AppRoute.PokedexAbilities, tinted = true),
     MOVES("Moves", "What each move does, and who learns it", Res.drawable.move_physical, AppRoute.PokedexMoves),
+    SPEED_TIERS("Speed tiers", "The level 50 speeds by base speed, to learn them", Res.drawable.condition_tailwind, AppRoute.SpeedTiers, tinted = true),
 }
 
 /**

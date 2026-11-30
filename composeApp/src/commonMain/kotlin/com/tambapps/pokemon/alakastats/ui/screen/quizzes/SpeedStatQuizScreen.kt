@@ -25,6 +25,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -45,6 +46,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.tambapps.pokemon.alakastats.ui.navigation.AppNavigator
+import com.tambapps.pokemon.alakastats.ui.navigation.AppRoute
 import com.tambapps.pokemon.alakastats.ui.navigation.LocalAppNavigator
 import org.koin.compose.viewmodel.koinViewModel
 import com.tambapps.pokemon.alakastats.domain.model.Format
@@ -323,6 +325,10 @@ private fun SpeedResultsContent(viewModel: SpeedStatQuizViewModel, navigator: Ap
             Spacer(Modifier.height(24.dp))
         }
 
+        TextButton(onClick = { navigator.push(AppRoute.SpeedTiers) }) {
+            Text("Review the speed tiers")
+        }
+        Spacer(Modifier.height(8.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             OutlinedButton(onClick = { viewModel.restart() }, modifier = Modifier.weight(1f)) {
                 Text("Retry")

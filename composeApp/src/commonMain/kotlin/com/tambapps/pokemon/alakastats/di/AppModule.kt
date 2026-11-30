@@ -17,6 +17,7 @@ import com.tambapps.pokemon.alakastats.ui.screen.manualreplay.ManualReplayLoader
 import com.tambapps.pokemon.alakastats.ui.screen.manualreplay.ManualReplayViewModel
 import com.tambapps.pokemon.alakastats.ui.screen.pokedex.PokedexViewModel
 import com.tambapps.pokemon.alakastats.ui.screen.pokedex.PokedexPokemonListViewModel
+import com.tambapps.pokemon.alakastats.ui.screen.pokedex.SpeedTiersViewModel
 import com.tambapps.pokemon.alakastats.ui.screen.pokedex.PokedexMovesViewModel
 import com.tambapps.pokemon.alakastats.ui.screen.pokedex.PokedexMoveViewModel
 import com.tambapps.pokemon.alakastats.ui.screen.pokedex.PokedexAbilitiesViewModel
@@ -203,6 +204,7 @@ val appModules = listOf(module {
     factoryOf(::PokedexMoveViewModel)
     factoryOf(::PokedexAbilitiesViewModel)
     factoryOf(::PokedexAbilityViewModel)
+    factoryOf(::SpeedTiersViewModel)
     factory { DamageCalcViewModel(get<PresetSetRepository>()) }
     factoryOf(::NatureQuizSetupViewModel)
     factoryOf(::SpeedStatQuizSetupViewModel)

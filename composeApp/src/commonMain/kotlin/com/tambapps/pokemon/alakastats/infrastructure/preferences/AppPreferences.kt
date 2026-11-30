@@ -12,6 +12,10 @@ data class AppPreferences(
     val groupReplaysBySeries: Boolean = false,
     /** the speed of the replays played in the app, the name of a ReplaySpeed. Null for the default one */
     val replaySpeed: String? = null,
+    /** the columns shown in the speed tiers, names of SpeedTierColumn. Null for the default ones */
+    val speedTiersColumns: List<String>? = null,
+    /** in the speed tiers, the Megas are listed */
+    val speedTiersIncludeMegas: Boolean = true,
 )
 
 class AppPreferencesRepository(private val store: KStore<AppPreferences>) {

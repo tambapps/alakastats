@@ -35,6 +35,7 @@ import com.tambapps.pokemon.alakastats.ui.screen.pokedex.PokedexPokemonListScree
 import com.tambapps.pokemon.alakastats.ui.screen.pokedex.PokedexScreen
 import com.tambapps.pokemon.alakastats.ui.screen.pokedex.PokedexAbilitiesScreen
 import com.tambapps.pokemon.alakastats.ui.screen.pokedex.PokedexAbilityScreen
+import com.tambapps.pokemon.alakastats.ui.screen.pokedex.SpeedTiersScreen
 import com.tambapps.pokemon.alakastats.ui.screen.quizzes.NatureQuizScreen
 import com.tambapps.pokemon.alakastats.ui.screen.quizzes.NatureQuizSetupScreen
 import com.tambapps.pokemon.alakastats.ui.screen.quizzes.QuizDirection
@@ -90,6 +91,10 @@ sealed interface AppRoute : NavKey {
     /** The sheet of a move of the Pokédex. @param move its id in the Pokédex, e.g. trick-room */
     @Serializable
     data class PokedexMove(val move: String) : AppRoute
+
+    /** The level 50 speeds of the Pokémon, grouped by base speed */
+    @Serializable
+    data object SpeedTiers : AppRoute
 
     @Serializable
     data object CloudSync : AppRoute
@@ -238,6 +243,7 @@ fun AppNavDisplay(startRoutes: List<AppRoute>, backStackEffect: @Composable (Nav
                     entry<AppRoute.PokedexAbility> { PokedexAbilityScreen(it.ability) }
                     entry<AppRoute.PokedexMoves> { PokedexMovesScreen() }
                     entry<AppRoute.PokedexMove> { PokedexMoveScreen(it.move) }
+                    entry<AppRoute.SpeedTiers> { SpeedTiersScreen() }
                     entry<AppRoute.CloudSync> { CloudSyncScreen() }
                     entry<AppRoute.About> { AboutScreen() }
                     entry<AppRoute.DamageCalc> { DamageCalcScreen() }

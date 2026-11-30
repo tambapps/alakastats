@@ -143,6 +143,7 @@ class AppNavigationTest {
             AppRoute.PokedexAbility("intimidate"),
             AppRoute.PokedexMoves,
             AppRoute.PokedexMove("king's-shield"),
+            AppRoute.SpeedTiers,
             AppRoute.CloudSync,
             AppRoute.About,
             AppRoute.DamageCalc,
@@ -596,6 +597,7 @@ class AppNavigationTest {
     @Test fun pokedexAbilityOpens() = screenOpens(AppRoute.PokedexAbility("intimidate"))
     @Test fun pokedexMovesOpen() = screenOpens(AppRoute.PokedexMoves)
     @Test fun pokedexMoveOpens() = screenOpens(AppRoute.PokedexMove("trick-room"))
+    @Test fun speedTiersOpen() = screenOpens(AppRoute.SpeedTiers)
     @Test fun aboutOpens() = screenOpens(AppRoute.About)
     @Test fun cloudSyncOpens() = screenOpens(AppRoute.CloudSync)
     @Test fun damageCalcOpens() = screenOpens(AppRoute.DamageCalc)
