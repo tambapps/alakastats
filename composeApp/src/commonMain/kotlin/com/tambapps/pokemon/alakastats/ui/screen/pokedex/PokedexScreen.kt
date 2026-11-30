@@ -107,17 +107,20 @@ fun PokedexScreen(form: String) {
             .background(MaterialTheme.colorScheme.background)
             .then(if (isCompact) Modifier.safeContentPadding() else Modifier.padding(all = 16.dp))
     ) {
+        val pokemon = viewModel.selectedForm ?: PokemonName(form)
         Box(Modifier.fillMaxWidth()) {
             BackIconButton(navigator, Modifier.align(Alignment.CenterStart))
+            // the name of the form shown, as the title
             Text(
-                "Pokémon",
+                viewModel.species?.displayName ?: pokemon.pretty,
                 style = MaterialTheme.typography.headlineMedium,
                 fontWeight = FontWeight.Bold,
-                modifier = Modifier.align(Alignment.Center)
+                // clear of the back button
+                modifier = Modifier.align(Alignment.Center).padding(horizontal = 48.dp)
             )
         }
         Spacer(Modifier.height(16.dp))
-        PokemonSheet(viewModel, viewModel.selectedForm ?: PokemonName(form), isCompact)
+        PokemonSheet(viewModel, pokemon, isCompact)
     }
 }
 
@@ -128,9 +131,8 @@ private fun PokemonSheet(viewModel: PokedexViewModel, pokemon: PokemonName, isCo
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         val species = viewModel.species
-        Text(species?.displayName ?: pokemon.pretty, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
         if (species != null) {
-            Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 species.types.forEach { TypeBadge(it) }
             }
         }
