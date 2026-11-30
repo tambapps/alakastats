@@ -317,9 +317,17 @@ abstract class AbstractPokemonImageService(
     }
 }
 
-class PokemonLocalUrlImageService(
+/** The web app, where the images are: they're deployed with it */
+const val WEB_APP_URL = "https://alakastats.com"
+
+/**
+ * The images served by the web app, deployed with it from the wasmJs resources (images/pokemons, images/items)
+ *
+ * @param baseUrl the web app's URL: the current one on the web, [WEB_APP_URL] elsewhere
+ */
+class PokemonUrlImageService(
     json: Json,
-    private val baseUrl: String
+    private val baseUrl: String = WEB_APP_URL,
 ): AbstractPokemonImageService(json) {
 
     @Composable
@@ -350,114 +358,6 @@ class PokemonLocalUrlImageService(
     }
 }
 
-class GhPagesImageService(
-    json: Json,
-    val baseUrl: String = "https://github.com/tambapps/alakastats/blob/gh-pages/images"
-): AbstractPokemonImageService(json) {
-
-    @Composable
-    override fun NonMegaStoneItemName(
-        item: ItemName,
-        modifier: Modifier,
-    ) {
-        val prettyItemName = item.pretty
-        val formattedItemName = item.normalized.value
-        MyImage(url = "$baseUrl/items/$formattedItemName.png?raw=true",
-            contentDescription = prettyItemName,
-            modifier = modifier,
-        )
-    }
-
-    @Composable
-    override fun PokemonImage(
-        type: ImageType,
-        name: PokemonName,
-        modifier: Modifier,
-        facingDirection: FacingDirection
-    ) {
-        val prettyName = name.pretty
-        MyImage(url = "$baseUrl/pokemons/${type.name.lowercase()}/${name.imageName}.png?raw=true",
-            contentDescription = prettyName,
-            modifier = modifier.flipXIfNecessary(facingDirection),
-        )
-    }
-}
-
-// was previously used. loaded urls from pokemon-sprites.json file. Now this file is only relevant for sprite data such as lookup direction
-class PokemonUrlMappingImageService(json: Json) : AbstractPokemonImageService(json) {
-    private val itemsData = mutableStateMapOf<String, ItemData>()
-    private val pokemonImages = mutableStateMapOf<String, PokemonImages>()
-
-    init {
-        coroutineScope.launch {
-            val map: Map<String, PokemonImages> = readMappingFile(json, "pokemon-sprites.json")
-            withContext(Dispatchers.Main) {
-                pokemonImages.putAll(map)
-            }
-        }
-    }
-
-    @Composable
-    override fun PokemonImage(
-        type: ImageType,
-        name: PokemonName,
-        modifier: Modifier,
-        facingDirection: FacingDirection
-    ) {
-        val imageUrl = getPokemonImageData(name, type)?.url
-        val prettyName = name.pretty
-        if (imageUrl != null) {
-            MyImage(url = imageUrl,
-                contentDescription = prettyName,
-                modifier = modifier.flipXIfNecessary(facingDirection),
-            )
-        } else {
-            DefaultIcon(
-                contentDescription = prettyName,
-                modifier = modifier
-            )
-        }
-    }
-
-    // needs to be @Composable to listen to the map changes
-    @Composable
-    protected fun getPokemonImageData(name: PokemonName, type: ImageType) = when (type) {
-        ImageType.SPRITE -> pokemonImages[name.imageName]?.sprite
-        ImageType.ARTWORK -> pokemonImages[name.imageName]?.artwork
-    }
-
-    @Composable
-    override fun NonMegaStoneItemName(item: ItemName, modifier: Modifier) {
-        // lazy loading
-        if (itemsData.isEmpty()) {
-            loadItems()
-            DefaultIcon()
-            return
-        }
-        val data = itemsData[item.normalized.value]
-        if (data == null) {
-            DefaultIcon()
-            return
-        }
-
-        MyImage(
-            url = data.spriteUrl,
-            contentDescription = data.name,
-            modifier = modifier,
-        )
-    }
-
-    private fun loadItems() {
-        coroutineScope.launch {
-            val map: Map<String, ItemData> = readMappingFile(json, "items-mapping.json")
-            withContext(Dispatchers.Main) {
-                itemsData.clear()
-                itemsData.putAll(map)
-            }
-        }
-    }
-}
-
 @Composable
 private fun MyImage(url: String, contentDescription: String = "", modifier: Modifier = Modifier) {
     AsyncImage(
@@ -475,13 +375,6 @@ private suspend inline fun <reified T> readMappingFile(json: Json, filename: Str
 }
 
 // these below class need to be public in order for state listening to work properly
-@Serializable
-data class ItemData(
-    val name: String,
-    val spriteUrl: String
-)
-
-
 @Serializable
 data class MoveData(
     val name: String,
