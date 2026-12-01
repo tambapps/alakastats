@@ -226,3 +226,49 @@ them, being battle forms of their own.
 - `BattleOnlyFormsFileTest` checks the result: the file is read, has no Mega, and has the Pokédex's forms only taken in
   battle.
 - Run it again when Showdown adds Pokémon (e.g. a new game).
+
+## `generate_data_manifest.js`: the data files the mobile apps download
+
+```bash
+node generate_data_manifest.js [resources directory]
+```
+
+Run by the "Deploy the web app" workflow, not by hand: it writes `files/data-manifest.json` in the deployed resources
+(ignored by git), the revision (SHA-256) of each data file the mobile apps download from alakastats.com: the format
+index, the static data of the regulations and the Pokédex.
+
+At start, then when coming back to the app after 12 hours, a mobile app reads the manifest and downloads the files
+whose revision changed (`CachedDataFiles`). It uses them from its next start, and only once they're all downloaded and
+it can read them (same schemas): else it keeps the files it has, the bundled ones at first. A new version of the app
+isn't needed for a new regulation, as long as the app can handle it (see below). The web app reads the deployed files.
+
+The format data (`formats/<regulation>.json`) and the preset sets (`sets/champions.json`) are fetched from alakastats.com
+too, each time they're needed: they're not in the manifest.
+
+The workflow runs the tests (`wasmJsTest`) before deploying: the mobile apps get the data files without any review.
+
+## A new regulation
+
+Without a new version of the apps, when it only changes the rules (its legal Pokémon, its mechanics among the known
+ones, its level):
+
+1. Declare it in `formats/index.json`, first of `formats`, and make it `current` if it's played now.
+2. Generate its static data (`generate_static_format_data.js`) and, if it's `current`, the Pokédex
+   (`generate_pokedex.js`).
+3. Write its format data, `formats/<regulation>.json` (popular Pokémon, common filters, popular teams), and update the
+   preset sets (`ncp_sets_to_json.mcl`) once they're published.
+4. Run the tests (`./gradlew :composeApp:wasmJsTest`), commit and push to `main`.
+5. Run the "Deploy the web app" workflow: the web app has it at once, the mobile apps from their start after the next
+   one (the server caching the manifest up to 10 minutes).
+
+A new version of the apps is still needed when the regulation brings what's in the code rather than in the data files:
+
+- new Pokémon, Megas, moves, abilities or items: the damage calc's data (`ChampionsDex`) and `MegaUtils` are compiled in
+  the pokemon libraries, as well as the new mechanics of the damage calc (see the libraries' README);
+- a mechanic the app doesn't know (a new `Mechanic`): the apps without it leave the regulation out;
+- a new schema of a data file: the apps reading the previous one keep their files;
+- new entries in the other bundled files, only read from the app: `pokemon-stats.json` (base stats), `moves.json`,
+  `pokemon-sprites.json`.
+
+The images of new Pokémon or items (`download_pokemon_images.mcl`, `download_pokemon_items.mcl`) don't need one: all
+the apps load them from alakastats.com, the workflow deploying them.

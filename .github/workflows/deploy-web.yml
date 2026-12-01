@@ -69,6 +69,13 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: ${{ steps.gradle.outputs.version }}
+      # the data files deployed are downloaded by the mobile apps, without any review: a file they can't read must not
+      # be deployed (e.g. the format index, the Pokédex, the static data of the regulations)
+      - name: Test the app
+        run: |
+          # the tests run in headless Chrome, whose sandbox Ubuntu 24.04's AppArmor forbids by default
+          echo 0 | sudo tee /proc/sys/kernel/apparmor_restrict_unprivileged_userns
+          gradle :composeApp:wasmJsTest -Dmaven.repo.local=$MAVEN_REPO
       - name: Build the web app
         run: gradle :composeApp:wasmJsBrowserDistribution -Dmaven.repo.local=$MAVEN_REPO
       - name: Prepare the site
@@ -76,6 +83,8 @@ jobs:
           # data files of the native apps, not used by the web app
           rm -f $SITE/composeResources/alakastats.composeapp.generated.resources/files/*.yaml
           rm -f $SITE/composeResources/alakastats.composeapp.generated.resources/files/*.mcl
+          # the revisions of the data files, for the mobile apps to download the ones that changed
+          node data-scripts/generate_data_manifest.js $SITE/composeResources/alakastats.composeapp.generated.resources
           # GitHub Pages serves it for the URLs of the screens, e.g. a team's: the app then shows the right screen
           cp $SITE/index.html $SITE/404.html
       - uses: actions/upload-pages-artifact@v4

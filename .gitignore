@@ -32,3 +32,5 @@ pokemon-sprites-old.yaml
 pokemon-sprites-old.json
 moves.yaml
 items-mapping.yaml
+# generated at each deployment of the web app (data-scripts/generate_data_manifest.js)
+data-manifest.json
