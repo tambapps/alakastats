@@ -42,6 +42,13 @@ class SuggestionCatalogTest {
         assertEquals("Leftovers", ITEM_CATALOG.match("leftovers"))
     }
 
+    // the abilities a newer regulation allows
+    @Test
+    fun theAbilitiesNotInChampionsYetAreAbilities() {
+        assertEquals("Gorilla Tactics", ABILITY_CATALOG.match("gorilla tactics"))
+        assertEquals("Intimidate", ABILITY_CATALOG.match("intimidate"))
+    }
+
     @Test
     fun thePickablePokemonAreTheRegulationsOnes() {
         // named after Showdown, the dex's being named after the source calculator (e.g. Lycanroc-Midday, Mega Charizard X)

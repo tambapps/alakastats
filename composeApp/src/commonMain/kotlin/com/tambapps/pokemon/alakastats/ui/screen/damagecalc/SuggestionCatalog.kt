@@ -70,14 +70,14 @@ internal fun rememberPokemonCatalog(team: Teamlytics?): SuggestionCatalog {
     }
 }
 
-// the abilities the engine implements
+// the abilities of the engine, the ones not in Champions yet included (e.g. Gorilla Tactics)
 internal val ABILITY_CATALOG by lazy {
     SuggestionCatalog(Ability.entries.filter { it != Ability.NO_ABILITY }.map { it.displayName })
 }
 
 /**
- * The abilities the engine implements, and the Pokédex's, which has the ones of the Pokémon a newer regulation allows
- * (e.g. Darkrai's Bad Dreams): the engine ignores those it doesn't implement
+ * The abilities of the engine, and the Pokédex's, which could have one the engine doesn't know yet (Showdown knowing it
+ * before the source calculator): the engine ignores it
  */
 @Composable
 internal fun rememberAbilityCatalog(): SuggestionCatalog {
