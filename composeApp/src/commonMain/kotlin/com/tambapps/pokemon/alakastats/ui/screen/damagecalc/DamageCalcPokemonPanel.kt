@@ -389,6 +389,8 @@ internal fun DamageCalcPokemonPanel(
             catalog = ITEM_CATALOG,
             onSave = { state.item = it },
             onDismissRequest = { showItemDialog = false },
+            // a blank item is no item
+            noValue = "No item" to { state.item = "" },
         )
     }
     editedMoveIndex?.let { index ->
@@ -406,6 +408,8 @@ internal fun DamageCalcPokemonPanel(
 /**
  * Dialog to edit a value with a text field suggesting the values of [catalog]. Only a value of [catalog] can be saved,
  * with the catalog's spelling (e.g. "moonblast" is saved as "Moonblast"), see [SuggestionCatalog.match]
+ *
+ * @param noValue the text and action of a button saving no value (e.g. no item), none if null
  */
 @Composable
 private fun EditWithSuggestionsDialog(
@@ -415,6 +419,7 @@ private fun EditWithSuggestionsDialog(
     catalog: SuggestionCatalog,
     onSave: (String) -> Unit,
     onDismissRequest: () -> Unit,
+    noValue: Pair<String, () -> Unit>? = null,
 ) {
     var text by remember { mutableStateOf(initialValue) }
     var error: String? by remember { mutableStateOf(null) }
@@ -461,8 +466,20 @@ private fun EditWithSuggestionsDialog(
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismissRequest) {
-                Text("Cancel")
+            Row {
+                noValue?.let { (text, onNoValue) ->
+                    TextButton(
+                        onClick = {
+                            onNoValue.invoke()
+                            onDismissRequest.invoke()
+                        }
+                    ) {
+                        Text(text)
+                    }
+                }
+                TextButton(onClick = onDismissRequest) {
+                    Text("Cancel")
+                }
             }
         }
     )

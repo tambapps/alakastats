@@ -54,6 +54,7 @@ import com.tambapps.pokemon.alakastats.domain.usecase.ManageReplayFiltersUseCase
 import com.tambapps.pokemon.alakastats.ui.LocalSnackBar
 import com.tambapps.pokemon.alakastats.ui.SnackBar
 import com.tambapps.pokemon.alakastats.ui.composables.SelectPokemonDialog
+import com.tambapps.pokemon.alakastats.ui.composables.ClearTextButton
 import com.tambapps.pokemon.alakastats.ui.composables.ExpansionTile
 import com.tambapps.pokemon.alakastats.ui.composables.PokemonFilterChip
 import com.tambapps.pokemon.alakastats.ui.composables.PokemonWheelPicker
@@ -638,6 +639,9 @@ internal fun ShowdownNameDialog(
                     placeholder = { Text("Enter a Showdown username") },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
+                    trailingIcon = if (newName.isNotEmpty()) {
+                        { ClearTextButton(onClick = { newName = "" }) }
+                    } else null,
                     keyboardOptions = doneKeyboardOptions,
                     keyboardActions = doneKeyboardActions(isSdNameValid(newName)) {
                         onAdd(newName.trim())

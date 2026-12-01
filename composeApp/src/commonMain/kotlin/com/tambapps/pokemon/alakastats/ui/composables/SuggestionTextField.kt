@@ -78,6 +78,17 @@ fun <T> SuggestionTextField(
             keyboardOptions = doneKeyboardOptions,
             label = { Text(label) },
             leadingIcon = leadingIcon,
+            trailingIcon = if (textFieldValue.text.isNotEmpty()) {
+                {
+                    ClearTextButton(
+                        onClick = {
+                            textFieldValue = TextFieldValue()
+                            expanded = false
+                            onValueChange("")
+                        }
+                    )
+                }
+            } else null,
             modifier = textFieldModifier.fillMaxWidth().menuAnchor(ExposedDropdownMenuAnchorType.PrimaryEditable)
         )
 
