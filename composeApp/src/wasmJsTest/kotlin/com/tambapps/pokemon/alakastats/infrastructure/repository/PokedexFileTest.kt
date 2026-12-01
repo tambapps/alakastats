@@ -101,8 +101,10 @@ class PokedexFileTest {
         }
         assertEquals(emptyList(), problems)
         assertTrue(compared > 200, "only $compared Pokémon compared")
-        val unknownMoves = ChampionsDex.allMoves.map { it.name }.filter { pokedex.move(it) == null }
-        assertEquals(emptyList(), unknownMoves)
+        // the damage calc's dex has the moves not legal yet too (its natdex data): it knows every move of the Pokédex,
+        // but the ones the source calculator doesn't have (Spit Up, whose power depends on Stockpile)
+        val unknownMoves = pokedex.moves.map { it.moveName }.filter { ChampionsDex.moveOrNull(it) == null }
+        assertEquals(listOf(MoveName("Spit Up")), unknownMoves)
     }
 
     /** The damage calc's preset sets only use moves their Pokémon learn */

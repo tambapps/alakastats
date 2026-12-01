@@ -317,7 +317,7 @@ internal fun DamageCalcPokemonPanel(
             title = "Select ${side.displayName}",
             confirmButtonText = "Select",
             // forms are selected separately
-            allPokemons = PICKABLE_POKEMON_NAMES,
+            allPokemons = rememberPickablePokemonNames(team),
             onPokepasteSelect = { state.fillFrom(it) },
         )
     }
@@ -376,7 +376,7 @@ internal fun DamageCalcPokemonPanel(
             title = "Edit Ability",
             label = "Ability",
             initialValue = state.ability,
-            catalog = ABILITY_CATALOG,
+            catalog = rememberAbilityCatalog(),
             onSave = { state.ability = it },
             onDismissRequest = { showAbilityDialog = false },
         )

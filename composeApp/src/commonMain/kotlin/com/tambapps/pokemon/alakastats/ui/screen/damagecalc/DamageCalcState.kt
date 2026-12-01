@@ -13,6 +13,7 @@ import com.tambapps.pokemon.Pokemon
 import com.tambapps.pokemon.PokemonName
 import com.tambapps.pokemon.Stat
 import com.tambapps.pokemon.alakastats.domain.model.PresetSet
+import com.tambapps.pokemon.alakastats.ui.service.imageName
 import com.tambapps.pokemon.champions.data.Ability
 import com.tambapps.pokemon.champions.data.ChampionsDex
 import com.tambapps.pokemon.champions.data.Move
@@ -126,9 +127,23 @@ val Terrain.displayName get() = when (this) {
     Terrain.PSYCHIC -> "Psychic"
 }
 
-// what the pokemon picker offers: every Champions pokemon, its forms being picked separately
+/**
+ * The species of the damage calc's dex, its forms being picked separately. It has the ones not legal yet too (its
+ * natdex data): the picker offers the ones of the current regulation (see [legalPickablePokemonNames])
+ */
 val PICKABLE_POKEMON_NAMES: List<PokemonName> by lazy {
     ChampionsDex.pickableSpecies.map { it.name }.sortedBy { it.value }
+}
+
+/**
+ * The [PICKABLE_POKEMON_NAMES] among a regulation's legal Pokémon, all of them for no legal Pokémon (no regulation).
+ * The legal Pokémon are named after Showdown (e.g. lycanroc), the dex's after the source calculator (e.g.
+ * Lycanroc-Midday): compared by the name of their image, which follows Showdown's
+ */
+internal fun legalPickablePokemonNames(legalPokemons: List<PokemonName>): List<PokemonName> {
+    if (legalPokemons.isEmpty()) return PICKABLE_POKEMON_NAMES
+    val legal = legalPokemons.mapTo(HashSet()) { it.imageName }
+    return PICKABLE_POKEMON_NAMES.filter { it.imageName in legal }
 }
 
 /**

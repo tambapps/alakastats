@@ -139,7 +139,7 @@ internal fun DamageCalcPokemonColumn(
                     TeamPokemonButtons(team, state, side)
                 }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    SetFields(state, onPasteClick = { showPasteDialog = true })
+                    SetFields(state, team, onPasteClick = { showPasteDialog = true })
                     // separating the stats from the set's fields
                     Spacer(Modifier.height(8.dp))
                     StatPointsHeader(state)
@@ -181,7 +181,7 @@ internal fun DamageCalcPokemonColumn(
             onDismissRequest = { showPasteDialog = false },
             title = "Paste ${side.desktopName}",
             confirmButtonText = "Fill",
-            allPokemons = PICKABLE_POKEMON_NAMES,
+            allPokemons = rememberPickablePokemonNames(team),
             onPokepasteSelect = { state.fillFrom(it) },
             // the pokemon name is typed in the column's text field
             label = "Pokepaste",
@@ -193,13 +193,19 @@ internal fun DamageCalcPokemonColumn(
  * The fields of the pokemon's set: species (or a pokepaste), form, ability, item, nature, status
  */
 @Composable
-private fun SetFields(state: DamageCalcPokemonState, onPasteClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun SetFields(
+    state: DamageCalcPokemonState,
+    // the team whose regulation's Pokémon are suggested, all of them without
+    team: Teamlytics?,
+    onPasteClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             CatalogTextField(
                 label = "Pokémon",
                 value = ChampionsDex.speciesOrNull(state.name)?.name?.value ?: state.name.value,
-                catalog = POKEMON_CATALOG,
+                catalog = rememberPokemonCatalog(team),
                 onValueSelected = { state.pickSpecies(PokemonName(it)) },
                 modifier = Modifier.weight(1f),
             )
@@ -333,7 +339,7 @@ private fun AbilityField(state: DamageCalcPokemonState, modifier: Modifier = Mod
         CatalogTextField(
             label = "Ability",
             value = state.ability,
-            catalog = ABILITY_CATALOG,
+            catalog = rememberAbilityCatalog(),
             onValueSelected = { state.ability = it },
             modifier = Modifier.weight(1f),
         )
