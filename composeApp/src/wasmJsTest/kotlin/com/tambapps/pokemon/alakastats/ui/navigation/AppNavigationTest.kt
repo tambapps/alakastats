@@ -48,6 +48,7 @@ import arrow.core.right
 import com.tambapps.pokemon.alakastats.domain.error.GetTeamlyticsError
 import com.tambapps.pokemon.alakastats.domain.error.TeamlyticsNotFound
 import com.tambapps.pokemon.alakastats.domain.model.Format
+import com.tambapps.pokemon.alakastats.infrastructure.repository.declareBundledFormats
 import com.tambapps.pokemon.alakastats.domain.model.Player
 import com.tambapps.pokemon.alakastats.domain.model.ReplayAnalytics
 import com.tambapps.pokemon.alakastats.domain.model.TeamPreview
@@ -159,10 +160,10 @@ class AppNavigationTest {
             AppRoute.NatureQuizSetup,
             AppRoute.NatureQuiz(listOf(Nature.ADAMANT, Nature.TIMID), QuizDirection.STATS_TO_NAME),
             AppRoute.SpeedStatQuizSetup,
-            AppRoute.SpeedStatQuiz(Format.REGULATION_MC, true, false, true),
+            AppRoute.SpeedStatQuiz(Format("REGULATION_MC"), true, false, true),
             AppRoute.SpeedInteractionsHomeSetup,
             AppRoute.SpeedInteractionsTeamSetup(teamId),
-            AppRoute.SpeedInteractionsQuiz(SpeedInteractionsMode.Home(Format.REGULATION_MA)),
+            AppRoute.SpeedInteractionsQuiz(SpeedInteractionsMode.Home(Format("REGULATION_MA"))),
             AppRoute.SpeedInteractionsQuiz(SpeedInteractionsMode.Team(teamId, allowTailwind = true)),
         )
         val saved = encodeToSavedState(serializer, NavBackStack<NavKey>(*routes.toTypedArray()), appRouteSavedStateConfiguration)
@@ -575,6 +576,8 @@ class AppNavigationTest {
 
     // each screen in the real app: its view model must be resolved by Koin, with its parameters
     private fun screenOpens(route: AppRoute) = runComposeUiTest {
+        // the app shows its screens once the regulations are known: they're loaded before, the clock not advancing
+        declareBundledFormats()
         // the loading indicators animate forever: it would never be idle
         mainClock.autoAdvance = false
         setContent {
@@ -611,8 +614,8 @@ class AppNavigationTest {
     @Test fun natureQuizSetupOpens() = screenOpens(AppRoute.NatureQuizSetup)
     @Test fun natureQuizOpens() = screenOpens(AppRoute.NatureQuiz(listOf(Nature.ADAMANT), QuizDirection.NAME_TO_STATS))
     @Test fun speedStatQuizSetupOpens() = screenOpens(AppRoute.SpeedStatQuizSetup)
-    @Test fun speedStatQuizOpens() = screenOpens(AppRoute.SpeedStatQuiz(Format.REGULATION_MC, false, false, false))
+    @Test fun speedStatQuizOpens() = screenOpens(AppRoute.SpeedStatQuiz(Format("REGULATION_MC"), false, false, false))
     @Test fun speedInteractionsHomeSetupOpens() = screenOpens(AppRoute.SpeedInteractionsHomeSetup)
     @Test fun speedInteractionsTeamSetupOpens() = screenOpens(AppRoute.SpeedInteractionsTeamSetup(Uuid.random()))
-    @Test fun speedInteractionsQuizOpens() = screenOpens(AppRoute.SpeedInteractionsQuiz(SpeedInteractionsMode.Home(Format.REGULATION_MC)))
+    @Test fun speedInteractionsQuizOpens() = screenOpens(AppRoute.SpeedInteractionsQuiz(SpeedInteractionsMode.Home(Format("REGULATION_MC"))))
 }

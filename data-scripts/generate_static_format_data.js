@@ -4,11 +4,11 @@
 //
 // Usage: node generate_static_format_data.js <regulation> [path to pokemon-showdown] [format id]
 //
-// - regulation: the name of the app's Format, e.g. REGULATION_MC, the file being formats/static/<regulation>.json
+// - regulation: the id of the app's Format, e.g. REGULATION_MC, the file being formats/static/<regulation>.json
 // - pokemon-showdown: a built checkout (`node build`), ../../pokemon-showdown by default. For a regulation Showdown
 //   removed, a checkout of a commit still having it (see SCRIPTS.md)
-// - format id: Showdown's id of the regulation's format, the Format's showdownId by default for the Champions
-//   regulations (e.g. gen9championsvgc2026regmc)
+// - format id: Showdown's id of the regulation's format, by default the showdownId declared for it in
+//   formats/index.json (e.g. gen9championsvgc2026regmc)
 //
 // The file is an object, for its schema to evolve: its fields are documented in StaticFormatDataEntity.
 'use strict';
@@ -17,19 +17,17 @@ const path = require('path');
 const { execFileSync } = require('child_process');
 
 const SCHEMA_VERSION = 1;
-// the Format's showdownId of each Champions regulation, as in the app's Format enum
-const SHOWDOWN_IDS = {
-  REGULATION_MC: 'gen9championsvgc2026regmc',
-  REGULATION_MB: 'gen9championsvgc2026regmb',
-  REGULATION_MA: 'gen9championsvgc2026regma',
-};
+const FORMATS_DIR = path.join(__dirname, '..', 'composeApp', 'src', 'commonMain', 'composeResources', 'files', 'formats');
 
 const regulation = process.argv[2];
 if (!regulation) {
   console.error('Usage: node generate_static_format_data.js <regulation> [path to pokemon-showdown] [format id]');
   process.exit(1);
 }
-const outputFile = path.join(__dirname, '..', 'composeApp', 'src', 'commonMain', 'composeResources', 'files', 'formats', 'static', `${regulation}.json`);
+const outputFile = path.join(FORMATS_DIR, 'static', `${regulation}.json`);
+// the regulation's showdownId, as declared in the app's format index
+const declaredShowdownId = JSON.parse(fs.readFileSync(path.join(FORMATS_DIR, 'index.json'), 'utf8'))
+  .formats.find(format => format.id === regulation)?.showdownId;
 
 function write(data) {
   fs.mkdirSync(path.dirname(outputFile), { recursive: true });
@@ -42,7 +40,7 @@ function write(data) {
 }
 
 const showdownDir = path.resolve(process.argv[3] || path.join(__dirname, '..', '..', 'pokemon-showdown'));
-const formatId = process.argv[4] || SHOWDOWN_IDS[regulation];
+const formatId = process.argv[4] || declaredShowdownId;
 if (!formatId) {
   console.error(`No Showdown format id for ${regulation}: pass it`);
   process.exit(1);

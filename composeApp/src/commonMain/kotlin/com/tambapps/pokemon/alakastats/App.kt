@@ -3,6 +3,12 @@ package com.tambapps.pokemon.alakastats
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import com.tambapps.pokemon.alakastats.domain.model.FormatRegistry
+import com.tambapps.pokemon.alakastats.domain.repository.FormatIndexRepository
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
@@ -36,7 +42,18 @@ fun App(
         syncService.syncIfStale()
         onPauseOrDispose {}
     }
+    // the screens read the formats synchronously: they're shown once the regulations are known
+    val formatIndexRepository = koinInject<FormatIndexRepository>()
+    var formatsLoaded by remember { mutableStateOf(FormatRegistry.isLoaded) }
+    LaunchedEffect(Unit) {
+        if (!formatsLoaded) {
+            // a bundled file that can't be read (FormatIndexFileTest checks it is): no format is a regulation
+            runCatching { formatIndexRepository.get() }.onSuccess(FormatRegistry::set)
+            formatsLoaded = true
+        }
+    }
     AppTheme {
+        if (!formatsLoaded) return@AppTheme
         ProvideIsCompact {
             SnackBarContext {
                 SyncMergeNotifier(syncService)

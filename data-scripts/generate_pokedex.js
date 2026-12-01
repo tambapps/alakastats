@@ -12,7 +12,7 @@
 //   pokedex-fr-overrides.json completing them.
 //
 // The paths default to siblings of the alakastats checkout (../../pokemon-showdown, ../../pokeapi/data/v2/csv), the
-// format to the current VGC regulation. See SCRIPTS.md.
+// format to the current regulation of the app's format index (formats/index.json). See SCRIPTS.md.
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -22,8 +22,13 @@ const SCHEMA_VERSION = 5;
 const WORKSPACE = path.join(__dirname, '..', '..');
 const SHOWDOWN_DIR = path.resolve(process.argv[2] || path.join(WORKSPACE, 'pokemon-showdown'));
 const POKEAPI_CSV_DIR = path.resolve(process.argv[3] || path.join(WORKSPACE, 'pokeapi', 'data', 'v2', 'csv'));
-const FORMAT_ID = process.argv[4] || 'gen9championsvgc2026regmc';
-const OUTPUT_FILE = path.join(__dirname, '..', 'composeApp', 'src', 'commonMain', 'composeResources', 'files', 'pokedex', 'champions.json');
+const RESOURCES_DIR = path.join(__dirname, '..', 'composeApp', 'src', 'commonMain', 'composeResources', 'files');
+// the showdownId of the current regulation, as declared in the app's format index
+const FORMAT_ID = process.argv[4] || (() => {
+  const index = JSON.parse(fs.readFileSync(path.join(RESOURCES_DIR, 'formats', 'index.json'), 'utf8'));
+  return index.formats.find(format => format.id === index.current).showdownId;
+})();
+const OUTPUT_FILE = path.join(RESOURCES_DIR, 'pokedex', 'champions.json');
 const OVERRIDES_FILE = path.join(__dirname, 'pokedex-fr-overrides.json');
 // PokéAPI's id of French
 const FRENCH = '5';

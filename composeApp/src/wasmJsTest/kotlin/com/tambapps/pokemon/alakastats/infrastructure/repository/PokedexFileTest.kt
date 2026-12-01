@@ -28,6 +28,7 @@ class PokedexFileTest {
     // the regulation proposed by default is the Pokédex's
     @Test
     fun itIsTheCurrentRegulation() = runTest {
+        declareBundledFormats()
         val meta = entity().meta
         assertEquals(POKEDEX_SCHEMA_VERSION, meta.schemaVersion)
         assertEquals(Format.CURRENT.showdownId, meta.formatId)

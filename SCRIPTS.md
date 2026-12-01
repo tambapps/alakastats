@@ -98,7 +98,7 @@ node generate_pokedex.js [path to pokemon-showdown] [path to pokeapi]/data/v2/cs
 ```
 
 Generates `composeResources/files/pokedex/champions.json`, read by `LocalPokedexRepository`: every Pokémon legal in the
-format (`gen9championsvgc2026regmc` by default), its types, base stats, abilities (the hidden one apart) and movepool,
+format (by default the Showdown id of the `current` regulation of `formats/index.json`), its types, base stats, abilities (the hidden one apart) and movepool,
 and the moves, abilities, items and types, with their English and French names and descriptions. The app keeps it in
 memory, with indexes for its queries (`Pokedex`).
 
@@ -146,13 +146,14 @@ git -C <path to pokemon-showdown> pull
 (cd <path to pokemon-showdown> && node build)
 git -C <path to pokeapi> pull
 cd data-scripts
-node generate_pokedex.js "" "" <id of the new format>
+node generate_pokedex.js
 cd -
 ./gradlew :composeApp:wasmJsBrowserTest --tests "*Pokedex*"
 ```
 
-Review the diff of `pokedex/champions.json`, update `Format.CURRENT` (the regulation the app proposes by default,
-which `PokedexFileTest` expects to be the Pokédex's) and the default format of the script, then commit: unlike the preset sets, the Pokédex only changes with a new version of the app.
+First declare the new regulation as the `current` one of `formats/index.json` (see below): the script generates the
+Pokédex of its Showdown id, and `PokedexFileTest` expects the Pokédex to be the current regulation's. Review the diff of
+`pokedex/champions.json`, then commit: unlike the preset sets, the Pokédex only changes with a new version of the app.
 
 ## `generate_static_format_data.js`: the static data of a regulation
 
@@ -170,8 +171,8 @@ was generated from). It has the regulation's `legalPokemons`: the Pokémon a tea
 forms included, but the forms only taken in battle, as the app's names (e.g. `charizard-mega-y`). The pickers of
 Teamlytics' filters only propose them.
 
-- The regulation is the name of the app's `Format`; its Showdown id is the script's default for the Champions
-  regulations, or the third argument.
+- The regulation is the id of the app's `Format`; its Showdown id is the one declared for it in `formats/index.json`,
+  or the third argument.
 - `StaticFormatDataFileTest` checks the result: every regulation has its file, the current regulation's legal Pokémon
   are the Pokédex's, and a Champions regulation has the legal Pokémon of the previous one.
 
@@ -186,7 +187,27 @@ ln -s <path to pokemon-showdown>/node_modules <folder>/node_modules
 node generate_static_format_data.js REGULATION_MA <folder>
 ```
 
-For a new regulation: add its `Format`, its Showdown id to the script's `SHOWDOWN_IDS`, then generate its file.
+For a new regulation: declare it in `formats/index.json` (below), then generate its file.
+
+## `formats/index.json`: the regulations the app knows
+
+Written by hand, read by `LocalFormatIndexRepository` at start, before any screen: the app has no regulation in its
+code. It has a `schemaVersion`, the `current` regulation (proposed by default, the Pokédex's) and the `formats`, in the
+order they're proposed (the newest first), each one with:
+
+- `id`: the app's id of the regulation (e.g. `REGULATION_MC`), the one teams are saved with: never to change;
+- `name`: the name shown (e.g. `Regulation M-C`);
+- `mechanics`: the names of the `Mechanic`s allowed (e.g. `MEGA_EVOLUTION`). A regulation with a mechanic the app
+  doesn't know is left out by it, handled like an unknown format: it needs a new version of the app;
+- `pokemonLevel`: the level of the Pokémon (50 in VGC);
+- `showdownId`: the regulation's id on Showdown in best of 1 (best of 3 adds `bo3`), the Showdown replays being saved
+  by it: never to change.
+
+`FormatIndexFileTest` checks it: every regulation is read, the current one is declared, and the ids are unique. The
+tests on the formats that don't read it declare the same regulations (`TEST_FORMAT_INDEX`), which it checks too.
+
+For a new regulation: add it first of `formats`, make it `current` if it's played now, then generate its static data
+and the Pokédex (above).
 
 ## `generate_battle_only_forms.js`: the forms only taken in battle
 

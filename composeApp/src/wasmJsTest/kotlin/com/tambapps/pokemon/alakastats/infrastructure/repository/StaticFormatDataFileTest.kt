@@ -2,6 +2,7 @@ package com.tambapps.pokemon.alakastats.infrastructure.repository
 
 import alakastats.composeapp.generated.resources.Res
 import com.tambapps.pokemon.alakastats.domain.model.Format
+import com.tambapps.pokemon.alakastats.domain.model.FormatRegistry
 import com.tambapps.pokemon.alakastats.domain.model.StaticFormatData
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
@@ -24,6 +25,7 @@ class StaticFormatDataFileTest {
     // a file that isn't read leaves no Pokémon out without failing: each one must be read
     @Test
     fun everyRegulationHasItsFile() = runTest {
+        declareBundledFormats()
         for (format in Format.entries - Format.NONE) {
             val entity = json.decodeFromString<StaticFormatDataEntity>(Res.readBytes(staticFormatDataFile(format)).decodeToString())
             assertEquals(STATIC_FORMAT_DATA_SCHEMA_VERSION, entity.schemaVersion, "$format")
@@ -35,6 +37,7 @@ class StaticFormatDataFileTest {
 
     @Test
     fun theCurrentRegulationsLegalPokemonAreThePokedexs() = runTest {
+        declareBundledFormats()
         val pokedex = LocalPokedexRepository(json).getPokedex().getOrNull()!!
         val pokedexNames = pokedex.species.filterNot { it.isBattleOnly }
             .flatMap { listOf(it.pokemonName) + it.cosmeticForms }
@@ -45,12 +48,14 @@ class StaticFormatDataFileTest {
 
     @Test
     fun aChampionsRegulationHasTheLegalPokemonOfThePreviousOne() = runTest {
-        val ma = legal(Format.REGULATION_MA)
-        val mb = legal(Format.REGULATION_MB)
-        val mc = legal(Format.REGULATION_MC)
-        assertTrue(ma.isNotEmpty())
-        assertTrue(mb.containsAll(ma))
-        assertTrue(mc.containsAll(mb))
+        declareBundledFormats()
+        // the regulations are proposed from the newest
+        for ((newer, older) in FormatRegistry.regulations.zipWithNext()) {
+            val legalInNewer = legal(newer)
+            assertTrue(legal(older).all { it in legalInNewer }, "$newer has the legal Pokémon of $older")
+        }
+        val ma = legal(Format("REGULATION_MA"))
+        val mc = legal(Format("REGULATION_MC"))
         assertTrue("incineroar" in ma)
         assertTrue("charizard-mega-y" in mc)
         // not the forms only taken in battle

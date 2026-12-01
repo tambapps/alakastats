@@ -13,17 +13,18 @@ import kotlin.time.Instant
 import kotlin.uuid.Uuid
 
 /**
- * A format, by its id: the name it's saved, synced and navigated with (e.g. REGULATION_MC). An id this version of the
- * app doesn't know (a regulation removed, or added by a newer version) is kept as it is, for a team saved with it not
- * to lose it, and is handled like no regulation ([isRegulation] false), shown by its id
+ * A format, by its id: the name it's saved, synced and navigated with (e.g. REGULATION_MC). The regulations are data,
+ * declared in files/formats/index.json and held by [FormatRegistry]. An id the app doesn't know (a regulation removed,
+ * or one it can't handle) is kept as it is, for a team saved with it not to lose it, and is handled like no regulation
+ * ([isRegulation] false), shown by its id
  */
 @Serializable
 @JvmInline
 value class Format(val id: String) {
 
-    private val declaration: FormatDeclaration? get() = DECLARATIONS[this]
+    private val declaration: FormatDeclaration? get() = FormatRegistry.declaration(this)
 
-    /** Whether it's one of the regulations this version of the app knows, with their data (legal Pokémon…) */
+    /** Whether it's one of the regulations the app knows, with their data (legal Pokémon…) */
     val isRegulation: Boolean get() = declaration != null
 
     val displayedName: String get() = declaration?.displayedName ?: if (this == NONE) "<none>" else id
@@ -38,36 +39,20 @@ value class Format(val id: String) {
 
     companion object {
         val NONE = Format("NONE")
-        val REGULATION_MC = Format("REGULATION_MC")
-        val REGULATION_MB = Format("REGULATION_MB")
-        val REGULATION_MA = Format("REGULATION_MA")
 
-        /** The formats that can be chosen, in the order they're proposed */
-        val entries: List<Format> = listOf(NONE, REGULATION_MC, REGULATION_MB, REGULATION_MA)
+        /** The formats that can be chosen, in the order they're proposed: none, then the regulations */
+        val entries: List<Format> get() = listOf(NONE) + FormatRegistry.regulations
 
         /**
-         * The regulation played now, proposed by default (e.g. for a new team): the Pokédex's. To change with the
-         * Pokédex for a new regulation, which StaticFormatDataFileTest checks
+         * The regulation played now, proposed by default (e.g. for a new team): the Pokédex's, which PokedexFileTest
+         * checks
          */
-        val CURRENT = REGULATION_MC
+        val CURRENT: Format get() = FormatRegistry.current
 
         /** The format saved as [id], none for a missing one. An unknown id is kept */
         fun of(id: String?): Format = id?.takeIf { it.isNotBlank() }?.let(::Format) ?: NONE
     }
 }
-
-private class FormatDeclaration(
-    val displayedName: String,
-    val allowedMechanics: List<Mechanic>,
-    val pokemonLevel: Int?,
-    val showdownId: String?,
-)
-
-private val DECLARATIONS: Map<Format, FormatDeclaration> = mapOf(
-    Format.REGULATION_MC to FormatDeclaration("Regulation M-C", listOf(Mechanic.MEGA_EVOLUTION), 50, "gen9championsvgc2026regmc"),
-    Format.REGULATION_MB to FormatDeclaration("Regulation M-B", listOf(Mechanic.MEGA_EVOLUTION), 50, "gen9championsvgc2026regmb"),
-    Format.REGULATION_MA to FormatDeclaration("Regulation M-A", listOf(Mechanic.MEGA_EVOLUTION), 50, "gen9championsvgc2026regma"),
-)
 
 /**
  * Whether a team uses the EVs of the main games, rather than Champions' stat points: only without a known regulation

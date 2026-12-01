@@ -107,7 +107,7 @@ class WebRoutesTest {
     @Test
     fun aRunningQuizIsAtTheUrlOfItsSetup() {
         val setup = WebRoutes.backStackOf("quizzes/speed-stat")
-        val quiz = AppRoute.SpeedStatQuiz(Format.REGULATION_MC, false, false, false)
+        val quiz = AppRoute.SpeedStatQuiz(Format("REGULATION_MC"), false, false, false)
         assertEquals("quizzes/speed-stat", WebRoutes.pathOf(setup + quiz))
     }
 

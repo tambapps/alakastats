@@ -77,7 +77,7 @@ class AddReplaysToTeamUseCaseTest {
         data = TeamlyticsData(emptyMap()),
         notes = null,
         matchupPlans = emptyList(),
-        format = Format.REGULATION_MC,
+        format = Format("REGULATION_MC"),
     )
 
     @Test

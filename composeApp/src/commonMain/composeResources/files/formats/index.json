@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "current": "REGULATION_MC",
+  "formats": [
+    {
+      "id": "REGULATION_MC",
+      "name": "Regulation M-C",
+      "mechanics": ["MEGA_EVOLUTION"],
+      "pokemonLevel": 50,
+      "showdownId": "gen9championsvgc2026regmc"
+    },
+    {
+      "id": "REGULATION_MB",
+      "name": "Regulation M-B",
+      "mechanics": ["MEGA_EVOLUTION"],
+      "pokemonLevel": 50,
+      "showdownId": "gen9championsvgc2026regmb"
+    },
+    {
+      "id": "REGULATION_MA",
+      "name": "Regulation M-A",
+      "mechanics": ["MEGA_EVOLUTION"],
+      "pokemonLevel": 50,
+      "showdownId": "gen9championsvgc2026regma"
+    }
+  ]
+}

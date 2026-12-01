@@ -1,9 +1,14 @@
 package com.tambapps.pokemon.alakastats.ui.screen.showdownreplays
 
+import com.tambapps.pokemon.alakastats.domain.model.declareTestFormats
+import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class ShowdownFormatLabelTest {
+
+    @BeforeTest
+    fun declareFormats() = declareTestFormats()
 
     @Test
     fun aKnownFormatIsShownByItsNameAndBestOf() {
