@@ -92,13 +92,12 @@ internal fun rememberAbilityCatalog(): SuggestionCatalog {
 }
 
 /**
- * The items the engine implements, and the mega stones of its dex, which has the Megas a newer regulation allows (e.g.
- * Darkranite): a mega form gets its stone. No item is allowed
+ * The items of the engine, the ones not in Champions yet included (e.g. Choice Band, Darkranite, the stone a mega form
+ * gets). No item is allowed
  */
 internal val ITEM_CATALOG by lazy {
-    val megaStones = ChampionsDex.allSpecies.mapNotNull { it.megaStone?.value }
     SuggestionCatalog(
-        values = (Item.entries.map { it.displayName } + megaStones).distinctBy { it.lowercase() }.sorted(),
+        values = Item.entries.map { it.displayName },
         allowBlank = true,
         suggestionLeadingContent = { DamageCalcItemIcon(it, Modifier.size(32.dp)) },
     )

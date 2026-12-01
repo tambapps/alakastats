@@ -34,10 +34,11 @@ class SuggestionCatalogTest {
         assertNull(ABILITY_CATALOG.match(""))
     }
 
-    // the mega form of a Pokémon a newer regulation allows gets its stone, which must then be accepted
+    // the items a newer regulation allows: e.g. the stone the mega form of a Pokémon not legal yet gets
     @Test
-    fun theStoneOfAMegaNotLegalYetIsAnItem() {
+    fun theItemsNotInChampionsYetAreItems() {
         assertEquals("Darkranite", ITEM_CATALOG.match("darkranite"))
+        assertEquals("Choice Band", ITEM_CATALOG.match("choice band"))
         assertEquals("Leftovers", ITEM_CATALOG.match("leftovers"))
     }
 
