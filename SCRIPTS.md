@@ -88,8 +88,9 @@ cd -
 ./gradlew :composeApp:wasmJsBrowserTest --tests "*PresetSetsFileTest*"
 ```
 
-Then commit and push `sets/champions.json` to `main`: the apps fetch it from the repository, so the new sets are used
-without releasing a new version (the bundled file being the fallback when offline).
+Then commit and push `sets/champions.json` to `main`, and run the "Deploy the web app" workflow: the apps fetch it from
+alakastats.com, so the new sets are used without releasing a new version (the bundled file being the fallback when
+offline).
 
 ## `generate_pokedex.js`: the Pokédex of the current Champions format
 
@@ -163,8 +164,8 @@ node generate_static_format_data.js <regulation> [path to pokemon-showdown] [for
 
 Generates `composeResources/files/formats/static/<regulation>.json` (e.g. `REGULATION_MC.json`), read by
 `LocalStaticFormatDataRepository`: what doesn't change while the regulation is played, unlike its format data
-(`formats/<regulation>.json`, e.g. its popular teams, fetched from the repository for its updates). Static data is
-bundled only, a regulation's file being read the first time it's needed.
+(`formats/<regulation>.json`, e.g. its popular teams, fetched from alakastats.com each time for its updates). A
+regulation's file is read the first time it's needed.
 
 The file is an object, for its schema to evolve (`schemaVersion`, the regulation, the Showdown format id and commit it
 was generated from). It has the regulation's `legalPokemons`: the Pokémon a team can have, Megas, forms and cosmetic

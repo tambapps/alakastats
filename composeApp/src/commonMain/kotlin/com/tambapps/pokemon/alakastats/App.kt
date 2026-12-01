@@ -6,6 +6,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import com.tambapps.pokemon.alakastats.infrastructure.datafiles.DataFilesUpdates
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.setValue
 import com.tambapps.pokemon.alakastats.domain.model.FormatRegistry
 import com.tambapps.pokemon.alakastats.domain.repository.FormatIndexRepository
@@ -37,9 +40,13 @@ fun App(
         // syncs only if the user connected a cloud storage
         syncService.start()
     }
+    val dataFilesUpdates = koinInject<DataFilesUpdates>()
+    val scope = rememberCoroutineScope()
     LifecycleResumeEffect(Unit) {
         // back to the app: changes may have been made on another device
         syncService.syncIfStale()
+        // on mobile, at start then from time to time: a new regulation is used from the next start
+        scope.launch { dataFilesUpdates.updateIfStale() }
         onPauseOrDispose {}
     }
     // the screens read the formats synchronously: they're shown once the regulations are known

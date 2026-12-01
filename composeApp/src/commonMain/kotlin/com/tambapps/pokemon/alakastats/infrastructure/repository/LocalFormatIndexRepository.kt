@@ -1,6 +1,7 @@
 package com.tambapps.pokemon.alakastats.infrastructure.repository
 
-import alakastats.composeapp.generated.resources.Res
+import com.tambapps.pokemon.alakastats.infrastructure.datafiles.BundledDataFiles
+import com.tambapps.pokemon.alakastats.infrastructure.datafiles.DataFiles
 import com.tambapps.pokemon.Mechanic
 import com.tambapps.pokemon.alakastats.domain.model.Format
 import com.tambapps.pokemon.alakastats.domain.model.FormatDeclaration
@@ -60,11 +61,12 @@ internal fun FormatDeclarationEntity.toDomain(): FormatDeclaration? {
     )
 }
 
-/** The format index bundled with the app */
+/** The format index of the app's data files: bundled, or downloaded with a new regulation */
 class LocalFormatIndexRepository(
     private val json: Json,
+    private val dataFiles: DataFiles = BundledDataFiles,
 ) : FormatIndexRepository {
 
     override suspend fun get(): FormatIndex =
-        json.decodeFromString<FormatIndexEntity>(Res.readBytes(FORMAT_INDEX_FILE).decodeToString()).toDomain()
+        json.decodeFromString<FormatIndexEntity>(dataFiles.read(FORMAT_INDEX_FILE).decodeToString()).toDomain()
 }

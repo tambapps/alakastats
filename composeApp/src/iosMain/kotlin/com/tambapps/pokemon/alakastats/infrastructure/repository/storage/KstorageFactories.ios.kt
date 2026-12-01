@@ -1,5 +1,6 @@
 package com.tambapps.pokemon.alakastats.infrastructure.repository.storage
 
+import com.tambapps.pokemon.alakastats.infrastructure.datafiles.DataFilesState
 import com.tambapps.pokemon.alakastats.infrastructure.repository.storage.entity.ShowdownReplaySummaryEntity
 import com.tambapps.pokemon.alakastats.infrastructure.repository.storage.entity.TeamlyticsEntity
 import com.tambapps.pokemon.alakastats.infrastructure.repository.storage.entity.TeamlyticsPreviewEntity
@@ -40,6 +41,12 @@ actual fun createShowdownReplayFormatsKStore(): KStore<List<String>> =
 
 actual fun createShowdownReplayDayKStore(formatId: String, day: Long): KStore<List<ShowdownReplaySummaryEntity>> =
     storeOf(file = Path(getRepositoryDir("showdown-replays/$formatId"), "$day.kstore"), enableCache = false, version = 0)
+
+fun createDataFilesStateKStore(): KStore<DataFilesState> =
+    storeOf(file = Path(getRepositoryDir("data-files"), "state.kstore"), enableCache = false, version = 0)
+
+fun createDataFileKStore(revision: String): KStore<String> =
+    storeOf(file = Path(getRepositoryDir("data-files"), "$revision.kstore"), enableCache = false, version = 0)
 
 actual suspend fun downloadToFile(fileName: String, extension: String, bytes: ByteArray): Boolean {
     val file = FileKit.openFileSaver(suggestedName = fileName, extension = extension) ?: return false

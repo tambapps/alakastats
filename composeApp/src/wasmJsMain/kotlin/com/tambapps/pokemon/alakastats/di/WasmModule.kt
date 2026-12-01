@@ -4,6 +4,7 @@ import com.tambapps.pokemon.alakastats.infrastructure.cloud.GisTokenProvider
 import com.tambapps.pokemon.alakastats.infrastructure.cloud.GooglePicker
 import com.tambapps.pokemon.alakastats.infrastructure.cloud.TeamFilePicker
 import com.tambapps.pokemon.alakastats.infrastructure.cloud.auth.OAuthTokenProvider
+import com.tambapps.pokemon.alakastats.infrastructure.datafiles.bundledDataFilesModule
 import com.tambapps.pokemon.alakastats.ui.service.PokemonImageService
 import com.tambapps.pokemon.alakastats.ui.service.PokemonUrlImageService
 import com.tambapps.pokemon.alakastats.util.getCurrentBaseUrl
@@ -21,6 +22,8 @@ private const val GOOGLE_PICKER_API_KEY = "AIzaSyD6mnU4vbwIiLMNA4Vlp9acWbZme2xir
 private const val GOOGLE_APP_ID = "737779642859"
 
 val wasmModule = module {
+    // the web app's files are the deployed ones: always up to date
+    includes(bundledDataFilesModule)
     single<PokemonImageService> { PokemonUrlImageService(get(), getCurrentBaseUrl()) }
     single<OAuthTokenProvider> { GisTokenProvider(GOOGLE_WEB_CLIENT_ID) }
     single<TeamFilePicker> { GooglePicker(GOOGLE_PICKER_API_KEY, GOOGLE_APP_ID) }

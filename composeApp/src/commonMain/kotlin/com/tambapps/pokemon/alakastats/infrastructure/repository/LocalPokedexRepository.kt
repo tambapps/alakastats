@@ -1,6 +1,7 @@
 package com.tambapps.pokemon.alakastats.infrastructure.repository
 
-import alakastats.composeapp.generated.resources.Res
+import com.tambapps.pokemon.alakastats.infrastructure.datafiles.BundledDataFiles
+import com.tambapps.pokemon.alakastats.infrastructure.datafiles.DataFiles
 import arrow.core.Either
 import com.tambapps.pokemon.PokeStats
 import com.tambapps.pokemon.PokeType
@@ -117,9 +118,10 @@ data class PokedexSpeciesEntity(
     val moves: List<String>,
 )
 
-/** The Pokédex bundled with the app, read once and kept in memory */
+/** The Pokédex of the app's data files (bundled, or downloaded with a new regulation), read once and kept in memory */
 class LocalPokedexRepository(
     private val json: Json,
+    private val dataFiles: DataFiles = BundledDataFiles,
 ) : PokedexRepository {
 
     private val mutex = Mutex()
@@ -132,7 +134,7 @@ class LocalPokedexRepository(
     }.mapLeft { GetPokemonDataError("Couldn't load the Pokédex", it) }
 
     private suspend fun load(): Pokedex {
-        val text = Res.readBytes(POKEDEX_FILE).decodeToString()
+        val text = dataFiles.read(POKEDEX_FILE).decodeToString()
         // a few hundred KB to parse and index: not on the main thread
         return withContext(Dispatchers.Default) {
             json.decodeFromString<PokedexEntity>(text).toDomain()
