@@ -57,6 +57,7 @@ import com.tambapps.pokemon.PokeType
 import com.tambapps.pokemon.PokemonName
 import com.tambapps.pokemon.TeraType
 import com.tambapps.pokemon.util.MegaUtils.isMegaStone
+import io.ktor.http.encodeURLPathPart
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -335,10 +336,8 @@ class PokemonUrlImageService(
         item: ItemName,
         modifier: Modifier,
     ) {
-        val prettyItemName = item.pretty
-        val formattedItemName = item.normalized.value
-        MyImage(url = "$baseUrl/images/items/$formattedItemName.png",
-            contentDescription = prettyItemName,
+        MyImage(url = itemImageUrl(baseUrl, item),
+            contentDescription = item.pretty,
             modifier = modifier,
         )
     }
@@ -350,13 +349,26 @@ class PokemonUrlImageService(
         modifier: Modifier,
         facingDirection: FacingDirection
     ) {
-        val displayedName = name.pretty
-        MyImage(url = "$baseUrl/images/pokemons/${type.name.lowercase()}/${name.imageName}.png",
-            contentDescription = displayedName,
+        MyImage(url = pokemonImageUrl(baseUrl, type, name),
+            contentDescription = name.pretty,
             modifier = modifier.flipXIfNecessary(facingDirection),
         )
     }
 }
+
+/**
+ * The URL of an item's image in the web app. The file is named after the item's normalized name, encoded in the URL:
+ * a name can have characters a URL can't have as is (e.g. a %)
+ */
+internal fun itemImageUrl(baseUrl: String, item: ItemName) =
+    "$baseUrl/images/items/${item.normalized.value.encodeURLPathPart()}.png"
+
+/**
+ * The URL of a Pokémon's image in the web app. The file is named after the Pokémon's [imageName], encoded in the URL:
+ * a name can have characters a URL can't have as is (e.g. Zygarde-10%, a % starting an escape code in a URL)
+ */
+internal fun pokemonImageUrl(baseUrl: String, type: ImageType, name: PokemonName) =
+    "$baseUrl/images/pokemons/${type.name.lowercase()}/${name.imageName.encodeURLPathPart()}.png"
 
 @Composable
 private fun MyImage(url: String, contentDescription: String = "", modifier: Modifier = Modifier) {
