@@ -95,8 +95,8 @@ class FormatTest {
         assertEquals(50, REGULATION_MC.pokemonLevel)
         assertEquals("gen9championsvgc2026regmc", REGULATION_MC.showdownId)
         assertEquals("gen9championsvgc2026regmcbo3", REGULATION_MC.showdownBo3Id)
-        assertEquals(listOf(Format.NONE, REGULATION_MC, REGULATION_MB, REGULATION_MA), Format.entries)
-        assertEquals(REGULATION_MC, Format.CURRENT)
+        assertEquals(listOf(Format.NONE, REGULATION_MD, REGULATION_MC, REGULATION_MB, REGULATION_MA), Format.entries)
+        assertEquals(REGULATION_MD, Format.CURRENT)
     }
 
     // e.g. a regulation published after this version, which can then propose it

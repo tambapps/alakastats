@@ -72,6 +72,7 @@ sealed interface DamageCalcResult {
                 "Battery".takeIf { facts.isBattery },
                 "Steely Spirit".takeIf { facts.isAllySteelySpirit },
                 "Charge".takeIf { facts.isCharged },
+                "Flash Fire".takeIf { facts.hasFlashFireBoost },
                 "Fairy Aura".takeIf { facts.isFairyAuraBoosted },
                 "Gravity".takeIf { facts.isGravity },
                 "Friend Guard".takeIf { facts.isFriendGuard },

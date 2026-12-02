@@ -8,12 +8,14 @@
     "indeedeef": "indeedee-female",
     "basculegionf": "basculegion-female",
     "squawkabillyyellow": "squawkabilly-yellow-plumage",
-    "squawkabillywhite": "squawkabilly-white-plumage"
+    "squawkabillywhite": "squawkabilly-white-plumage",
+    "greninjabond": "greninja-battle-bond"
   },
   "species": {},
   "moves": {},
   "abilities": {
-    "auraguard": "Aura Guard"
+    "auraguard": "Aura Guard",
+    "specialorder": "Saveur Spéciale"
   },
   "items": {},
   "types": {}

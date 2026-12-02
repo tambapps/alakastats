@@ -6,6 +6,7 @@ import alakastats.composeapp.generated.resources.condition_aurora_veil
 import alakastats.composeapp.generated.resources.condition_battery
 import alakastats.composeapp.generated.resources.condition_binding
 import alakastats.composeapp.generated.resources.condition_charge
+import alakastats.composeapp.generated.resources.condition_flash_fire
 import alakastats.composeapp.generated.resources.condition_curse
 import alakastats.composeapp.generated.resources.condition_friend_guard
 import alakastats.composeapp.generated.resources.condition_helping_hand
@@ -109,6 +110,11 @@ internal val SIDE_CONDITION_TOGGLES = listOf(
     // this side's pokemon used Charge, like in the source calculator it only boosts that side's Electric moves
     SideConditionToggle("Charge", Res.drawable.condition_charge, SideConditionCategory.BOOST, { it.isCharged }) {
         it.copy(isCharged = !it.isCharged)
+    },
+    // Champions' Flash Fire boost, a status kept once Flash Fire is gone (e.g. Heatran Mega Evolved): it boosts that
+    // side's Fire moves
+    SideConditionToggle("Flash Fire", Res.drawable.condition_flash_fire, SideConditionCategory.BOOST, { it.hasFlashFireBoost }) {
+        it.copy(hasFlashFireBoost = !it.hasFlashFireBoost)
     },
     SideConditionToggle("Aqua Ring", Res.drawable.condition_aqua_ring, SideConditionCategory.RECOVERY, { it.hasAquaRing }) {
         it.copy(hasAquaRing = !it.hasAquaRing)

@@ -1,7 +1,14 @@
 {
   "schemaVersion": 1,
-  "current": "REGULATION_MC",
+  "current": "REGULATION_MD",
   "formats": [
+    {
+      "id": "REGULATION_MD",
+      "name": "Regulation M-D",
+      "mechanics": ["MEGA_EVOLUTION"],
+      "pokemonLevel": 50,
+      "showdownId": "gen9championsvgc2026regmd"
+    },
     {
       "id": "REGULATION_MC",
       "name": "Regulation M-C",

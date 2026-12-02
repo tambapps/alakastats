@@ -319,8 +319,10 @@ const moveEntries = legalMoves.sort((a, b) => a.name.localeCompare(b.name)).map(
   };
 });
 
+// the abilities of the legal Pokémon, even one the format's data says isn't legal yet (Mega Tatsugiri's Special Order,
+// "Future" in Showdown when Reg M-D started)
 const abilityEntries = dex.abilities.all()
-  .filter(a => a.exists && !a.isNonstandard && usedAbilityIds.has(a.id))
+  .filter(a => a.exists && usedAbilityIds.has(a.id))
   .sort((a, b) => a.name.localeCompare(b.name))
   .map(a => {
     const modified = isModified('Abilities', a.id);
@@ -360,9 +362,13 @@ const typeEntries = dex.types.all()
   .map(t => ({ id: TYPE_ID(t.name), name: t.name, nameFr: frenchName('types', t.id, t.name, pokeApiTypes.names.get(t.id), null) }));
 
 // --- checks ---
+// the species of the cosmetic forms, by their id, and their app names (e.g. Tatsugiri-Droopy, which Tatsugiri-Droopy-Mega
+// mega evolves from)
+const cosmeticFormSpecies = new Map(speciesEntries.flatMap(s => s.cosmeticForms.map(form => [toID(form), s])));
+const cosmeticFormNames = new Map(speciesEntries.flatMap(s => s.cosmeticForms.map(form => [toID(form), form])));
 for (const s of speciesEntries) {
   if (s.megaOf) {
-    const base = speciesEntries.find(b => b.id === s.megaOf);
+    const base = speciesEntries.find(b => b.id === s.megaOf) ?? cosmeticFormSpecies.get(s.megaOf);
     if (!base) problems.push(`${s.name} mega evolves from ${s.megaOf}, which isn't legal`);
     else if (base.moves.join() !== s.moves.join()) problems.push(`${s.name} doesn't learn the moves of ${base.name}`);
     if (s.megaStone && !itemEntries.some(i => i.id === s.megaStone)) problems.push(`${s.name}'s Mega Stone ${s.megaStone} isn't legal`);
@@ -396,7 +402,8 @@ for (const s of speciesEntries) {
   s.hiddenAbility = nullable(s.hiddenAbility, abilityId);
   // a name: its species may not be in the Pokédex
   s.baseSpecies = s.baseSpecies && normalize(s.baseSpecies);
-  s.megaOf = nullable(s.megaOf, speciesId);
+  // a cosmetic form isn't an entry: its name
+  s.megaOf = cosmeticFormNames.has(s.megaOf) ? normalize(cosmeticFormNames.get(s.megaOf)) : nullable(s.megaOf, speciesId);
   s.megaStone = nullable(s.megaStone, itemId);
   s.moves = s.moves.map(moveId).sort();
 }

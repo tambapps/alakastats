@@ -702,6 +702,21 @@
     },
     "moves" : [ "Rising Voltage", "Volt Switch", "Shadow Ball", "Alluring Voice" ]
   } ],
+  "Flareon" : [ {
+    "name" : "LO because I don't know how to make it good",
+    "nature" : "Adamant",
+    "ability" : "",
+    "item" : "Life Orb",
+    "statPoints" : {
+      "hp" : 32,
+      "atk" : 32,
+      "def" : 2,
+      "spa" : 0,
+      "spd" : 0,
+      "spe" : 0
+    },
+    "moves" : [ "Flare Blitz", "Superpower", "Play Rough", "Yawn" ]
+  } ],
   "Snorlax" : [ {
     "name" : "Full Bulk Lefties Fissure Yawn",
     "nature" : "Relaxed",
@@ -2313,6 +2328,21 @@
       "spe" : 32
     },
     "moves" : [ "Blizzard", "Freeze-Dry", "Icy Wind", "Sheer Cold" ]
+  } ],
+  "Emolga" : [ {
+    "name" : "Tailwind Encore",
+    "nature" : "Timid",
+    "ability" : "",
+    "item" : "Focus Sash",
+    "statPoints" : {
+      "hp" : 2,
+      "atk" : 0,
+      "def" : 0,
+      "spa" : 32,
+      "spd" : 0,
+      "spe" : 32
+    },
+    "moves" : [ "Thunderbolt", "Air Slash", "Encore", "Tailwind" ]
   } ],
   "Chandelure" : [ {
     "name" : "Trick Room Sash",
