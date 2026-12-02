@@ -41,8 +41,10 @@ import androidx.compose.ui.unit.dp
 import com.tambapps.pokemon.ItemName
 import com.tambapps.pokemon.MoveName
 import com.tambapps.pokemon.PokeType
+import com.tambapps.pokemon.PokemonName
 import com.tambapps.pokemon.alakastats.domain.model.Teamlytics
 import com.tambapps.pokemon.alakastats.ui.LocalSnackBar
+import com.tambapps.pokemon.alakastats.ui.composables.MegaSwitch
 import com.tambapps.pokemon.alakastats.ui.SnackBar
 import com.tambapps.pokemon.alakastats.ui.service.FacingDirection
 import com.tambapps.pokemon.alakastats.ui.service.ItemImage
@@ -298,6 +300,39 @@ internal fun DamageCalcPokemonSprite(
             DamageCalcItemIcon(state.item, Modifier.align(Alignment.BottomEnd).fillMaxSize(0.4f))
         }
     }
+}
+
+/**
+ * Where the pokemon's one-click mechanic is: the mega switch of a pokemon holding its mega stone, Dondozo's Commander
+ * button. See [hasMegaSwitchOrCommander]
+ */
+@Composable
+internal fun MegaSwitchOrCommander(state: DamageCalcPokemonState) {
+    when {
+        state.megaFormOfItem != null -> MegaSwitch(state.isMegaEvolved, onCheckedChange = { state.setMegaEvolved(it) })
+        state.canBeCommanded -> CommanderChip(state.isCommanded, onClick = { state.setCommanded(!state.isCommanded) })
+    }
+}
+
+internal val DamageCalcPokemonState.hasMegaSwitchOrCommander get() = megaFormOfItem != null || canBeCommanded
+
+private val TATSUGIRI = PokemonName("Tatsugiri")
+
+/**
+ * A Tatsugiri commanding Dondozo, raising its stats by 2 stages: a toggle like the field's, with the mega switch's
+ * padding
+ */
+@Composable
+private fun CommanderChip(selected: Boolean, onClick: () -> Unit) {
+    FilterChip(
+        selected = selected,
+        onClick = onClick,
+        label = { Text("Commander", fontWeight = if (selected) FontWeight.Bold else null, maxLines = 1, softWrap = false) },
+        leadingIcon = { PokemonSprite(TATSUGIRI, Modifier.size(28.dp)) },
+        colors = calcChipColors(),
+        border = calcChipBorder(selected),
+        modifier = Modifier.padding(horizontal = 8.dp),
+    )
 }
 
 /**

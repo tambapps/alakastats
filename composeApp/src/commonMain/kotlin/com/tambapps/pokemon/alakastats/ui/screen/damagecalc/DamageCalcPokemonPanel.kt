@@ -60,7 +60,6 @@ import androidx.compose.ui.unit.dp
 import com.tambapps.pokemon.Stat
 import com.tambapps.pokemon.alakastats.domain.model.Teamlytics
 import com.tambapps.pokemon.alakastats.ui.composables.ExpansionTile
-import com.tambapps.pokemon.alakastats.ui.composables.MegaSwitch
 import com.tambapps.pokemon.alakastats.ui.composables.MyCard
 import com.tambapps.pokemon.alakastats.ui.composables.PokemonWheelPickerDialog
 import com.tambapps.pokemon.alakastats.ui.composables.SelectPokemonDialog
@@ -113,17 +112,17 @@ internal fun DamageCalcPokemonPanel(
 
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            // a pokemon holding its mega stone has a mega switch instead of a form selection: right of the attacker,
-            // left of the defender
-            val showsMegaSwitch = state.megaFormOfItem != null
+            // a pokemon holding its mega stone has a mega switch instead of a form selection, Dondozo its Commander
+            // button: right of the attacker, left of the defender
+            val showsMegaSwitch = state.hasMegaSwitchOrCommander
             if (showsMegaSwitch && side == DamageCalcSide.DEFENDER) {
-                MegaSwitch(state.isMegaEvolved, onCheckedChange = { state.setMegaEvolved(it) })
+                MegaSwitchOrCommander(state)
             }
             Box(Modifier.weight(1f)) {
                 PokemonButton(state, side, onClick = { showPokemonDialog = true })
             }
             if (showsMegaSwitch && side == DamageCalcSide.ATTACKER) {
-                MegaSwitch(state.isMegaEvolved, onCheckedChange = { state.setMegaEvolved(it) })
+                MegaSwitchOrCommander(state)
             }
         }
         // the conditions on for this pokemon's side of the field, on its side like its sprite. A tap goes to the field's

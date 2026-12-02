@@ -36,11 +36,16 @@ const val MAX_STAT_POINTS_PER_STAT = 32
 const val MAX_TOTAL_STAT_POINTS = 66
 const val MAX_BOOST_STAGE = 6
 const val MAX_MOVES = 4
+private val DONDOZO = PokemonName("Dondozo")
+// the stages Commander raises Dondozo's stats by
+private const val COMMANDER_BOOST = 2
 // the toxic counters the source calculator offers for a badly poisoned pokemon, 1/16 to 15/16
 val TOXIC_COUNTERS = 1..15
 
 
 val STATS = listOf(Stat.HP, Stat.ATTACK, Stat.DEFENSE, Stat.SPECIAL_ATTACK, Stat.SPECIAL_DEFENSE, Stat.SPEED)
+// the stats boosts change, all but HP
+private val BOOSTABLE_STATS = STATS - Stat.HP
 
 /**
  * The stat points matching [evs], the inverse of the source calculator's display of stat points as EVs
@@ -251,6 +256,7 @@ class DamageCalcPokemonState(
      */
     fun resetBattleState() {
         boosts.clear()
+        commanderBoosts.clear()
         status = Status.HEALTHY
         toxicCounter = 1
         resetCurrentHp()
@@ -277,6 +283,8 @@ class DamageCalcPokemonState(
     fun selectSpecies(pokemonName: PokemonName) {
         name = pokemonName
         abilityBeforeMega = null
+        // another pokemon keeps the boosts, Commander's being then like any other
+        commanderBoosts.clear()
         selectForm(availableForms.first())
         // like the source calculator, a new pokemon is at full HP
         resetCurrentHp()
@@ -316,6 +324,34 @@ class DamageCalcPokemonState(
 
     // the ability before mega evolving, given back when going back to the base form (e.g. the team's one)
     private var abilityBeforeMega: String? = null
+
+    /** Whether this pokemon is Dondozo, which a Tatsugiri can command: its Commander toggle replaces the mega switch */
+    val canBeCommanded: Boolean get() = form.matches(DONDOZO)
+
+    // the stages Commander added to each stat, taken back when it's turned off (fewer than 2 near the +6 limit). Empty
+    // when not commanded
+    private val commanderBoosts = mutableStateMapOf<Stat, Int>()
+
+    /** Whether a Tatsugiri commands this Dondozo, see [setCommanded] */
+    val isCommanded: Boolean get() = commanderBoosts.isNotEmpty()
+
+    /**
+     * A Tatsugiri commanding Dondozo (Commander) raises every stat but HP by 2 stages; turning it off takes them back,
+     * keeping the boosts changed meanwhile
+     */
+    fun setCommanded(commanded: Boolean) {
+        if (commanded == isCommanded) return
+        if (commanded) {
+            for (stat in BOOSTABLE_STATS) {
+                val before = getBoost(stat)
+                setBoost(stat, before + COMMANDER_BOOST)
+                commanderBoosts[stat] = getBoost(stat) - before
+            }
+        } else {
+            commanderBoosts.forEach { (stat, added) -> setBoost(stat, getBoost(stat) - added) }
+            commanderBoosts.clear()
+        }
+    }
 
     /**
      * Mega evolve into [megaFormOfItem], or go back to the base form with the ability it had before
@@ -376,6 +412,7 @@ class DamageCalcPokemonState(
     fun fillFrom(pokemon: Pokemon) {
         name = pokemon.name
         abilityBeforeMega = null
+        commanderBoosts.clear()
         form = availableForms.first()
         ability = pokemon.ability?.pretty ?: ""
         item = pokemon.item?.pretty ?: ""

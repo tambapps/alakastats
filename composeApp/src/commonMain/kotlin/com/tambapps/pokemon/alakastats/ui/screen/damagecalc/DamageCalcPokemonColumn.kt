@@ -40,7 +40,6 @@ import com.tambapps.pokemon.Pokemon
 import com.tambapps.pokemon.PokemonName
 import com.tambapps.pokemon.alakastats.domain.model.Teamlytics
 import com.tambapps.pokemon.alakastats.ui.composables.DropdownField
-import com.tambapps.pokemon.alakastats.ui.composables.MegaSwitch
 import com.tambapps.pokemon.alakastats.ui.composables.MyCard
 import com.tambapps.pokemon.alakastats.ui.composables.SelectPokemonDialog
 import com.tambapps.pokemon.alakastats.ui.composables.SuggestionTextField
@@ -98,12 +97,12 @@ internal fun DamageCalcPokemonColumn(
                         modifier = Modifier.size(80.dp),
                     )
                 }
-                // a pokemon holding its mega stone has a mega switch instead of a form selection, in the top corner:
-                // right for the attacker, left for the defender
+                // a pokemon holding its mega stone has a mega switch instead of a form selection, Dondozo its Commander
+                // button, in the top corner: right for the attacker, left for the defender
                 val megaSwitch = @Composable {
-                    if (state.megaFormOfItem != null) {
+                    if (state.hasMegaSwitchOrCommander) {
                         Box(Modifier.align(Alignment.Top)) {
-                            MegaSwitch(state.isMegaEvolved, onCheckedChange = { state.setMegaEvolved(it) })
+                            MegaSwitchOrCommander(state)
                         }
                     }
                 }
