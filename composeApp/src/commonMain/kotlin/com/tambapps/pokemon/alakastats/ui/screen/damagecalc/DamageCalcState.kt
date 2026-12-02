@@ -16,6 +16,7 @@ import com.tambapps.pokemon.alakastats.domain.model.PresetSet
 import com.tambapps.pokemon.alakastats.ui.service.imageName
 import com.tambapps.pokemon.champions.data.Ability
 import com.tambapps.pokemon.champions.data.ChampionsDex
+import com.tambapps.pokemon.champions.data.Item
 import com.tambapps.pokemon.champions.data.Move
 import com.tambapps.pokemon.champions.engine.defaultHitCount
 import com.tambapps.pokemon.champions.engine.hasActiveToggle
@@ -208,8 +209,39 @@ class DamageCalcPokemonState(
 
     val resolvedAbility: Ability get() = Ability.from(AbilityName(abilityState))
     val hasAbilityToggle get() = resolvedAbility.hasActiveToggle
-    var item by mutableStateOf(item)
+    private var itemState by mutableStateOf(item)
+    /** The held item. Flame Orb and Toxic Orb set the status they give, see [autosetStatus] */
+    var item: String
+        get() = itemState
+        set(value) {
+            itemState = value
+            autosetStatus(value)
+        }
     var status by mutableStateOf(Status.HEALTHY)
+    // the source's autosetStatus: the status the held item last set (healthy for one setting none), and the last one
+    // set otherwise, by the user, given back when the item is changed for one setting none
+    private var lastAutoStatus = Status.HEALTHY
+    private var lastManualStatus = Status.HEALTHY
+
+    /**
+     * Like the source calculator, an item giving a status (Flame Orb: burned, Toxic Orb: badly poisoned) sets it, which
+     * the user can still change; another item gives back the status set before, if the item's is still the one set
+     */
+    private fun autosetStatus(item: String) {
+        if (status != lastAutoStatus) lastManualStatus = status
+        val itemStatus = when (Item.from(ItemName(item))) {
+            Item.FLAME_ORB -> Status.BURNED
+            Item.TOXIC_ORB -> Status.BADLY_POISONED
+            else -> null
+        }
+        if (itemStatus != null) {
+            lastAutoStatus = itemStatus
+            status = itemStatus
+        } else {
+            lastAutoStatus = Status.HEALTHY
+            status = lastManualStatus
+        }
+    }
     // the toxic damage of the next end of turn in 16ths of the max HP, only used when badly poisoned
     var toxicCounter by mutableStateOf(1)
     var moves by mutableStateOf(moves)
@@ -258,6 +290,8 @@ class DamageCalcPokemonState(
         boosts.clear()
         commanderBoosts.clear()
         status = Status.HEALTHY
+        lastAutoStatus = Status.HEALTHY
+        lastManualStatus = Status.HEALTHY
         toxicCounter = 1
         resetCurrentHp()
         criticalMoveIndexes.clear()
