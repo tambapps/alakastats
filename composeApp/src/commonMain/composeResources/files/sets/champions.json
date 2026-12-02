@@ -31,7 +31,7 @@
   "Charizard" : [ {
     "name" : "Fast Offense Mega Y",
     "nature" : "Modest",
-    "ability" : "Solar Power",
+    "ability" : "Blaze",
     "item" : "Charizardite Y",
     "statPoints" : {
       "hp" : 2,
@@ -84,7 +84,7 @@
       "spd" : 0,
       "spe" : 32
     },
-    "moves" : [ "Water Spout", "Dark Pulse", "Aura Sphere", "Ice Beam" ]
+    "moves" : [ "Water Spout", "Dark Pulse", "Terrain Pulse", "Aura Sphere" ]
   }, {
     "name" : "Trick Room Mega Offense",
     "nature" : "Quiet",
@@ -130,6 +130,36 @@
     },
     "moves" : [ "Hurricane", "Heat Wave", "Hyper Beam", "Tailwind" ]
   } ],
+  "Arbok" : [ {
+    "name" : "Payapa Glare + Offense",
+    "nature" : "Adamant",
+    "ability" : "",
+    "item" : "Payapa Berry",
+    "statPoints" : {
+      "hp" : 32,
+      "atk" : 15,
+      "def" : 0,
+      "spa" : 0,
+      "spd" : 19,
+      "spe" : 0
+    },
+    "moves" : [ "Gunk Shot", "Sucker Punch", "Glare", "Coil" ]
+  } ],
+  "Pikachu" : [ {
+    "name" : "Mixed Offense",
+    "nature" : "Naive",
+    "ability" : "",
+    "item" : "Light Ball",
+    "statPoints" : {
+      "hp" : 0,
+      "atk" : 2,
+      "def" : 0,
+      "spa" : 32,
+      "spd" : 0,
+      "spe" : 32
+    },
+    "moves" : [ "Fake Out", "Rising Voltage", "Volt Tackle", "Grass Knot" ]
+  } ],
   "Raichu" : [ {
     "name" : "HP/Def Invested Mega Y",
     "nature" : "Timid",
@@ -145,6 +175,20 @@
     },
     "moves" : [ "Zap Cannon", "Focus Blast", "Fake Out", "Grass Knot" ]
   }, {
+    "name" : "slycedbread's Top 4 Lousiville Physical Mega X",
+    "nature" : "Jolly",
+    "ability" : "",
+    "item" : "Raichunite X",
+    "statPoints" : {
+      "hp" : 30,
+      "atk" : 0,
+      "def" : 4,
+      "spa" : 0,
+      "spd" : 0,
+      "spe" : 32
+    },
+    "moves" : [ "Volt Tackle", "Volt Switch", "Fake Out", "Feint" ]
+  }, {
     "name" : "Rising Voltage Mega X",
     "nature" : "Timid",
     "ability" : "",
@@ -158,6 +202,21 @@
       "spe" : 25
     },
     "moves" : [ "Rising Voltage", "Volt Tackle", "Fake Out", "Volt Switch" ]
+  } ],
+  "Raichu-Alola" : [ {
+    "name" : "Life Orb Dual Terrain Offense",
+    "nature" : "Modest",
+    "ability" : "",
+    "item" : "Life Orb",
+    "statPoints" : {
+      "hp" : 2,
+      "atk" : 0,
+      "def" : 0,
+      "spa" : 32,
+      "spd" : 0,
+      "spe" : 32
+    },
+    "moves" : [ "Rising Voltage", "Expanding Force", "Thunderbolt", "Fake Out" ]
   } ],
   "Clefable" : [ {
     "name" : "Physically Defensive Sitrus",
@@ -173,6 +232,20 @@
       "spe" : 0
     },
     "moves" : [ "Moonblast", "Icy Wind", "Follow Me", "Helping Hand" ]
+  }, {
+    "name" : "Togekiss but Mega",
+    "nature" : "Modest",
+    "ability" : "",
+    "item" : "Clefablite",
+    "statPoints" : {
+      "hp" : 32,
+      "atk" : 0,
+      "def" : 23,
+      "spa" : 11,
+      "spd" : 0,
+      "spe" : 0
+    },
+    "moves" : [ "Moonblast", "Air Slash", "Flamethrower", "Follow Me" ]
   } ],
   "Ninetales" : [ {
     "name" : "Fake Tears Scarf Offense",
@@ -188,6 +261,154 @@
       "spe" : 32
     },
     "moves" : [ "Heat Wave", "Solar Beam", "Overheat", "Fake Tears" ]
+  } ],
+  "Ninetales-Alola" : [ {
+    "name" : "Ice Offense",
+    "nature" : "Timid",
+    "ability" : "",
+    "item" : "Never-Melt Ice",
+    "statPoints" : {
+      "hp" : 1,
+      "atk" : 0,
+      "def" : 1,
+      "spa" : 32,
+      "spd" : 0,
+      "spe" : 32
+    },
+    "moves" : [ "Blizzard", "Freeze-Dry", "Icy Wind", "Moonblast" ]
+  }, {
+    "name" : "Sash Veil Encore",
+    "nature" : "Timid",
+    "ability" : "",
+    "item" : "Focus Sash",
+    "statPoints" : {
+      "hp" : 1,
+      "atk" : 0,
+      "def" : 1,
+      "spa" : 32,
+      "spd" : 0,
+      "spe" : 32
+    },
+    "moves" : [ "Blizzard", "Icy Wind", "Aurora Veil", "Encore" ]
+  } ],
+  "Arcanine" : [ {
+    "name" : "Sitrus Howl Bot",
+    "nature" : "Jolly",
+    "ability" : "",
+    "item" : "Sitrus Berry",
+    "statPoints" : {
+      "hp" : 2,
+      "atk" : 32,
+      "def" : 0,
+      "spa" : 0,
+      "spd" : 0,
+      "spe" : 32
+    },
+    "moves" : [ "Flare Blitz", "Extreme Speed", "Close Combat", "Howl" ]
+  } ],
+  "Arcanine-Hisui" : [ {
+    "name" : "Scarf Full Offense",
+    "nature" : "Adamant",
+    "ability" : "",
+    "item" : "Choice Scarf",
+    "statPoints" : {
+      "hp" : 1,
+      "atk" : 32,
+      "def" : 0,
+      "spa" : 0,
+      "spd" : 1,
+      "spe" : 32
+    },
+    "moves" : [ "Flare Blitz", "Rock Slide", "Extreme Speed", "Head Smash" ]
+  }, {
+    "name" : "Jolly Sash Rock Head",
+    "nature" : "Jolly",
+    "ability" : "Rock Head",
+    "item" : "Focus Sash",
+    "statPoints" : {
+      "hp" : 1,
+      "atk" : 32,
+      "def" : 0,
+      "spa" : 0,
+      "spd" : 1,
+      "spe" : 32
+    },
+    "moves" : [ "Flare Blitz", "Rock Slide", "Extreme Speed", "Head Smash" ]
+  } ],
+  "Alakazam" : [ {
+    "name" : "Mega Psyspam",
+    "nature" : "Timid",
+    "ability" : "Inner Focus",
+    "item" : "Alakazite",
+    "statPoints" : {
+      "hp" : 1,
+      "atk" : 0,
+      "def" : 0,
+      "spa" : 32,
+      "spd" : 1,
+      "spe" : 32
+    },
+    "moves" : [ "Expanding Force", "Focus Blast", "Dazzling Gleam", "Nasty Plot" ]
+  } ],
+  "Machamp" : [ {
+    "name" : "Sitrus SpDef Invested",
+    "nature" : "Adamant",
+    "ability" : "",
+    "item" : "Sitrus Berry",
+    "statPoints" : {
+      "hp" : 31,
+      "atk" : 0,
+      "def" : 0,
+      "spa" : 0,
+      "spd" : 32,
+      "spe" : 3
+    },
+    "moves" : [ "Dynamic Punch", "Stone Edge", "Bullet Punch", "Wide Guard" ]
+  } ],
+  "Victreebel" : [ {
+    "name" : "The \"Hit me! Hit me!\" Mega",
+    "nature" : "Modest",
+    "ability" : "",
+    "item" : "Victreebelite",
+    "statPoints" : {
+      "hp" : 32,
+      "atk" : 0,
+      "def" : 0,
+      "spa" : 15,
+      "spd" : 0,
+      "spe" : 19
+    },
+    "moves" : [ "Strength Sap", "Sludge Bomb", "Giga Drain", "Sucker Punch" ]
+  } ],
+  "Slowbro" : [ {
+    "name" : "Mega TR Offense",
+    "nature" : "Relaxed",
+    "ability" : "Oblivious",
+    "item" : "Slowbronite",
+    "statPoints" : {
+      "hp" : 29,
+      "atk" : 0,
+      "def" : 18,
+      "spa" : 0,
+      "spd" : 19,
+      "spe" : 0
+    },
+    "moves" : [ "Expanding Force", "Ice Beam", "Body Press", "Trick Room" ]
+  } ],
+  "Slowbro-Galar" : [ {
+    "name" : "Quick Claw + Draw Shenanigans",
+    "nature" : "Quiet",
+    "ability" : "",
+    "item" : "Quick Claw",
+    "statPoints" : {
+      "hp" : 32,
+      "atk" : 0,
+      "def" : 0,
+      "spa" : 32,
+      "spd" : 2,
+      "spe" : 0
+    },
+    "moves" : [ "Shell Side Arm", "Expanding Force", "Ice Beam", "Flamethrower" ]
   } ],
   "Gengar" : [ {
     "name" : "Offensive Mega",
@@ -233,19 +454,19 @@
     "moves" : [ "Shadow Ball", "Sludge Bomb", "Icy Wind", "Protect" ]
   } ],
   "Kangaskhan" : [ {
-    "name" : "Silk Scarf Last Resort",
-    "nature" : "Adamant",
+    "name" : "Nikolaj Høj's T32 Worlds TR Life Orb",
+    "nature" : "Brave",
     "ability" : "",
-    "item" : "Silk Scarf",
+    "item" : "Life Orb",
     "statPoints" : {
-      "hp" : 32,
+      "hp" : 29,
       "atk" : 32,
-      "def" : 2,
+      "def" : 0,
       "spa" : 0,
-      "spd" : 0,
+      "spd" : 5,
       "spe" : 0
     },
-    "moves" : [ "Fake Out", "Last Resort" ]
+    "moves" : [ "Fake Out", "Double-Edge", "Hammer Arm", "Ice Punch" ]
   }, {
     "name" : "Fast Mega",
     "nature" : "Jolly",
@@ -274,6 +495,20 @@
       "spe" : 0
     },
     "moves" : [ "Fake Out", "Double-Edge", "Hammer Arm", "Ice Punch" ]
+  }, {
+    "name" : "Silk Scarf Last Resort",
+    "nature" : "Adamant",
+    "ability" : "",
+    "item" : "Silk Scarf",
+    "statPoints" : {
+      "hp" : 32,
+      "atk" : 32,
+      "def" : 2,
+      "spa" : 0,
+      "spd" : 0,
+      "spe" : 0
+    },
+    "moves" : [ "Fake Out", "Last Resort" ]
   } ],
   "Starmie" : [ {
     "name" : "Rain Offense Mega",
@@ -288,7 +523,110 @@
       "spd" : 0,
       "spe" : 32
     },
-    "moves" : [ "Liquidation", "Zen Headbutt", "Ice Spinner", "Aqua Jet" ]
+    "moves" : [ "Liquidation", "Psycho Cut", "Ice Spinner", "Aqua Jet" ]
+  }, {
+    "name" : "Mixed Psyspam Mega",
+    "nature" : "Hasty",
+    "ability" : "",
+    "item" : "Starminite",
+    "statPoints" : {
+      "hp" : 12,
+      "atk" : 30,
+      "def" : 0,
+      "spa" : 1,
+      "spd" : 0,
+      "spe" : 23
+    },
+    "moves" : [ "Liquidation", "Expanding Force", "Ice Beam", "Flip Turn" ]
+  } ],
+  "Pinsir" : [ {
+    "name" : "Jolly Mega Attacker",
+    "nature" : "Jolly",
+    "ability" : "",
+    "item" : "Pinsirite",
+    "statPoints" : {
+      "hp" : 1,
+      "atk" : 32,
+      "def" : 1,
+      "spa" : 0,
+      "spd" : 0,
+      "spe" : 32
+    },
+    "moves" : [ "Close Combat", "Body Slam", "Feint", "Lunge" ]
+  } ],
+  "Tauros" : [ {
+    "name" : "Sheer Force LO",
+    "nature" : "Jolly",
+    "ability" : "Sheer Force",
+    "item" : "Life Orb",
+    "statPoints" : {
+      "hp" : 2,
+      "atk" : 32,
+      "def" : 0,
+      "spa" : 0,
+      "spd" : 0,
+      "spe" : 32
+    },
+    "moves" : [ "Double-Edge", "Rock Slide", "Iron Head", "Close Combat" ]
+  } ],
+  "Tauros-Paldea-Combat" : [ {
+    "name" : "Every Other Tauros Does it Better",
+    "nature" : "Adamant",
+    "ability" : "",
+    "item" : "Sitrus Berry",
+    "statPoints" : {
+      "hp" : 2,
+      "atk" : 32,
+      "def" : 0,
+      "spa" : 0,
+      "spd" : 0,
+      "spe" : 32
+    },
+    "moves" : [ "Raging Bull", "Rock Slide", "High Horsepower", "Throat Chop" ]
+  } ],
+  "Tauros-Paldea-Aqua" : [ {
+    "name" : "Max Speed Life Orb",
+    "nature" : "Jolly",
+    "ability" : "",
+    "item" : "Life Orb",
+    "statPoints" : {
+      "hp" : 1,
+      "atk" : 32,
+      "def" : 0,
+      "spa" : 0,
+      "spd" : 1,
+      "spe" : 32
+    },
+    "moves" : [ "Wave Crash", "Aqua Jet", "Close Combat", "Rock Slide" ]
+  } ],
+  "Tauros-Paldea-Blaze" : [ {
+    "name" : "Sitrus Offense",
+    "nature" : "Adamant",
+    "ability" : "",
+    "item" : "Sitrus Berry",
+    "statPoints" : {
+      "hp" : 2,
+      "atk" : 32,
+      "def" : 0,
+      "spa" : 0,
+      "spd" : 0,
+      "spe" : 32
+    },
+    "moves" : [ "Raging Bull", "Close Combat", "Rock Slide", "Flare Blitz" ]
+  }, {
+    "name" : "Scarf Anger Point",
+    "nature" : "Adamant",
+    "ability" : "Anger Point",
+    "item" : "Choice Scarf",
+    "statPoints" : {
+      "hp" : 1,
+      "atk" : 32,
+      "def" : 0,
+      "spa" : 0,
+      "spd" : 26,
+      "spe" : 7
+    },
+    "moves" : [ "Raging Bull", "Close Combat", "Rock Slide", "High Horsepower" ]
   } ],
   "Gyarados" : [ {
     "name" : "Max Speed DD Mega",
@@ -318,6 +656,66 @@
       "spe" : 0
     },
     "moves" : [ "Waterfall", "Ice Fang", "Taunt", "Thunder Wave" ]
+  } ],
+  "Ditto" : [ {
+    "name" : "Quick Claw",
+    "nature" : "Relaxed",
+    "ability" : "",
+    "item" : "Quick Claw",
+    "statPoints" : {
+      "hp" : 32,
+      "atk" : 0,
+      "def" : 32,
+      "spa" : 0,
+      "spd" : 2,
+      "spe" : 0
+    },
+    "moves" : [ "Transform" ]
+  } ],
+  "Vaporeon" : [ {
+    "name" : "Full Bulk Lefties CM",
+    "nature" : "Bold",
+    "ability" : "",
+    "item" : "Leftovers",
+    "statPoints" : {
+      "hp" : 32,
+      "atk" : 0,
+      "def" : 31,
+      "spa" : 0,
+      "spd" : 3,
+      "spe" : 0
+    },
+    "moves" : [ "Scald", "Ice Beam", "Muddy Water", "Calm Mind" ]
+  } ],
+  "Jolteon" : [ {
+    "name" : "LO Rising Voltage",
+    "nature" : "Timid",
+    "ability" : "",
+    "item" : "Life Orb",
+    "statPoints" : {
+      "hp" : 2,
+      "atk" : 0,
+      "def" : 0,
+      "spa" : 32,
+      "spd" : 0,
+      "spe" : 32
+    },
+    "moves" : [ "Rising Voltage", "Volt Switch", "Shadow Ball", "Alluring Voice" ]
+  } ],
+  "Snorlax" : [ {
+    "name" : "Full Bulk Lefties Fissure Yawn",
+    "nature" : "Relaxed",
+    "ability" : "Thick Fat",
+    "item" : "Leftovers",
+    "statPoints" : {
+      "hp" : 22,
+      "atk" : 0,
+      "def" : 31,
+      "spa" : 0,
+      "spd" : 13,
+      "spe" : 0
+    },
+    "moves" : [ "Fissure", "Body Slam", "Self-Destruct", "Yawn" ]
   } ],
   "Aerodactyl" : [ {
     "name" : "Sash Tailwind Support",
@@ -377,10 +775,10 @@
     },
     "moves" : [ "Draco Meteor", "Hurricane", "Extreme Speed", "Thunder" ]
   }, {
-    "name" : "Dragon Fang Physical Offense",
+    "name" : "Life Orb Physical Offense",
     "nature" : "Adamant",
     "ability" : "",
-    "item" : "Dragon Fang",
+    "item" : "Life Orb",
     "statPoints" : {
       "hp" : 2,
       "atk" : 32,
@@ -406,6 +804,51 @@
     },
     "moves" : [ "Solar Beam", "Dazzling Gleam", "Weather Ball", "Earth Power" ]
   } ],
+  "Typhlosion" : [ {
+    "name" : "Scarf Sun Offense",
+    "nature" : "Modest",
+    "ability" : "",
+    "item" : "Choice Scarf",
+    "statPoints" : {
+      "hp" : 0,
+      "atk" : 0,
+      "def" : 2,
+      "spa" : 32,
+      "spd" : 0,
+      "spe" : 32
+    },
+    "moves" : [ "Eruption", "Solar Beam", "Overheat", "Scorching Sands" ]
+  } ],
+  "Typhlosion-Hisui" : [ {
+    "name" : "Scarf Eruption",
+    "nature" : "Modest",
+    "ability" : "",
+    "item" : "Choice Scarf",
+    "statPoints" : {
+      "hp" : 1,
+      "atk" : 0,
+      "def" : 1,
+      "spa" : 32,
+      "spd" : 0,
+      "spe" : 32
+    },
+    "moves" : [ "Eruption", "Shadow Ball", "Heat Wave", "Overheat" ]
+  } ],
+  "Feraligatr" : [ {
+    "name" : "Bulky Offense Mega",
+    "nature" : "Adamant",
+    "ability" : "Torrent",
+    "item" : "Feraligite",
+    "statPoints" : {
+      "hp" : 32,
+      "atk" : 30,
+      "def" : 0,
+      "spa" : 0,
+      "spd" : 4,
+      "spe" : 0
+    },
+    "moves" : [ "Double-Edge", "Liquidation", "Low Kick", "Aqua Jet" ]
+  } ],
   "Ariados" : [ {
     "name" : "FedeCampo's GC 1st Sitrus Support",
     "nature" : "Impish",
@@ -421,7 +864,51 @@
     },
     "moves" : [ "Knock Off", "Rage Powder", "String Shot", "Protect" ]
   } ],
+  "Ampharos" : [ {
+    "name" : "Mega TR Attacker",
+    "nature" : "Quiet",
+    "ability" : "",
+    "item" : "Ampharosite",
+    "statPoints" : {
+      "hp" : 32,
+      "atk" : 0,
+      "def" : 0,
+      "spa" : 5,
+      "spd" : 29,
+      "spe" : 0
+    },
+    "moves" : [ "Thunderbolt", "Dragon Pulse", "Power Gem", "Cotton Guard" ]
+  } ],
+  "Azumarill" : [ {
+    "name" : "Standard Sitrus Belly Drum",
+    "nature" : "Adamant",
+    "ability" : "",
+    "item" : "Sitrus Berry",
+    "statPoints" : {
+      "hp" : 29,
+      "atk" : 32,
+      "def" : 0,
+      "spa" : 0,
+      "spd" : 5,
+      "spe" : 0
+    },
+    "moves" : [ "Play Rough", "Aqua Jet", "Liquidation", "Belly Drum" ]
+  } ],
   "Politoed" : [ {
+    "name" : "Mystic Water Offense",
+    "nature" : "Modest",
+    "ability" : "",
+    "item" : "Mystic Water",
+    "statPoints" : {
+      "hp" : 32,
+      "atk" : 0,
+      "def" : 0,
+      "spa" : 32,
+      "spd" : 0,
+      "spe" : 2
+    },
+    "moves" : [ "Weather Ball", "Muddy Water", "Ice Beam", "Hydro Pump" ]
+  }, {
     "name" : "Scarf Offense",
     "nature" : "Timid",
     "ability" : "",
@@ -449,6 +936,81 @@
       "spe" : 0
     },
     "moves" : [ "Weather Ball", "Icy Wind", "Helping Hand", "Perish Song" ]
+  } ],
+  "Espeon" : [ {
+    "name" : "Sash Psyspam",
+    "nature" : "Timid",
+    "ability" : "",
+    "item" : "Focus Sash",
+    "statPoints" : {
+      "hp" : 2,
+      "atk" : 0,
+      "def" : 0,
+      "spa" : 32,
+      "spd" : 0,
+      "spe" : 32
+    },
+    "moves" : [ "Expanding Force", "Power Gem", "Dazzling Gleam", "Shadow Ball" ]
+  } ],
+  "Umbreon" : [ {
+    "name" : "Leftovers Disruption",
+    "nature" : "Calm",
+    "ability" : "",
+    "item" : "Leftovers",
+    "statPoints" : {
+      "hp" : 32,
+      "atk" : 0,
+      "def" : 20,
+      "spa" : 0,
+      "spd" : 14,
+      "spe" : 0
+    },
+    "moves" : [ "Foul Play", "Snarl", "Yawn", "Moonlight" ]
+  } ],
+  "Slowking" : [ {
+    "name" : "Leftovers TR Pivot",
+    "nature" : "Sassy",
+    "ability" : "Oblivious",
+    "item" : "Leftovers",
+    "statPoints" : {
+      "hp" : 32,
+      "atk" : 0,
+      "def" : 32,
+      "spa" : 0,
+      "spd" : 2,
+      "spe" : 0
+    },
+    "moves" : [ "Scald", "Psychic", "Trick Room", "Chilly Reception" ]
+  } ],
+  "Slowking-Galar" : [ {
+    "name" : "Offensive TR Pivot",
+    "nature" : "Quiet",
+    "ability" : "Regenerator",
+    "item" : "Sitrus Berry",
+    "statPoints" : {
+      "hp" : 32,
+      "atk" : 0,
+      "def" : 2,
+      "spa" : 32,
+      "spd" : 0,
+      "spe" : 0
+    },
+    "moves" : [ "Sludge Bomb", "Psychic", "Chilly Reception", "Trick Room" ]
+  } ],
+  "Forretress" : [ {
+    "name" : "Leftovers Curse I guess?",
+    "nature" : "Relaxed",
+    "ability" : "",
+    "item" : "Leftovers",
+    "statPoints" : {
+      "hp" : 32,
+      "atk" : 0,
+      "def" : 31,
+      "spa" : 0,
+      "spd" : 3,
+      "spe" : 0
+    },
+    "moves" : [ "Body Press", "Steel Roller", "Lunge", "Curse" ]
   } ],
   "Steelix" : [ {
     "name" : "Specially Defensive Mega",
@@ -479,6 +1041,51 @@
       "spe" : 0
     },
     "moves" : [ "Bullet Punch", "Bug Bite", "Close Combat", "Swords Dance" ]
+  } ],
+  "Heracross" : [ {
+    "name" : "Mega SpDef Invested",
+    "nature" : "Adamant",
+    "ability" : "Skill Link",
+    "item" : "Heracronite",
+    "statPoints" : {
+      "hp" : 32,
+      "atk" : 5,
+      "def" : 0,
+      "spa" : 0,
+      "spd" : 29,
+      "spe" : 0
+    },
+    "moves" : [ "Pin Missile", "Close Combat", "Rock Blast", "High Horsepower" ]
+  } ],
+  "Skarmory" : [ {
+    "name" : "Mega Offense + Speed Control",
+    "nature" : "Adamant",
+    "ability" : "",
+    "item" : "Skarmorite",
+    "statPoints" : {
+      "hp" : 2,
+      "atk" : 32,
+      "def" : 0,
+      "spa" : 0,
+      "spd" : 0,
+      "spe" : 32
+    },
+    "moves" : [ "Iron Head", "Brave Bird", "Rock Tomb", "Tailwind" ]
+  } ],
+  "Houndoom" : [ {
+    "name" : "Mega Sun Offense",
+    "nature" : "Timid",
+    "ability" : "",
+    "item" : "Houndoominite",
+    "statPoints" : {
+      "hp" : 1,
+      "atk" : 0,
+      "def" : 1,
+      "spa" : 32,
+      "spd" : 0,
+      "spe" : 32
+    },
+    "moves" : [ "Heat Wave", "Dark Pulse", "Overheat", "Solar Beam" ]
   } ],
   "Tyranitar" : [ {
     "name" : "Scarf Offense",
@@ -610,6 +1217,66 @@
     },
     "moves" : [ "Foul Play", "Fake Out", "Encore", "Will-O-Wisp" ]
   } ],
+  "Aggron" : [ {
+    "name" : "The Wall (loses to Zard Y)",
+    "nature" : "Careful",
+    "ability" : "",
+    "item" : "Aggronite",
+    "statPoints" : {
+      "hp" : 32,
+      "atk" : 2,
+      "def" : 0,
+      "spa" : 0,
+      "spd" : 32,
+      "spe" : 0
+    },
+    "moves" : [ "Body Press", "Heavy Slam", "Rock Slide", "Curse" ]
+  } ],
+  "Medicham" : [ {
+    "name" : "Max Speed Max Attack Mega",
+    "nature" : "Jolly",
+    "ability" : "",
+    "item" : "Medichamite",
+    "statPoints" : {
+      "hp" : 2,
+      "atk" : 32,
+      "def" : 0,
+      "spa" : 0,
+      "spd" : 0,
+      "spe" : 32
+    },
+    "moves" : [ "Close Combat", "Psycho Cut", "Poison Jab", "Rock Slide" ]
+  } ],
+  "Manectric" : [ {
+    "name" : "Mega Pivot Support",
+    "nature" : "Timid",
+    "ability" : "",
+    "item" : "Manectite",
+    "statPoints" : {
+      "hp" : 32,
+      "atk" : 0,
+      "def" : 0,
+      "spa" : 2,
+      "spd" : 0,
+      "spe" : 32
+    },
+    "moves" : [ "Snarl", "Volt Switch", "Thunderbolt", "Overheat" ]
+  } ],
+  "Sharpedo" : [ {
+    "name" : "Mega Speed Boost Offense",
+    "nature" : "Adamant",
+    "ability" : "",
+    "item" : "Sharpedonite",
+    "statPoints" : {
+      "hp" : 2,
+      "atk" : 32,
+      "def" : 0,
+      "spa" : 0,
+      "spd" : 0,
+      "spe" : 32
+    },
+    "moves" : [ "Liquidation", "Crunch", "Ice Fang", "Psychic Fangs" ]
+  } ],
   "Camerupt" : [ {
     "name" : "TR Offense Mega",
     "nature" : "Quiet",
@@ -640,8 +1307,79 @@
     },
     "moves" : [ "Eruption", "Heat Wave", "Weather Ball", "Earth Power" ]
   } ],
+  "Altaria" : [ {
+    "name" : "dylanis_chillin's T16 Baltimore TW Support",
+    "nature" : "Timid",
+    "ability" : "Cloud Nine",
+    "item" : "Haban Berry",
+    "statPoints" : {
+      "hp" : 32,
+      "atk" : 0,
+      "def" : 5,
+      "spa" : 0,
+      "spd" : 0,
+      "spe" : 29
+    },
+    "moves" : [ "Ice Beam", "Will-O-Wisp", "Tailwind", "Protect" ]
+  }, {
+    "name" : "Perish Trap Support",
+    "nature" : "Jolly",
+    "ability" : "Cloud Nine",
+    "item" : "Haban Berry",
+    "statPoints" : {
+      "hp" : 31,
+      "atk" : 0,
+      "def" : 0,
+      "spa" : 0,
+      "spd" : 14,
+      "spe" : 21
+    },
+    "moves" : [ "Brave Bird", "Will-O-Wisp", "Perish Song", "Protect" ]
+  }, {
+    "name" : "Mega Offense w/ Support Mode",
+    "nature" : "Modest",
+    "ability" : "Cloud Nine",
+    "item" : "Altarianite",
+    "statPoints" : {
+      "hp" : 31,
+      "atk" : 0,
+      "def" : 16,
+      "spa" : 1,
+      "spd" : 11,
+      "spe" : 7
+    },
+    "moves" : [ "Hyper Voice", "Draco Meteor", "Perish Song", "Tailwind" ]
+  } ],
   "Milotic" : [ {
-    "name" : "Lefties Bulk",
+    "name" : "Sanvy's Nice Top 4 Sitrus Double Ice",
+    "nature" : "Calm",
+    "ability" : "",
+    "item" : "Sitrus Berry",
+    "statPoints" : {
+      "hp" : 32,
+      "atk" : 0,
+      "def" : 17,
+      "spa" : 8,
+      "spd" : 5,
+      "spe" : 4
+    },
+    "moves" : [ "Scald", "Icy Wind", "Ice Beam", "Protect" ]
+  }, {
+    "name" : "Eze's Buenos Aires 1st Coil Hypnosis",
+    "nature" : "Calm",
+    "ability" : "",
+    "item" : "Sitrus Berry",
+    "statPoints" : {
+      "hp" : 30,
+      "atk" : 0,
+      "def" : 11,
+      "spa" : 0,
+      "spd" : 25,
+      "spe" : 0
+    },
+    "moves" : [ "Scald", "Coil", "Hypnosis", "Recover" ]
+  }, {
+    "name" : "Lefties Max Defense",
     "nature" : "Bold",
     "ability" : "",
     "item" : "Leftovers",
@@ -654,6 +1392,51 @@
       "spe" : 0
     },
     "moves" : [ "Scald", "Icy Wind", "Ice Beam", "Recover" ]
+  } ],
+  "Castform" : [ {
+    "name" : "Someone on the dev team is having a good laugh",
+    "nature" : "Modest",
+    "ability" : "",
+    "item" : "Life Orb",
+    "statPoints" : {
+      "hp" : 2,
+      "atk" : 0,
+      "def" : 0,
+      "spa" : 32,
+      "spd" : 0,
+      "spe" : 32
+    },
+    "moves" : [ "Hydro Pump", "Thunder", "Hurricane", "Icy Wind" ]
+  } ],
+  "Banette" : [ {
+    "name" : "Prankster Destiny Bond Mega",
+    "nature" : "Brave",
+    "ability" : "",
+    "item" : "Banettite",
+    "statPoints" : {
+      "hp" : 32,
+      "atk" : 16,
+      "def" : 0,
+      "spa" : 0,
+      "spd" : 18,
+      "spe" : 0
+    },
+    "moves" : [ "Poltergeist", "Shadow Sneak", "Destiny Bond", "Encore" ]
+  } ],
+  "Chimecho" : [ {
+    "name" : "Trick Room Offense Mega",
+    "nature" : "Quiet",
+    "ability" : "",
+    "item" : "Chimechite",
+    "statPoints" : {
+      "hp" : 32,
+      "atk" : 0,
+      "def" : 29,
+      "spa" : 5,
+      "spd" : 0,
+      "spe" : 0
+    },
+    "moves" : [ "Psychic", "Flash Cannon", "Snarl", "Trick Room" ]
   } ],
   "Absol" : [ {
     "name" : "Mega Z Offense",
@@ -669,6 +1452,156 @@
       "spe" : 32
     },
     "moves" : [ "Night Slash", "Shadow Claw", "Close Combat", "Psycho Cut" ]
+  } ],
+  "Glalie" : [ {
+    "name" : "Moody Burst Damage Mega",
+    "nature" : "Jolly",
+    "ability" : "Moody",
+    "item" : "Glalitite",
+    "statPoints" : {
+      "hp" : 2,
+      "atk" : 32,
+      "def" : 0,
+      "spa" : 0,
+      "spd" : 0,
+      "spe" : 32
+    },
+    "moves" : [ "Explosion", "Giga Impact", "Body Slam", "Ice Shard" ]
+  } ],
+  "Torterra" : [ {
+    "name" : "Life Orb Wide Guard Offense",
+    "nature" : "Adamant",
+    "ability" : "Shell Armor",
+    "item" : "Life Orb",
+    "statPoints" : {
+      "hp" : 32,
+      "atk" : 11,
+      "def" : 16,
+      "spa" : 0,
+      "spd" : 7,
+      "spe" : 0
+    },
+    "moves" : [ "Wood Hammer", "Headlong Rush", "Rock Slide", "Wide Guard" ]
+  } ],
+  "Infernape" : [ {
+    "name" : "Special Sash Disruption",
+    "nature" : "Timid",
+    "ability" : "",
+    "item" : "Focus Sash",
+    "statPoints" : {
+      "hp" : 2,
+      "atk" : 0,
+      "def" : 0,
+      "spa" : 32,
+      "spd" : 0,
+      "spe" : 32
+    },
+    "moves" : [ "Aura Sphere", "Heat Wave", "Overheat", "Fake Out" ]
+  } ],
+  "Empoleon" : [ {
+    "name" : "Leftovers Yawn Offense",
+    "nature" : "Modest",
+    "ability" : "Competitive",
+    "item" : "Leftovers",
+    "statPoints" : {
+      "hp" : 32,
+      "atk" : 0,
+      "def" : 15,
+      "spa" : 19,
+      "spd" : 0,
+      "spe" : 0
+    },
+    "moves" : [ "Hydro Pump", "Ice Beam", "Flash Cannon", "Yawn" ]
+  } ],
+  "Luxray" : [ {
+    "name" : "Physical Life Orb?",
+    "nature" : "Adamant",
+    "ability" : "",
+    "item" : "Life Orb",
+    "statPoints" : {
+      "hp" : 32,
+      "atk" : 32,
+      "def" : 0,
+      "spa" : 0,
+      "spd" : 0,
+      "spe" : 2
+    },
+    "moves" : [ "Ice Fang", "Superpower", "Supercell Slam", "Psychic Fangs" ]
+  } ],
+  "Roserade" : [ {
+    "name" : "Budget Venusaur w/ Speed Control",
+    "nature" : "Modest",
+    "ability" : "Poison Point",
+    "item" : "Life Orb",
+    "statPoints" : {
+      "hp" : 2,
+      "atk" : 0,
+      "def" : 0,
+      "spa" : 32,
+      "spd" : 0,
+      "spe" : 32
+    },
+    "moves" : [ "Leaf Storm", "Sludge Bomb", "Extrasensory", "Cotton Spore" ]
+  } ],
+  "Rampardos" : [ {
+    "name" : "TR Offense",
+    "nature" : "Brave",
+    "ability" : "",
+    "item" : "Life Orb",
+    "statPoints" : {
+      "hp" : 27,
+      "atk" : 32,
+      "def" : 0,
+      "spa" : 7,
+      "spd" : 0,
+      "spe" : 0
+    },
+    "moves" : [ "Rock Slide", "Head Smash", "Hammer Arm", "Ice Beam" ]
+  } ],
+  "Bastiodon" : [ {
+    "name" : "Leftovers Body Press",
+    "nature" : "Sassy",
+    "ability" : "",
+    "item" : "Leftovers",
+    "statPoints" : {
+      "hp" : 32,
+      "atk" : 0,
+      "def" : 2,
+      "spa" : 0,
+      "spd" : 32,
+      "spe" : 0
+    },
+    "moves" : [ "Body Press", "Foul Play", "Iron Defense", "Wide Guard" ]
+  } ],
+  "Lopunny" : [ {
+    "name" : "Max Speed Full Offense Mega",
+    "nature" : "Jolly",
+    "ability" : "Limber",
+    "item" : "Lopunnite",
+    "statPoints" : {
+      "hp" : 2,
+      "atk" : 32,
+      "def" : 0,
+      "spa" : 0,
+      "spd" : 0,
+      "spe" : 32
+    },
+    "moves" : [ "Close Combat", "Fake Out", "Triple Axel", "Giga Impact" ]
+  } ],
+  "Spiritomb" : [ {
+    "name" : "Trick Room Support",
+    "nature" : "Sassy",
+    "ability" : "Infiltrator",
+    "item" : "Roseli Berry",
+    "statPoints" : {
+      "hp" : 32,
+      "atk" : 0,
+      "def" : 2,
+      "spa" : 0,
+      "spd" : 32,
+      "spe" : 0
+    },
+    "moves" : [ "Foul Play", "Snarl", "Will-O-Wisp", "Trick Room" ]
   } ],
   "Garchomp" : [ {
     "name" : "Scarf Offense",
@@ -727,7 +1660,7 @@
     },
     "moves" : [ "Earthquake", "Dragon Claw", "Rock Slide", "Stomping Tantrum" ]
   }, {
-    "name" : "Mega Z Draco + Pulse + Coverage",
+    "name" : "Mega Z Draco/Pulse + Coverage",
     "nature" : "Modest",
     "ability" : "",
     "item" : "Garchompite Z",
@@ -739,7 +1672,7 @@
       "spd" : 0,
       "spe" : 32
     },
-    "moves" : [ "Draco Meteor", "Dragon Pulse", "Flamethrower", "Power Gem" ]
+    "moves" : [ "Draco Meteor", "Dragon Pulse", "Earth Power", "Power Gem" ]
   } ],
   "Lucario" : [ {
     "name" : "Mega Z Calm Mind Bulk",
@@ -755,6 +1688,126 @@
       "spe" : 19
     },
     "moves" : [ "Dark Pulse", "Aura Sphere", "Flash Cannon", "Calm Mind" ]
+  } ],
+  "Hippowdon" : [ {
+    "name" : "Bulky Leftovers Yawn",
+    "nature" : "Careful",
+    "ability" : "",
+    "item" : "Leftovers",
+    "statPoints" : {
+      "hp" : 32,
+      "atk" : 0,
+      "def" : 6,
+      "spa" : 0,
+      "spd" : 28,
+      "spe" : 0
+    },
+    "moves" : [ "High Horsepower", "Stone Edge", "Sand Tomb", "Yawn" ]
+  } ],
+  "Toxicroak" : [ {
+    "name" : "Sash Dry Skin",
+    "nature" : "Adamant",
+    "ability" : "",
+    "item" : "Focus Sash",
+    "statPoints" : {
+      "hp" : 2,
+      "atk" : 32,
+      "def" : 0,
+      "spa" : 0,
+      "spd" : 0,
+      "spe" : 32
+    },
+    "moves" : [ "Close Combat", "Gunk Shot", "Sucker Punch", "Fake Out" ]
+  } ],
+  "Abomasnow" : [ {
+    "name" : "Hard TR Mega",
+    "nature" : "Quiet",
+    "ability" : "",
+    "item" : "Abomasite",
+    "statPoints" : {
+      "hp" : 32,
+      "atk" : 2,
+      "def" : 0,
+      "spa" : 32,
+      "spd" : 0,
+      "spe" : 0
+    },
+    "moves" : [ "Blizzard", "Energy Ball", "Earth Power", "Ice Shard" ]
+  } ],
+  "Weavile" : [ {
+    "name" : "Jolly Sash Offense",
+    "nature" : "Jolly",
+    "ability" : "Pickpocket",
+    "item" : "Focus Sash",
+    "statPoints" : {
+      "hp" : 2,
+      "atk" : 32,
+      "def" : 0,
+      "spa" : 0,
+      "spd" : 0,
+      "spe" : 32
+    },
+    "moves" : [ "Knock Off", "Triple Axel", "Fake Out", "Ice Shard" ]
+  } ],
+  "Rhyperior" : [ {
+    "name" : "Life Orb TR Attacker",
+    "nature" : "Brave",
+    "ability" : "",
+    "item" : "Life Orb",
+    "statPoints" : {
+      "hp" : 4,
+      "atk" : 30,
+      "def" : 0,
+      "spa" : 0,
+      "spd" : 32,
+      "spe" : 0
+    },
+    "moves" : [ "High Horsepower", "Rock Slide", "Ice Punch", "Megahorn" ]
+  } ],
+  "Leafeon" : [ {
+    "name" : "Chlorophyll Physical Offense",
+    "nature" : "Adamant",
+    "ability" : "",
+    "item" : "Focus Sash",
+    "statPoints" : {
+      "hp" : 2,
+      "atk" : 32,
+      "def" : 0,
+      "spa" : 0,
+      "spd" : 0,
+      "spe" : 32
+    },
+    "moves" : [ "Solar Blade", "Knock Off", "Leaf Blade", "Sunny Day" ]
+  } ],
+  "Glaceon" : [ {
+    "name" : "Bright Powder Blizzard Spam",
+    "nature" : "Modest",
+    "ability" : "",
+    "item" : "Bright Powder",
+    "statPoints" : {
+      "hp" : 31,
+      "atk" : 0,
+      "def" : 0,
+      "spa" : 32,
+      "spd" : 2,
+      "spe" : 1
+    },
+    "moves" : [ "Blizzard", "Freeze-Dry", "Ice Shard", "Detect" ]
+  } ],
+  "Gliscor" : [ {
+    "name" : "Psychic Seed Tailwind",
+    "nature" : "Adamant",
+    "ability" : "Hyper Cutter",
+    "item" : "Psychic Seed",
+    "statPoints" : {
+      "hp" : 2,
+      "atk" : 31,
+      "def" : 0,
+      "spa" : 0,
+      "spd" : 1,
+      "spe" : 32
+    },
+    "moves" : [ "High Horsepower", "Acrobatics", "Dual Wingbeat", "Tailwind" ]
   } ],
   "Mamoswine" : [ {
     "name" : "Sash Oblivious Offense",
@@ -800,23 +1853,23 @@
       "spe" : 32
     },
     "moves" : [ "Blizzard", "Shadow Ball", "Thunderbolt", "Aurora Veil" ]
-  } ],
-  "Rotom-Wash" : [ {
-    "name" : "Wisp Support",
-    "nature" : "Modest",
-    "ability" : "",
-    "item" : "Sitrus Berry",
+  }, {
+    "name" : "Animus' Puebla 1st Max HP/Speed",
+    "nature" : "Timid",
+    "ability" : "Cursed Body",
+    "item" : "Froslassite",
     "statPoints" : {
       "hp" : 32,
       "atk" : 0,
       "def" : 0,
-      "spa" : 32,
+      "spa" : 2,
       "spd" : 0,
-      "spe" : 2
+      "spe" : 32
     },
-    "moves" : [ "Hydro Pump", "Thunderbolt", "Volt Switch", "Will-O-Wisp" ]
-  }, {
-    "name" : "Scarf Electroweb",
+    "moves" : [ "Blizzard", "Shadow Ball", "Aurora Veil", "Protect" ]
+  } ],
+  "Rotom" : [ {
+    "name" : "Scarf Discharge Partner",
     "nature" : "Timid",
     "ability" : "",
     "item" : "Choice Scarf",
@@ -828,7 +1881,7 @@
       "spd" : 0,
       "spe" : 32
     },
-    "moves" : [ "Hydro Pump", "Electroweb", "Volt Switch", "Trick" ]
+    "moves" : [ "Discharge", "Shadow Ball", "Volt Switch", "Trick" ]
   } ],
   "Rotom-Heat" : [ {
     "name" : "Scarf Electroweb",
@@ -859,6 +1912,65 @@
     },
     "moves" : [ "Overheat", "Thunderbolt", "Volt Switch", "Will-O-Wisp" ]
   } ],
+  "Rotom-Wash" : [ {
+    "name" : "Wisp Support",
+    "nature" : "Modest",
+    "ability" : "",
+    "item" : "Sitrus Berry",
+    "statPoints" : {
+      "hp" : 32,
+      "atk" : 0,
+      "def" : 0,
+      "spa" : 32,
+      "spd" : 0,
+      "spe" : 2
+    },
+    "moves" : [ "Hydro Pump", "Thunderbolt", "Volt Switch", "Will-O-Wisp" ]
+  }, {
+    "name" : "Scarf Electroweb",
+    "nature" : "Timid",
+    "ability" : "",
+    "item" : "Choice Scarf",
+    "statPoints" : {
+      "hp" : 2,
+      "atk" : 0,
+      "def" : 0,
+      "spa" : 32,
+      "spd" : 0,
+      "spe" : 32
+    },
+    "moves" : [ "Hydro Pump", "Electroweb", "Volt Switch", "Trick" ]
+  } ],
+  "Rotom-Frost" : [ {
+    "name" : "Scarf Electroweb Blizzard Spam",
+    "nature" : "Timid",
+    "ability" : "",
+    "item" : "Choice Scarf",
+    "statPoints" : {
+      "hp" : 2,
+      "atk" : 0,
+      "def" : 0,
+      "spa" : 32,
+      "spd" : 0,
+      "spe" : 32
+    },
+    "moves" : [ "Blizzard", "Volt Switch", "Electroweb", "Thunderbolt" ]
+  } ],
+  "Rotom-Fan" : [ {
+    "name" : "Scarf Electroweb",
+    "nature" : "Timid",
+    "ability" : "",
+    "item" : "Choice Scarf",
+    "statPoints" : {
+      "hp" : 2,
+      "atk" : 0,
+      "def" : 0,
+      "spa" : 32,
+      "spd" : 0,
+      "spe" : 32
+    },
+    "moves" : [ "Air Slash", "Volt Switch", "Electroweb", "Thunderbolt" ]
+  } ],
   "Rotom-Mow" : [ {
     "name" : "Scarf Electroweb",
     "nature" : "Timid",
@@ -873,6 +1985,155 @@
       "spe" : 32
     },
     "moves" : [ "Leaf Storm", "Electroweb", "Volt Switch", "Thunderbolt" ]
+  } ],
+  "Serperior" : [ {
+    "name" : "Leftovers Max Speed Offense",
+    "nature" : "Timid",
+    "ability" : "",
+    "item" : "Leftovers",
+    "statPoints" : {
+      "hp" : 2,
+      "atk" : 0,
+      "def" : 0,
+      "spa" : 32,
+      "spd" : 0,
+      "spe" : 32
+    },
+    "moves" : [ "Leaf Storm", "Dragon Pulse", "Giga Drain", "Glare" ]
+  } ],
+  "Emboar" : [ {
+    "name" : "Mega Offense",
+    "nature" : "Adamant",
+    "ability" : "",
+    "item" : "Emboarite",
+    "statPoints" : {
+      "hp" : 32,
+      "atk" : 32,
+      "def" : 0,
+      "spa" : 0,
+      "spd" : 2,
+      "spe" : 0
+    },
+    "moves" : [ "Flare Blitz", "Close Combat", "Sucker Punch", "Rock Slide" ]
+  } ],
+  "Samurott" : [ {
+    "name" : "Special Life Orb?",
+    "nature" : "Modest",
+    "ability" : "",
+    "item" : "Life Orb",
+    "statPoints" : {
+      "hp" : 29,
+      "atk" : 0,
+      "def" : 3,
+      "spa" : 22,
+      "spd" : 11,
+      "spe" : 1
+    },
+    "moves" : [ "Hydro Cannon", "Hydro Pump", "Ice Beam", "Vacuum Wave" ]
+  } ],
+  "Samurott-Hisui" : [ {
+    "name" : "Jolly Scarf",
+    "nature" : "Jolly",
+    "ability" : "",
+    "item" : "Choice Scarf",
+    "statPoints" : {
+      "hp" : 2,
+      "atk" : 32,
+      "def" : 0,
+      "spa" : 0,
+      "spd" : 0,
+      "spe" : 32
+    },
+    "moves" : [ "Sacred Sword", "Aqua Cutter", "Night Slash", "Flip Turn" ]
+  }, {
+    "name" : "Adamant Sash",
+    "nature" : "Adamant",
+    "ability" : "",
+    "item" : "Focus Sash",
+    "statPoints" : {
+      "hp" : 2,
+      "atk" : 32,
+      "def" : 0,
+      "spa" : 0,
+      "spd" : 0,
+      "spe" : 32
+    },
+    "moves" : [ "Sacred Sword", "Aqua Cutter", "Night Slash", "Sucker Punch" ]
+  } ],
+  "Watchog" : [ {
+    "name" : "All Results Come From elijahthazkid",
+    "nature" : "Impish",
+    "ability" : "",
+    "item" : "Chople Berry",
+    "statPoints" : {
+      "hp" : 32,
+      "atk" : 2,
+      "def" : 32,
+      "spa" : 0,
+      "spd" : 0,
+      "spe" : 0
+    },
+    "moves" : [ "Low Kick", "Ice Punch", "Detect", "Thunder Wave" ]
+  } ],
+  "Liepard" : [ {
+    "name" : "Backup Manual Rain Disruption",
+    "nature" : "Timid",
+    "ability" : "",
+    "item" : "Focus Sash",
+    "statPoints" : {
+      "hp" : 32,
+      "atk" : 0,
+      "def" : 0,
+      "spa" : 2,
+      "spd" : 0,
+      "spe" : 32
+    },
+    "moves" : [ "Snarl", "Fake Out", "Encore", "Rain Dance" ]
+  } ],
+  "Simisage" : [ {
+    "name" : "Budget Rillaboom",
+    "nature" : "Naive",
+    "ability" : "",
+    "item" : "Focus Sash",
+    "statPoints" : {
+      "hp" : 0,
+      "atk" : 2,
+      "def" : 0,
+      "spa" : 32,
+      "spd" : 0,
+      "spe" : 32
+    },
+    "moves" : [ "Leaf Storm", "Focus Blast", "Rock Tomb", "Fake Out" ]
+  } ],
+  "Simisear" : [ {
+    "name" : "Budget Infernape",
+    "nature" : "Modest",
+    "ability" : "",
+    "item" : "Focus Sash",
+    "statPoints" : {
+      "hp" : 2,
+      "atk" : 0,
+      "def" : 0,
+      "spa" : 32,
+      "spd" : 0,
+      "spe" : 32
+    },
+    "moves" : [ "Heat Wave", "Overheat", "Fake Out", "Yawn" ]
+  } ],
+  "Simipour" : [ {
+    "name" : "Budget Blastoise",
+    "nature" : "Timid",
+    "ability" : "",
+    "item" : "Mystic Water",
+    "statPoints" : {
+      "hp" : 2,
+      "atk" : 0,
+      "def" : 0,
+      "spa" : 32,
+      "spd" : 0,
+      "spe" : 32
+    },
+    "moves" : [ "Hydro Pump", "Ice Beam", "Flip Turn", "Fake Out" ]
   } ],
   "Excadrill" : [ {
     "name" : "Max Attack Sand Offense",
@@ -903,6 +2164,36 @@
     },
     "moves" : [ "High Horsepower", "Iron Head", "Rock Slide", "Earthquake" ]
   } ],
+  "Audino" : [ {
+    "name" : "You Know How it is...",
+    "nature" : "Relaxed",
+    "ability" : "",
+    "item" : "Audinite",
+    "statPoints" : {
+      "hp" : 32,
+      "atk" : 0,
+      "def" : 24,
+      "spa" : 0,
+      "spd" : 10,
+      "spe" : 0
+    },
+    "moves" : [ "Dazzling Gleam", "Simple Beam", "Life Dew", "Trick Room" ]
+  } ],
+  "Conkeldurr" : [ {
+    "name" : "TR Life Orb Punches",
+    "nature" : "Brave",
+    "ability" : "",
+    "item" : "Life Orb",
+    "statPoints" : {
+      "hp" : 9,
+      "atk" : 32,
+      "def" : 1,
+      "spa" : 0,
+      "spd" : 24,
+      "spe" : 0
+    },
+    "moves" : [ "Hammer Arm", "Ice Punch", "Mach Punch", "Wide Guard" ]
+  } ],
   "Whimsicott" : [ {
     "name" : "Sash Tailwind Support",
     "nature" : "Timid",
@@ -917,6 +2208,96 @@
       "spe" : 32
     },
     "moves" : [ "Moonblast", "Tailwind", "Encore", "Protect" ]
+  } ],
+  "Krookodile" : [ {
+    "name" : "Adamant Sash Offense",
+    "nature" : "Adamant",
+    "ability" : "",
+    "item" : "Focus Sash",
+    "statPoints" : {
+      "hp" : 1,
+      "atk" : 32,
+      "def" : 0,
+      "spa" : 0,
+      "spd" : 1,
+      "spe" : 32
+    },
+    "moves" : [ "High Horsepower", "Knock Off", "Rock Slide", "Gunk Shot" ]
+  } ],
+  "Cofagrigus" : [ {
+    "name" : "Max SpDef Leftovers",
+    "nature" : "Sassy",
+    "ability" : "",
+    "item" : "Leftovers",
+    "statPoints" : {
+      "hp" : 32,
+      "atk" : 0,
+      "def" : 2,
+      "spa" : 0,
+      "spd" : 32,
+      "spe" : 0
+    },
+    "moves" : [ "Shadow Ball", "Body Press", "Night Shade", "Trick Room" ]
+  } ],
+  "Garbodor" : [ {
+    "name" : "Life Orb Weak Armor Offense?",
+    "nature" : "Adamant",
+    "ability" : "Weak Armor",
+    "item" : "Life Orb",
+    "statPoints" : {
+      "hp" : 2,
+      "atk" : 32,
+      "def" : 0,
+      "spa" : 0,
+      "spd" : 0,
+      "spe" : 32
+    },
+    "moves" : [ "Gunk Shot", "Explosion", "Rock Blast", "Seed Bomb" ]
+  } ],
+  "Zoroark" : [ {
+    "name" : "Sash Special Attacker",
+    "nature" : "Modest",
+    "ability" : "",
+    "item" : "Focus Sash",
+    "statPoints" : {
+      "hp" : 2,
+      "atk" : 0,
+      "def" : 0,
+      "spa" : 32,
+      "spd" : 0,
+      "spe" : 32
+    },
+    "moves" : [ "Night Daze", "Snarl", "Sludge Bomb", "Psychic" ]
+  } ],
+  "Zoroark-Hisui" : [ {
+    "name" : "Sash Support/Offense",
+    "nature" : "Timid",
+    "ability" : "",
+    "item" : "Focus Sash",
+    "statPoints" : {
+      "hp" : 1,
+      "atk" : 0,
+      "def" : 1,
+      "spa" : 32,
+      "spd" : 0,
+      "spe" : 32
+    },
+    "moves" : [ "Hyper Voice", "Bitter Malice", "Icy Wind", "Psychic" ]
+  } ],
+  "Reuniclus" : [ {
+    "name" : "TR Life Orb Attacker",
+    "nature" : "Quiet",
+    "ability" : "",
+    "item" : "Life Orb",
+    "statPoints" : {
+      "hp" : 21,
+      "atk" : 0,
+      "def" : 20,
+      "spa" : 25,
+      "spd" : 0,
+      "spe" : 0
+    },
+    "moves" : [ "Expanding Force", "Psychic", "Focus Blast", "Trick Room" ]
   } ],
   "Vanilluxe" : [ {
     "name" : "Scarf Ice Offense",
@@ -933,10 +2314,84 @@
     },
     "moves" : [ "Blizzard", "Freeze-Dry", "Icy Wind", "Sheer Cold" ]
   } ],
+  "Chandelure" : [ {
+    "name" : "Trick Room Sash",
+    "nature" : "Modest",
+    "ability" : "",
+    "item" : "Focus Sash",
+    "statPoints" : {
+      "hp" : 32,
+      "atk" : 0,
+      "def" : 0,
+      "spa" : 32,
+      "spd" : 2,
+      "spe" : 0
+    },
+    "moves" : [ "Heat Wave", "Shadow Ball", "Energy Ball", "Trick Room" ]
+  }, {
+    "name" : "Max Speed Mega Attacker",
+    "nature" : "Timid",
+    "ability" : "",
+    "item" : "Chandelurite",
+    "statPoints" : {
+      "hp" : 2,
+      "atk" : 0,
+      "def" : 0,
+      "spa" : 32,
+      "spd" : 0,
+      "spe" : 32
+    },
+    "moves" : [ "Heat Wave", "Shadow Ball", "Overheat", "Energy Ball" ]
+  } ],
+  "Beartic" : [ {
+    "name" : "Life Orb Max Speed Slush Rush",
+    "nature" : "Jolly",
+    "ability" : "Slush Rush",
+    "item" : "Life Orb",
+    "statPoints" : {
+      "hp" : 2,
+      "atk" : 32,
+      "def" : 0,
+      "spa" : 0,
+      "spd" : 0,
+      "spe" : 32
+    },
+    "moves" : [ "Icicle Crash", "Close Combat", "Rock Slide", "Liquidation" ]
+  } ],
+  "Stunfisk" : [ {
+    "name" : "Limited Earth Power Options in M-C...",
+    "nature" : "Quiet",
+    "ability" : "Sand Veil",
+    "item" : "Leftovers",
+    "statPoints" : {
+      "hp" : 32,
+      "atk" : 0,
+      "def" : 2,
+      "spa" : 32,
+      "spd" : 0,
+      "spe" : 0
+    },
+    "moves" : [ "Earth Power", "Thunderbolt", "Muddy Water", "Sucker Punch" ]
+  } ],
+  "Stunfisk-Galar" : [ {
+    "name" : "Finally, a Use For Binding Band!",
+    "nature" : "Sassy",
+    "ability" : "",
+    "item" : "Binding Band",
+    "statPoints" : {
+      "hp" : 32,
+      "atk" : 0,
+      "def" : 3,
+      "spa" : 0,
+      "spd" : 31,
+      "spe" : 0
+    },
+    "moves" : [ "Snap Trap", "Fissure", "Yawn", "Foul Play" ]
+  } ],
   "Golurk" : [ {
     "name" : "TR Offense Mega",
     "nature" : "Brave",
-    "ability" : "No Guard",
+    "ability" : "Iron Fist",
     "item" : "Golurkite",
     "statPoints" : {
       "hp" : 32,
@@ -992,6 +2447,35 @@
     },
     "moves" : [ "Overheat", "Struggle Bug", "Rage Powder", "Tailwind" ]
   } ],
+  "Chesnaught" : [ {
+    "name" : "Mega Belly Drum Grassy Glide",
+    "nature" : "Adamant",
+    "ability" : "",
+    "item" : "Chesnaughtite",
+    "statPoints" : {
+      "hp" : 32,
+      "atk" : 3,
+      "def" : 0,
+      "spa" : 0,
+      "spd" : 31,
+      "spe" : 0
+    },
+    "moves" : [ "Drain Punch", "Grassy Glide", "Belly Drum", "Spiky Shield" ]
+  }, {
+    "name" : "Body Press Wide Guard Mega",
+    "nature" : "Relaxed",
+    "ability" : "",
+    "item" : "Chesnaughtite",
+    "statPoints" : {
+      "hp" : 32,
+      "atk" : 1,
+      "def" : 18,
+      "spa" : 0,
+      "spd" : 15,
+      "spe" : 0
+    },
+    "moves" : [ "Body Press", "Wood Hammer", "Knock Off", "Wide Guard" ]
+  } ],
   "Delphox" : [ {
     "name" : "Fast Offensive Mega",
     "nature" : "Timid",
@@ -1006,6 +2490,36 @@
       "spe" : 32
     },
     "moves" : [ "Heat Wave", "Psychic", "Psyshock", "Dazzling Gleam" ]
+  } ],
+  "Greninja" : [ {
+    "name" : "Mixed Offense Coverage Mega",
+    "nature" : "Hasty",
+    "ability" : "",
+    "item" : "Greninjite",
+    "statPoints" : {
+      "hp" : 0,
+      "atk" : 8,
+      "def" : 0,
+      "spa" : 32,
+      "spd" : 0,
+      "spe" : 26
+    },
+    "moves" : [ "Dark Pulse", "Ice Beam", "Rock Slide", "Gunk Shot" ]
+  } ],
+  "Diggersby" : [ {
+    "name" : "Max Speed Scarf",
+    "nature" : "Jolly",
+    "ability" : "",
+    "item" : "Choice Scarf",
+    "statPoints" : {
+      "hp" : 1,
+      "atk" : 32,
+      "def" : 1,
+      "spa" : 0,
+      "spd" : 0,
+      "spe" : 32
+    },
+    "moves" : [ "Rock Slide", "High Horsepower", "Ice Punch", "U-turn" ]
   } ],
   "Talonflame" : [ {
     "name" : "Sharp Beak TW Offense",
@@ -1099,14 +2613,89 @@
     "ability" : "",
     "item" : "Floettite",
     "statPoints" : {
-      "hp" : 26,
+      "hp" : 10,
       "atk" : 0,
-      "def" : 2,
-      "spa" : 25,
+      "def" : 25,
+      "spa" : 16,
       "spd" : 0,
-      "spe" : 13
+      "spe" : 15
     },
     "moves" : [ "Moonblast", "Dazzling Gleam", "Draining Kiss", "Calm Mind" ]
+  } ],
+  "Florges" : [ {
+    "name" : "Max Defense CM Leftovers",
+    "nature" : "Bold",
+    "ability" : "Flower Veil",
+    "item" : "Leftovers",
+    "statPoints" : {
+      "hp" : 32,
+      "atk" : 0,
+      "def" : 32,
+      "spa" : 2,
+      "spd" : 0,
+      "spe" : 0
+    },
+    "moves" : [ "Moonblast", "Pollen Puff", "Giga Drain", "Calm Mind" ]
+  } ],
+  "Pangoro" : [ {
+    "name" : "Life Orb TR Offense",
+    "nature" : "Adamant",
+    "ability" : "",
+    "item" : "Life Orb",
+    "statPoints" : {
+      "hp" : 29,
+      "atk" : 6,
+      "def" : 4,
+      "spa" : 0,
+      "spd" : 27,
+      "spe" : 0
+    },
+    "moves" : [ "Close Combat", "Knock Off", "Rock Slide", "Ice Punch" ]
+  } ],
+  "Furfrou" : [ {
+    "name" : "Is this another joke Pokemon?",
+    "nature" : "Careful",
+    "ability" : "",
+    "item" : "Sitrus Berry",
+    "statPoints" : {
+      "hp" : 32,
+      "atk" : 0,
+      "def" : 22,
+      "spa" : 0,
+      "spd" : 12,
+      "spe" : 0
+    },
+    "moves" : [ "Snarl", "Psychic Fangs", "Cotton Guard", "Thunder Wave" ]
+  } ],
+  "Meowstic" : [ {
+    "name" : "Yawn Quick Guard Support",
+    "nature" : "Bold",
+    "ability" : "",
+    "item" : "Sitrus Berry",
+    "statPoints" : {
+      "hp" : 32,
+      "atk" : 0,
+      "def" : 32,
+      "spa" : 0,
+      "spd" : 2,
+      "spe" : 0
+    },
+    "moves" : [ "Psychic", "Fake Out", "Quick Guard", "Yawn" ]
+  } ],
+  "Meowstic-F" : [ {
+    "name" : "Competitive Psyspam Mega",
+    "nature" : "Timid",
+    "ability" : "",
+    "item" : "Meowsticite",
+    "statPoints" : {
+      "hp" : 2,
+      "atk" : 0,
+      "def" : 0,
+      "spa" : 32,
+      "spd" : 0,
+      "spe" : 32
+    },
+    "moves" : [ "Expanding Force", "Thunderbolt", "Dark Pulse", "Fake Out" ]
   } ],
   "Aegislash" : [ {
     "name" : "Spell Tag Physical",
@@ -1137,6 +2726,110 @@
     },
     "moves" : [ "Shadow Ball", "Flash Cannon", "Wide Guard", "King's Shield" ]
   } ],
+  "Aromatisse" : [ {
+    "name" : "Aroma Veil Sitrus",
+    "nature" : "Relaxed",
+    "ability" : "Aroma Veil",
+    "item" : "Sitrus Berry",
+    "statPoints" : {
+      "hp" : 32,
+      "atk" : 0,
+      "def" : 18,
+      "spa" : 0,
+      "spd" : 16,
+      "spe" : 0
+    },
+    "moves" : [ "Moonblast", "Trick Room", "Heal Pulse", "Encore" ]
+  } ],
+  "Slurpuff" : [ {
+    "name" : "Unburden After You Support",
+    "nature" : "Timid",
+    "ability" : "",
+    "item" : "Psychic Seed",
+    "statPoints" : {
+      "hp" : 30,
+      "atk" : 0,
+      "def" : 1,
+      "spa" : 0,
+      "spd" : 3,
+      "spe" : 32
+    },
+    "moves" : [ "Dazzling Gleam", "Flamethrower", "After You", "Fake Tears" ]
+  } ],
+  "Clawitzer" : [ {
+    "name" : "Life Orb Offense",
+    "nature" : "Modest",
+    "ability" : "",
+    "item" : "Life Orb",
+    "statPoints" : {
+      "hp" : 32,
+      "atk" : 0,
+      "def" : 0,
+      "spa" : 31,
+      "spd" : 0,
+      "spe" : 3
+    },
+    "moves" : [ "Water Pulse", "Aura Sphere", "Dark Pulse", "Ice Beam" ]
+  } ],
+  "Heliolisk" : [ {
+    "name" : "Basculegion's Hardest Counter",
+    "nature" : "Timid",
+    "ability" : "",
+    "item" : "Focus Sash",
+    "statPoints" : {
+      "hp" : 0,
+      "atk" : 0,
+      "def" : 2,
+      "spa" : 32,
+      "spd" : 0,
+      "spe" : 32
+    },
+    "moves" : [ "Thunderbolt", "Hyper Voice", "Volt Switch", "Parabolic Charge" ]
+  }, {
+    "name" : "Funny Scarf Electrify",
+    "nature" : "Timid",
+    "ability" : "",
+    "item" : "Choice Scarf",
+    "statPoints" : {
+      "hp" : 32,
+      "atk" : 0,
+      "def" : 2,
+      "spa" : 0,
+      "spd" : 0,
+      "spe" : 32
+    },
+    "moves" : [ "Thunderbolt", "Focus Blast", "Volt Switch", "Electrify" ]
+  } ],
+  "Tyrantrum" : [ {
+    "name" : "Scarf Strong Jaw",
+    "nature" : "Jolly",
+    "ability" : "",
+    "item" : "Choice Scarf",
+    "statPoints" : {
+      "hp" : 2,
+      "atk" : 32,
+      "def" : 0,
+      "spa" : 0,
+      "spd" : 0,
+      "spe" : 32
+    },
+    "moves" : [ "Rock Slide", "Psychic Fangs", "Ice Fang", "Head Smash" ]
+  } ],
+  "Aurorus" : [ {
+    "name" : "TR Snow Offense",
+    "nature" : "Quiet",
+    "ability" : "Snow Warning",
+    "item" : "Never-Melt Ice",
+    "statPoints" : {
+      "hp" : 16,
+      "atk" : 0,
+      "def" : 18,
+      "spa" : 32,
+      "spd" : 0,
+      "spe" : 0
+    },
+    "moves" : [ "Blizzard", "Ancient Power", "Freeze-Dry", "Earth Power" ]
+  } ],
   "Sylveon" : [ {
     "name" : "Fairy Feather Offense",
     "nature" : "Modest",
@@ -1151,6 +2844,259 @@
       "spe" : 2
     },
     "moves" : [ "Hyper Voice", "Hyper Beam", "Quick Attack", "Mystical Fire" ]
+  } ],
+  "Hawlucha" : [ {
+    "name" : "Entrainment Offense Mega",
+    "nature" : "Jolly",
+    "ability" : "Mold Breaker",
+    "item" : "Hawluchanite",
+    "statPoints" : {
+      "hp" : 10,
+      "atk" : 24,
+      "def" : 0,
+      "spa" : 0,
+      "spd" : 0,
+      "spe" : 32
+    },
+    "moves" : [ "Close Combat", "Brave Bird", "Stone Edge", "Entrainment" ]
+  }, {
+    "name" : "Seed Unburden Support",
+    "nature" : "Adamant",
+    "ability" : "",
+    "item" : "Electric Seed",
+    "statPoints" : {
+      "hp" : 2,
+      "atk" : 32,
+      "def" : 0,
+      "spa" : 0,
+      "spd" : 0,
+      "spe" : 32
+    },
+    "moves" : [ "Acrobatics", "Close Combat", "Coaching", "Encore" ]
+  } ],
+  "Dedenne" : [ {
+    "name" : "Sash Plus + Entrainment",
+    "nature" : "Timid",
+    "ability" : "Plus",
+    "item" : "Focus Sash",
+    "statPoints" : {
+      "hp" : 1,
+      "atk" : 0,
+      "def" : 1,
+      "spa" : 32,
+      "spd" : 0,
+      "spe" : 32
+    },
+    "moves" : [ "Dazzling Gleam", "Electroweb", "Super Fang", "Entrainment" ]
+  } ],
+  "Goodra" : [ {
+    "name" : "Sitrus Coverage Attacker",
+    "nature" : "Calm",
+    "ability" : "",
+    "item" : "Sitrus Berry",
+    "statPoints" : {
+      "hp" : 30,
+      "atk" : 0,
+      "def" : 4,
+      "spa" : 32,
+      "spd" : 0,
+      "spe" : 0
+    },
+    "moves" : [ "Draco Meteor", "Flamethrower", "Thunderbolt", "Scald" ]
+  } ],
+  "Goodra-Hisui" : [ {
+    "name" : "Special Offense",
+    "nature" : "Modest",
+    "ability" : "",
+    "item" : "Leftovers",
+    "statPoints" : {
+      "hp" : 32,
+      "atk" : 0,
+      "def" : 10,
+      "spa" : 20,
+      "spd" : 4,
+      "spe" : 0
+    },
+    "moves" : [ "Flash Cannon", "Dragon Pulse", "Flamethrower", "Draco Meteor" ]
+  }, {
+    "name" : "Full Defense Body Press Shelter",
+    "nature" : "Bold",
+    "ability" : "",
+    "item" : "Leftovers",
+    "statPoints" : {
+      "hp" : 32,
+      "atk" : 0,
+      "def" : 30,
+      "spa" : 0,
+      "spd" : 4,
+      "spe" : 0
+    },
+    "moves" : [ "Body Press", "Draco Meteor", "Flash Cannon", "Shelter" ]
+  } ],
+  "Klefki" : [ {
+    "name" : "Light Clay Screens Rain",
+    "nature" : "Calm",
+    "ability" : "",
+    "item" : "Light Clay",
+    "statPoints" : {
+      "hp" : 32,
+      "atk" : 0,
+      "def" : 14,
+      "spa" : 0,
+      "spd" : 20,
+      "spe" : 0
+    },
+    "moves" : [ "Dazzling Gleam", "Reflect", "Light Screen", "Rain Dance" ]
+  } ],
+  "Trevenant" : [ {
+    "name" : "Harvest Sitrus TR",
+    "nature" : "Brave",
+    "ability" : "",
+    "item" : "Sitrus Berry",
+    "statPoints" : {
+      "hp" : 32,
+      "atk" : 32,
+      "def" : 0,
+      "spa" : 0,
+      "spd" : 2,
+      "spe" : 0
+    },
+    "moves" : [ "Horn Leech", "Poltergeist", "Trick Room", "Forest's Curse" ]
+  } ],
+  "Gourgeist-Average" : [ {
+    "name" : "Scarf Small but w/ a little more HP",
+    "nature" : "Jolly",
+    "ability" : "",
+    "item" : "Choice Scarf",
+    "statPoints" : {
+      "hp" : 5,
+      "atk" : 28,
+      "def" : 0,
+      "spa" : 0,
+      "spd" : 1,
+      "spe" : 32
+    },
+    "moves" : [ "Poltergeist", "Power Whip", "Trick-or-Treat", "Will-O-Wisp" ]
+  } ],
+  "Gourgeist-Small" : [ {
+    "name" : "Max Attack Trick Scarf",
+    "nature" : "Adamant",
+    "ability" : "",
+    "item" : "Choice Scarf",
+    "statPoints" : {
+      "hp" : 2,
+      "atk" : 32,
+      "def" : 0,
+      "spa" : 0,
+      "spd" : 0,
+      "spe" : 32
+    },
+    "moves" : [ "Poltergeist", "Power Whip", "Trick", "Trick-or-Treat" ]
+  } ],
+  "Gourgeist-Large" : [ {
+    "name" : "Tail Room Option?",
+    "nature" : "Adamant",
+    "ability" : "",
+    "item" : "Sitrus Berry",
+    "statPoints" : {
+      "hp" : 32,
+      "atk" : 15,
+      "def" : 0,
+      "spa" : 0,
+      "spd" : 1,
+      "spe" : 18
+    },
+    "moves" : [ "Poltergeist", "Seed Bomb", "Trick-or-Treat", "Trick Room" ]
+  } ],
+  "Gourgeist-Super" : [ {
+    "name" : "Bulky TR Leftovers",
+    "nature" : "Relaxed",
+    "ability" : "Frisk",
+    "item" : "Leftovers",
+    "statPoints" : {
+      "hp" : 32,
+      "atk" : 0,
+      "def" : 18,
+      "spa" : 0,
+      "spd" : 16,
+      "spe" : 0
+    },
+    "moves" : [ "Seed Bomb", "Will-O-Wisp", "Trick-or-Treat", "Trick Room" ]
+  } ],
+  "Avalugg" : [ {
+    "name" : "Sturdy Mirror Coat feels Cheesy ngl",
+    "nature" : "Relaxed",
+    "ability" : "Sturdy",
+    "item" : "Leftovers",
+    "statPoints" : {
+      "hp" : 32,
+      "atk" : 0,
+      "def" : 6,
+      "spa" : 0,
+      "spd" : 28,
+      "spe" : 0
+    },
+    "moves" : [ "Ice Spinner", "Body Press", "Mirror Coat", "Wide Guard" ]
+  } ],
+  "Avalugg-Hisui" : [ {
+    "name" : "Max Attack/Defense Sturdy",
+    "nature" : "Brave",
+    "ability" : "Sturdy",
+    "item" : "Expert Belt",
+    "statPoints" : {
+      "hp" : 2,
+      "atk" : 32,
+      "def" : 32,
+      "spa" : 0,
+      "spd" : 0,
+      "spe" : 0
+    },
+    "moves" : [ "Rock Slide", "Mountain Gale", "Body Press", "Wide Guard" ]
+  } ],
+  "Noivern" : [ {
+    "name" : "Sash Tailwind Infiltrator",
+    "nature" : "Timid",
+    "ability" : "",
+    "item" : "Focus Sash",
+    "statPoints" : {
+      "hp" : 2,
+      "atk" : 0,
+      "def" : 0,
+      "spa" : 32,
+      "spd" : 0,
+      "spe" : 32
+    },
+    "moves" : [ "Draco Meteor", "Heat Wave", "Air Slash", "Tailwind" ]
+  } ],
+  "Decidueye" : [ {
+    "name" : "Sash Tailwind Overgrow",
+    "nature" : "Adamant",
+    "ability" : "Overgrow",
+    "item" : "Focus Sash",
+    "statPoints" : {
+      "hp" : 2,
+      "atk" : 32,
+      "def" : 0,
+      "spa" : 0,
+      "spd" : 0,
+      "spe" : 32
+    },
+    "moves" : [ "Leaf Blade", "Spirit Shackle", "Sucker Punch", "Tailwind" ]
+  } ],
+  "Decidueye-Hisui" : [ {
+    "name" : "Scope Lens Crit Fishing",
+    "nature" : "Adamant",
+    "ability" : "",
+    "item" : "Scope Lens",
+    "statPoints" : {
+      "hp" : 32,
+      "atk" : 32,
+      "def" : 2,
+      "spa" : 0,
+      "spd" : 0,
+      "spe" : 0
+    },
+    "moves" : [ "Leaf Blade", "Triple Arrows", "Sucker Punch", "Rock Tomb" ]
   } ],
   "Incineroar" : [ {
     "name" : "Balanced Bulk Sitrus",
@@ -1170,7 +3116,7 @@
     "name" : "Trick Room Offense",
     "nature" : "Brave",
     "ability" : "",
-    "item" : "Life Orb",
+    "item" : "White Herb",
     "statPoints" : {
       "hp" : 29,
       "atk" : 32,
@@ -1195,6 +3141,244 @@
       "spe" : 2
     },
     "moves" : [ "Hyper Voice", "Moonblast", "Dazzling Gleam", "Ice Beam" ]
+  } ],
+  "Toucannon" : [ {
+    "name" : "Life Orb Skill Link Coverage",
+    "nature" : "Adamant",
+    "ability" : "",
+    "item" : "Life Orb",
+    "statPoints" : {
+      "hp" : 14,
+      "atk" : 31,
+      "def" : 0,
+      "spa" : 0,
+      "spd" : 20,
+      "spe" : 1
+    },
+    "moves" : [ "Beak Blast", "Bullet Seed", "Rock Blast", "Gunk Shot" ]
+  } ],
+  "Crabominable" : [ {
+    "name" : "TR Punching Mega",
+    "nature" : "Brave",
+    "ability" : "",
+    "item" : "Crabominite",
+    "statPoints" : {
+      "hp" : 32,
+      "atk" : 32,
+      "def" : 0,
+      "spa" : 0,
+      "spd" : 2,
+      "spe" : 0
+    },
+    "moves" : [ "Ice Hammer", "Drain Punch", "Mach Punch", "Thunder Punch" ]
+  } ],
+  "Lycanroc-Midday" : [ {
+    "name" : "Adamant Sand Offense",
+    "nature" : "Adamant",
+    "ability" : "",
+    "item" : "Focus Sash",
+    "statPoints" : {
+      "hp" : 1,
+      "atk" : 32,
+      "def" : 1,
+      "spa" : 0,
+      "spd" : 0,
+      "spe" : 32
+    },
+    "moves" : [ "Rock Slide", "Close Combat", "Psychic Fangs", "Howl" ]
+  }, {
+    "name" : "Jolly Endeavor Accelerock",
+    "nature" : "Jolly",
+    "ability" : "",
+    "item" : "Focus Sash",
+    "statPoints" : {
+      "hp" : 1,
+      "atk" : 32,
+      "def" : 1,
+      "spa" : 0,
+      "spd" : 0,
+      "spe" : 32
+    },
+    "moves" : [ "Rock Slide", "Endeavor", "Accelerock", "Quick Guard" ]
+  } ],
+  "Lycanroc-Midnight" : [ {
+    "name" : "Scarf No Guard Offense?",
+    "nature" : "Adamant",
+    "ability" : "No Guard",
+    "item" : "Choice Scarf",
+    "statPoints" : {
+      "hp" : 1,
+      "atk" : 32,
+      "def" : 1,
+      "spa" : 0,
+      "spd" : 0,
+      "spe" : 32
+    },
+    "moves" : [ "Stone Edge", "Rock Slide", "Iron Tail", "Close Combat" ]
+  } ],
+  "Lycanroc-Dusk" : [ {
+    "name" : "Adamant Sash",
+    "nature" : "Adamant",
+    "ability" : "",
+    "item" : "Focus Sash",
+    "statPoints" : {
+      "hp" : 1,
+      "atk" : 32,
+      "def" : 1,
+      "spa" : 0,
+      "spd" : 0,
+      "spe" : 32
+    },
+    "moves" : [ "Rock Slide", "Close Combat", "Accelerock", "Psychic Fangs" ]
+  } ],
+  "Toxapex" : [ {
+    "name" : "Standard Toxic Stall Support",
+    "nature" : "Relaxed",
+    "ability" : "",
+    "item" : "Leftovers",
+    "statPoints" : {
+      "hp" : 32,
+      "atk" : 0,
+      "def" : 18,
+      "spa" : 0,
+      "spd" : 16,
+      "spe" : 0
+    },
+    "moves" : [ "Infestation", "Toxic", "Baneful Bunker", "Wide Guard" ]
+  } ],
+  "Mudsdale" : [ {
+    "name" : "TR Life Orb Offense",
+    "nature" : "Brave",
+    "ability" : "Inner Focus",
+    "item" : "Life Orb",
+    "statPoints" : {
+      "hp" : 32,
+      "atk" : 32,
+      "def" : 0,
+      "spa" : 0,
+      "spd" : 2,
+      "spe" : 0
+    },
+    "moves" : [ "High Horsepower", "Rock Slide", "Heavy Slam", "Earthquake" ]
+  } ],
+  "Araquanid" : [ {
+    "name" : "Mystic Water Liquidation + Support",
+    "nature" : "Brave",
+    "ability" : "",
+    "item" : "Mystic Water",
+    "statPoints" : {
+      "hp" : 32,
+      "atk" : 32,
+      "def" : 2,
+      "spa" : 0,
+      "spd" : 0,
+      "spe" : 0
+    },
+    "moves" : [ "Liquidation", "Leech Life", "Infestation", "Wide Guard" ]
+  } ],
+  "Salazzle" : [ {
+    "name" : "Sash Dual STABs",
+    "nature" : "Timid",
+    "ability" : "",
+    "item" : "Focus Sash",
+    "statPoints" : {
+      "hp" : 2,
+      "atk" : 0,
+      "def" : 0,
+      "spa" : 32,
+      "spd" : 0,
+      "spe" : 32
+    },
+    "moves" : [ "Overheat", "Sludge Bomb", "Fake Out", "Encore" ]
+  } ],
+  "Tsareena" : [ {
+    "name" : "Adamant Sash Offense",
+    "nature" : "Adamant",
+    "ability" : "",
+    "item" : "Focus Sash",
+    "statPoints" : {
+      "hp" : 2,
+      "atk" : 32,
+      "def" : 0,
+      "spa" : 0,
+      "spd" : 0,
+      "spe" : 32
+    },
+    "moves" : [ "Trop Kick", "Low Kick", "Triple Axel", "Power Whip" ]
+  } ],
+  "Oranguru" : [ {
+    "name" : "Colbur TR Instruct",
+    "nature" : "Relaxed",
+    "ability" : "",
+    "item" : "Colbur Berry",
+    "statPoints" : {
+      "hp" : 32,
+      "atk" : 0,
+      "def" : 32,
+      "spa" : 0,
+      "spd" : 2,
+      "spe" : 0
+    },
+    "moves" : [ "Psychic", "Foul Play", "Trick Room", "Instruct" ]
+  } ],
+  "Passimian" : [ {
+    "name" : "Scarf Offense?",
+    "nature" : "Jolly",
+    "ability" : "",
+    "item" : "Choice Scarf",
+    "statPoints" : {
+      "hp" : 2,
+      "atk" : 32,
+      "def" : 0,
+      "spa" : 0,
+      "spd" : 0,
+      "spe" : 32
+    },
+    "moves" : [ "Close Combat", "Knock Off", "Rock Slide", "U-turn" ]
+  } ],
+  "Mimikyu" : [ {
+    "name" : "Max Attack Life Orb",
+    "nature" : "Adamant",
+    "ability" : "",
+    "item" : "Life Orb",
+    "statPoints" : {
+      "hp" : 29,
+      "atk" : 32,
+      "def" : 5,
+      "spa" : 0,
+      "spd" : 0,
+      "spe" : 0
+    },
+    "moves" : [ "Shadow Claw", "Play Rough", "Shadow Sneak", "Wood Hammer" ]
+  } ],
+  "Drampa" : [ {
+    "name" : "TR Cloud Nine Life Orb",
+    "nature" : "Quiet",
+    "ability" : "",
+    "item" : "Life Orb",
+    "statPoints" : {
+      "hp" : 32,
+      "atk" : 0,
+      "def" : 2,
+      "spa" : 32,
+      "spd" : 0,
+      "spe" : 0
+    },
+    "moves" : [ "Dragon Pulse", "Hyper Voice", "Earth Power", "Flamethrower" ]
+  }, {
+    "name" : "Same as above but Mega",
+    "nature" : "Quiet",
+    "ability" : "",
+    "item" : "Drampanite",
+    "statPoints" : {
+      "hp" : 32,
+      "atk" : 0,
+      "def" : 2,
+      "spa" : 32,
+      "spd" : 0,
+      "spe" : 0
+    },
+    "moves" : [ "Dragon Pulse", "Hyper Voice", "Earth Power", "Flamethrower" ]
   } ],
   "Kommo-o" : [ {
     "name" : "Omni Boost Lefties Sweeper",
@@ -1253,6 +3437,80 @@
       "spe" : 18
     },
     "moves" : [ "Brave Bird", "Body Press", "Iron Head", "Bulk Up" ]
+  }, {
+    "name" : "Psychic Seed Power Trip",
+    "nature" : "Careful",
+    "ability" : "",
+    "item" : "Psychic Seed",
+    "statPoints" : {
+      "hp" : 31,
+      "atk" : 7,
+      "def" : 1,
+      "spa" : 0,
+      "spd" : 6,
+      "spe" : 21
+    },
+    "moves" : [ "Brave Bird", "Power Trip", "Bulk Up", "Roost" ]
+  } ],
+  "Flapple" : [ {
+    "name" : "Hustle Offense under Gravity",
+    "nature" : "Jolly",
+    "ability" : "",
+    "item" : "Focus Sash",
+    "statPoints" : {
+      "hp" : 2,
+      "atk" : 32,
+      "def" : 0,
+      "spa" : 0,
+      "spd" : 0,
+      "spe" : 32
+    },
+    "moves" : [ "Grav Apple", "Dragon Rush", "Sucker Punch", "Dragon Dance" ]
+  } ],
+  "Appletun" : [ {
+    "name" : "Leech Seed Lefties Stall",
+    "nature" : "Bold",
+    "ability" : "",
+    "item" : "Leftovers",
+    "statPoints" : {
+      "hp" : 32,
+      "atk" : 0,
+      "def" : 30,
+      "spa" : 0,
+      "spd" : 4,
+      "spe" : 0
+    },
+    "moves" : [ "Apple Acid", "Dragon Pulse", "Leech Seed", "Protect" ]
+  } ],
+  "Sandaconda" : [ {
+    "name" : "Coil Lefties Offense",
+    "nature" : "Adamant",
+    "ability" : "",
+    "item" : "Leftovers",
+    "statPoints" : {
+      "hp" : 32,
+      "atk" : 4,
+      "def" : 1,
+      "spa" : 0,
+      "spd" : 25,
+      "spe" : 4
+    },
+    "moves" : [ "High Horsepower", "Stone Edge", "Body Press", "Coil" ]
+  } ],
+  "Polteageist" : [ {
+    "name" : "Sash Smash Pass",
+    "nature" : "Timid",
+    "ability" : "",
+    "item" : "Focus Sash",
+    "statPoints" : {
+      "hp" : 2,
+      "atk" : 0,
+      "def" : 0,
+      "spa" : 32,
+      "spd" : 0,
+      "spe" : 32
+    },
+    "moves" : [ "Shadow Ball", "Stored Power", "Shell Smash", "Baton Pass" ]
   } ],
   "Hatterene" : [ {
     "name" : "Life Orb Trick Room",
@@ -1269,7 +3527,81 @@
     },
     "moves" : [ "Psyshock", "Dazzling Gleam", "Expanding Force", "Trick Room" ]
   } ],
+  "Mr. Rime" : [ {
+    "name" : "Sash Psyspam",
+    "nature" : "Modest",
+    "ability" : "",
+    "item" : "Focus Sash",
+    "statPoints" : {
+      "hp" : 2,
+      "atk" : 0,
+      "def" : 0,
+      "spa" : 32,
+      "spd" : 0,
+      "spe" : 32
+    },
+    "moves" : [ "Freeze-Dry", "Expanding Force", "Fake Out", "Icy Wind" ]
+  } ],
+  "Runerigus" : [ {
+    "name" : "Bulky TR Leftovers",
+    "nature" : "Relaxed",
+    "ability" : "",
+    "item" : "Leftovers",
+    "statPoints" : {
+      "hp" : 32,
+      "atk" : 0,
+      "def" : 28,
+      "spa" : 0,
+      "spd" : 6,
+      "spe" : 0
+    },
+    "moves" : [ "Poltergeist", "Body Press", "Earthquake", "Trick Room" ]
+  } ],
+  "Alcremie" : [ {
+    "name" : "Decorate Support",
+    "nature" : "Relaxed",
+    "ability" : "",
+    "item" : "Sitrus Berry",
+    "statPoints" : {
+      "hp" : 32,
+      "atk" : 0,
+      "def" : 32,
+      "spa" : 0,
+      "spd" : 2,
+      "spe" : 0
+    },
+    "moves" : [ "Dazzling Gleam", "Mystical Fire", "Decorate", "Helping Hand" ]
+  } ],
+  "Morpeko" : [ {
+    "name" : "Sash Endeavor Offense",
+    "nature" : "Adamant",
+    "ability" : "",
+    "item" : "Focus Sash",
+    "statPoints" : {
+      "hp" : 2,
+      "atk" : 32,
+      "def" : 0,
+      "spa" : 0,
+      "spd" : 0,
+      "spe" : 32
+    },
+    "moves" : [ "Aura Wheel", "Knock Off", "Fake Out", "Endeavor" ]
+  } ],
   "Dragapult" : [ {
+    "name" : "Life Orb Special",
+    "nature" : "Timid",
+    "ability" : "",
+    "item" : "Life Orb",
+    "statPoints" : {
+      "hp" : 2,
+      "atk" : 0,
+      "def" : 0,
+      "spa" : 32,
+      "spd" : 0,
+      "spe" : 32
+    },
+    "moves" : [ "Draco Meteor", "Shadow Ball", "Flamethrower", "Will-O-Wisp" ]
+  }, {
     "name" : "Physical Sash Wisp",
     "nature" : "Jolly",
     "ability" : "",
@@ -1283,6 +3615,21 @@
       "spe" : 32
     },
     "moves" : [ "Dragon Darts", "Phantom Force", "Psychic Fangs", "Will-O-Wisp" ]
+  } ],
+  "Wyrdeer" : [ {
+    "name" : "Intim + Skill Swap Special",
+    "nature" : "Sassy",
+    "ability" : "",
+    "item" : "Sitrus Berry",
+    "statPoints" : {
+      "hp" : 32,
+      "atk" : 0,
+      "def" : 8,
+      "spa" : 0,
+      "spd" : 26,
+      "spe" : 0
+    },
+    "moves" : [ "Expanding Force", "Earth Power", "Trick Room", "Skill Swap" ]
   } ],
   "Kleavor" : [ {
     "name" : "Scarf Offense",
@@ -1384,9 +3731,24 @@
     },
     "moves" : [ "Last Respects", "Wave Crash", "Flip Turn", "Aqua Jet" ]
   } ],
+  "Basculegion-F" : [ {
+    "name" : "Sash Swift Swim",
+    "nature" : "Modest",
+    "ability" : "Swift Swim",
+    "item" : "Focus Sash",
+    "statPoints" : {
+      "hp" : 2,
+      "atk" : 0,
+      "def" : 0,
+      "spa" : 32,
+      "spd" : 0,
+      "spe" : 32
+    },
+    "moves" : [ "Muddy Water", "Shadow Ball", "Ice Beam", "Protect" ]
+  } ],
   "Sneasler" : [ {
     "name" : "Offensive White Herb Unburden",
-    "nature" : "Jolly",
+    "nature" : "Adamant",
     "ability" : "",
     "item" : "White Herb",
     "statPoints" : {
@@ -1400,15 +3762,15 @@
     "moves" : [ "Close Combat", "Dire Claw", "Fake Out", "Rock Slide" ]
   }, {
     "name" : "Psychic Seed Offense",
-    "nature" : "Jolly",
+    "nature" : "Adamant",
     "ability" : "",
     "item" : "Psychic Seed",
     "statPoints" : {
       "hp" : 0,
-      "atk" : 27,
+      "atk" : 30,
       "def" : 0,
       "spa" : 0,
-      "spd" : 7,
+      "spd" : 4,
       "spe" : 32
     },
     "moves" : [ "Dire Claw", "Close Combat", "Throat Chop", "Rock Slide" ]
@@ -1426,6 +3788,51 @@
       "spe" : 32
     },
     "moves" : [ "Close Combat", "Poison Jab", "Fake Out", "Feint" ]
+  } ],
+  "Meowscarada" : [ {
+    "name" : "Max Speed Scarf",
+    "nature" : "Jolly",
+    "ability" : "",
+    "item" : "Choice Scarf",
+    "statPoints" : {
+      "hp" : 1,
+      "atk" : 32,
+      "def" : 0,
+      "spa" : 0,
+      "spd" : 1,
+      "spe" : 32
+    },
+    "moves" : [ "Flower Trick", "Knock Off", "Triple Axel", "U-turn" ]
+  } ],
+  "Skeledirge" : [ {
+    "name" : "Leftovers Slack Off Attacker",
+    "nature" : "Modest",
+    "ability" : "",
+    "item" : "Leftovers",
+    "statPoints" : {
+      "hp" : 31,
+      "atk" : 0,
+      "def" : 25,
+      "spa" : 10,
+      "spd" : 0,
+      "spe" : 0
+    },
+    "moves" : [ "Torch Song", "Shadow Ball", "Earth Power", "Slack Off" ]
+  } ],
+  "Quaquaval" : [ {
+    "name" : "Sash Adamant Offense",
+    "nature" : "Adamant",
+    "ability" : "",
+    "item" : "Focus Sash",
+    "statPoints" : {
+      "hp" : 1,
+      "atk" : 32,
+      "def" : 0,
+      "spa" : 0,
+      "spd" : 1,
+      "spe" : 32
+    },
+    "moves" : [ "Aqua Step", "Close Combat", "Ice Spinner", "Aqua Jet" ]
   } ],
   "Maushold" : [ {
     "name" : "Chople Support",
@@ -1485,6 +3892,21 @@
     },
     "moves" : [ "Population Bomb", "Bite", "Feint", "Follow Me" ]
   } ],
+  "Garganacl" : [ {
+    "name" : "Leftovers Bulk Support",
+    "nature" : "Relaxed",
+    "ability" : "",
+    "item" : "Leftovers",
+    "statPoints" : {
+      "hp" : 32,
+      "atk" : 0,
+      "def" : 3,
+      "spa" : 0,
+      "spd" : 31,
+      "spe" : 0
+    },
+    "moves" : [ "Salt Cure", "Body Press", "Wide Guard", "Recover" ]
+  } ],
   "Armarouge" : [ {
     "name" : "Psyspam Trick Room",
     "nature" : "Quiet",
@@ -1515,6 +3937,21 @@
     },
     "moves" : [ "Bitter Blade", "Shadow Sneak", "Bulk Up", "Protect" ]
   } ],
+  "Bellibolt" : [ {
+    "name" : "Sitrus Electric Soak",
+    "nature" : "Quiet",
+    "ability" : "",
+    "item" : "Sitrus Berry",
+    "statPoints" : {
+      "hp" : 28,
+      "atk" : 0,
+      "def" : 12,
+      "spa" : 10,
+      "spd" : 16,
+      "spe" : 0
+    },
+    "moves" : [ "Parabolic Charge", "Thunderbolt", "Volt Switch", "Soak" ]
+  } ],
   "Scovillain" : [ {
     "name" : "Bulky Moody Mega",
     "nature" : "Calm",
@@ -1529,6 +3966,36 @@
       "spe" : 0
     },
     "moves" : [ "Overheat", "Giga Drain", "Rage Powder", "Leech Seed" ]
+  } ],
+  "Espathra" : [ {
+    "name" : "Electric Seed CM Pass",
+    "nature" : "Timid",
+    "ability" : "",
+    "item" : "Electric Seed",
+    "statPoints" : {
+      "hp" : 32,
+      "atk" : 0,
+      "def" : 14,
+      "spa" : 1,
+      "spd" : 4,
+      "spe" : 15
+    },
+    "moves" : [ "Lumina Crash", "Calm Mind", "Baton Pass", "Protect" ]
+  } ],
+  "Tinkaton" : [ {
+    "name" : "Mold Breaker Occa Disruption",
+    "nature" : "Jolly",
+    "ability" : "Mold Breaker",
+    "item" : "Occa Berry",
+    "statPoints" : {
+      "hp" : 32,
+      "atk" : 0,
+      "def" : 2,
+      "spa" : 0,
+      "spd" : 0,
+      "spe" : 32
+    },
+    "moves" : [ "Gigaton Hammer", "Fake Out", "Feint", "Encore" ]
   } ],
   "Palafin" : [ {
     "name" : "Leftovers Bulk Up",
@@ -1558,6 +4025,21 @@
       "spe" : 2
     },
     "moves" : [ "Wave Crash", "Jet Punch", "Flip Turn", "Close Combat" ]
+  } ],
+  "Orthworm" : [ {
+    "name" : "Max SpDef Sitrus Shed Tail",
+    "nature" : "Careful",
+    "ability" : "",
+    "item" : "Sitrus Berry",
+    "statPoints" : {
+      "hp" : 31,
+      "atk" : 0,
+      "def" : 3,
+      "spa" : 0,
+      "spd" : 32,
+      "spe" : 0
+    },
+    "moves" : [ "Body Press", "Heavy Slam", "Shed Tail", "Iron Defense" ]
   } ],
   "Glimmora" : [ {
     "name" : "Modest Sash",
@@ -1618,10 +4100,10 @@
     "moves" : [ "Psychic", "Thunderbolt", "Twin Beam", "Trick Room" ]
   } ],
   "Kingambit" : [ {
-    "name" : "Black Glasses Offense",
+    "name" : "Life Orb Offense",
     "nature" : "Adamant",
     "ability" : "",
-    "item" : "Black Glasses",
+    "item" : "Life Orb",
     "statPoints" : {
       "hp" : 32,
       "atk" : 32,
@@ -1704,137 +4186,50 @@
     },
     "moves" : [ "Electro Shot", "Flash Cannon", "Dragon Pulse", "Aura Sphere" ]
   } ],
-  "Ninetales-Alola" : [ {
-    "name" : "Ice Offense",
-    "nature" : "Timid",
-    "ability" : "",
-    "item" : "Never-Melt Ice",
-    "statPoints" : {
-      "hp" : 1,
-      "atk" : 0,
-      "def" : 1,
-      "spa" : 32,
-      "spd" : 0,
-      "spe" : 32
-    },
-    "moves" : [ "Blizzard", "Freeze-Dry", "Icy Wind", "Moonblast" ]
-  }, {
-    "name" : "Sash Veil Encore",
-    "nature" : "Timid",
-    "ability" : "",
-    "item" : "Focus Sash",
-    "statPoints" : {
-      "hp" : 1,
-      "atk" : 0,
-      "def" : 1,
-      "spa" : 32,
-      "spd" : 0,
-      "spe" : 32
-    },
-    "moves" : [ "Blizzard", "Icy Wind", "Aurora Veil", "Encore" ]
-  } ],
-  "Arcanine-Hisui" : [ {
-    "name" : "Scarf Full Offense",
-    "nature" : "Adamant",
-    "ability" : "",
-    "item" : "Choice Scarf",
-    "statPoints" : {
-      "hp" : 1,
-      "atk" : 32,
-      "def" : 0,
-      "spa" : 0,
-      "spd" : 1,
-      "spe" : 32
-    },
-    "moves" : [ "Flare Blitz", "Rock Slide", "Extreme Speed", "Head Smash" ]
-  }, {
-    "name" : "Jolly Sash Rock Head",
-    "nature" : "Jolly",
-    "ability" : "Rock Head",
-    "item" : "Focus Sash",
-    "statPoints" : {
-      "hp" : 1,
-      "atk" : 32,
-      "def" : 0,
-      "spa" : 0,
-      "spd" : 1,
-      "spe" : 32
-    },
-    "moves" : [ "Flare Blitz", "Rock Slide", "Extreme Speed", "Head Smash" ]
-  } ],
-  "Typhlosion-Hisui" : [ {
-    "name" : "Scarf Eruption",
+  "Hydrapple" : [ {
+    "name" : "Life Orb Coverage",
     "nature" : "Modest",
     "ability" : "",
-    "item" : "Choice Scarf",
+    "item" : "Life Orb",
     "statPoints" : {
-      "hp" : 1,
+      "hp" : 32,
       "atk" : 0,
-      "def" : 1,
+      "def" : 0,
       "spa" : 32,
-      "spd" : 0,
-      "spe" : 32
+      "spd" : 2,
+      "spe" : 0
     },
-    "moves" : [ "Eruption", "Shadow Ball", "Heat Wave", "Overheat" ]
+    "moves" : [ "Giga Drain", "Fickle Beam", "Earth Power", "Pollen Puff" ]
   } ],
-  "Samurott-Hisui" : [ {
-    "name" : "Jolly Scarf",
-    "nature" : "Jolly",
-    "ability" : "",
-    "item" : "Choice Scarf",
-    "statPoints" : {
-      "hp" : 2,
-      "atk" : 32,
-      "def" : 0,
-      "spa" : 0,
-      "spd" : 0,
-      "spe" : 32
-    },
-    "moves" : [ "Sacred Sword", "Aqua Cutter", "Night Slash", "Flip Turn" ]
-  }, {
-    "name" : "Adamant Sash",
-    "nature" : "Adamant",
-    "ability" : "",
-    "item" : "Focus Sash",
-    "statPoints" : {
-      "hp" : 2,
-      "atk" : 32,
-      "def" : 0,
-      "spa" : 0,
-      "spd" : 0,
-      "spe" : 32
-    },
-    "moves" : [ "Sacred Sword", "Aqua Cutter", "Night Slash", "Sucker Punch" ]
-  } ],
-  "Zoroark-Hisui" : [ {
-    "name" : "Sash Support/Offense",
+  "Vileplume" : [ {
+    "name" : "Sash Chlorophyll After You",
     "nature" : "Timid",
     "ability" : "",
     "item" : "Focus Sash",
     "statPoints" : {
-      "hp" : 1,
+      "hp" : 2,
       "atk" : 0,
-      "def" : 1,
+      "def" : 0,
       "spa" : 32,
       "spd" : 0,
       "spe" : 32
     },
-    "moves" : [ "Hyper Voice", "Bitter Malice", "Icy Wind", "Psychic" ]
+    "moves" : [ "Energy Ball", "Sludge Bomb", "Sleep Powder", "After You" ]
   } ],
-  "Lycanroc-Dusk" : [ {
-    "name" : "Adamant Sash",
+  "Qwilfish" : [ {
+    "name" : "Swift Swim Life Orb Twave",
     "nature" : "Adamant",
     "ability" : "",
-    "item" : "Focus Sash",
+    "item" : "Life Orb",
     "statPoints" : {
-      "hp" : 1,
+      "hp" : 2,
       "atk" : 32,
-      "def" : 1,
+      "def" : 0,
       "spa" : 0,
       "spd" : 0,
       "spe" : 32
     },
-    "moves" : [ "Rock Slide", "Close Combat", "Accelerock", "Psychic Fangs" ]
+    "moves" : [ "Liquidation", "Barb Barrage", "Aqua Jet", "Thunder Wave" ]
   } ],
   "Sceptile" : [ {
     "name" : "Offense Mega",
@@ -1937,7 +4332,7 @@
       "spd" : 0,
       "spe" : 32
     },
-    "moves" : [ "Iron Head", "Psychic Fangs", "Body Press", "Ice Punch" ]
+    "moves" : [ "Steel Roller", "Psychic Fangs", "Body Press", "Ice Punch" ]
   } ],
   "Staraptor" : [ {
     "name" : "Jolly STABs Roost Mega",
@@ -1968,6 +4363,94 @@
     },
     "moves" : [ "Final Gambit", "Close Combat", "Brave Bird", "U-turn" ]
   } ],
+  "Musharna" : [ {
+    "name" : "Telepathy HH Support",
+    "nature" : "Relaxed",
+    "ability" : "",
+    "item" : "Sitrus Berry",
+    "statPoints" : {
+      "hp" : 30,
+      "atk" : 0,
+      "def" : 25,
+      "spa" : 0,
+      "spd" : 11,
+      "spe" : 0
+    },
+    "moves" : [ "Expanding Force", "Moonblast", "Helping Hand", "Trick Room" ]
+  } ],
+  "Scolipede" : [ {
+    "name" : "Grassy Seed SD Pass",
+    "nature" : "Jolly",
+    "ability" : "Speed Boost",
+    "item" : "Grassy Seed",
+    "statPoints" : {
+      "hp" : 32,
+      "atk" : 7,
+      "def" : 3,
+      "spa" : 0,
+      "spd" : 19,
+      "spe" : 5
+    },
+    "moves" : [ "Poison Jab", "Swords Dance", "Baton Pass", "Protect" ]
+  }, {
+    "name" : "They did EVERYTHING to make this Mega bad",
+    "nature" : "Adamant",
+    "ability" : "Poison Point",
+    "item" : "Scolipite",
+    "statPoints" : {
+      "hp" : 32,
+      "atk" : 10,
+      "def" : 2,
+      "spa" : 0,
+      "spd" : 22,
+      "spe" : 0
+    },
+    "moves" : [ "Leech Life", "Gunk Shot", "Rock Slide", "Poison Jab" ]
+  } ],
+  "Scrafty" : [ {
+    "name" : "TR Mega Offense",
+    "nature" : "Brave",
+    "ability" : "",
+    "item" : "Scraftinite",
+    "statPoints" : {
+      "hp" : 32,
+      "atk" : 32,
+      "def" : 0,
+      "spa" : 0,
+      "spd" : 2,
+      "spe" : 0
+    },
+    "moves" : [ "Knock Off", "Close Combat", "Fake Out", "Rock Slide" ]
+  } ],
+  "Eelektross" : [ {
+    "name" : "Fast Special Mega",
+    "nature" : "Timid",
+    "ability" : "",
+    "item" : "Eelektrossite",
+    "statPoints" : {
+      "hp" : 4,
+      "atk" : 0,
+      "def" : 0,
+      "spa" : 30,
+      "spd" : 1,
+      "spe" : 31
+    },
+    "moves" : [ "Thunderbolt", "Flamethrower", "Giga Drain", "Dragon Pulse" ]
+  }, {
+    "name" : "Coil Physical Mega",
+    "nature" : "Adamant",
+    "ability" : "",
+    "item" : "Eelektrossite",
+    "statPoints" : {
+      "hp" : 32,
+      "atk" : 15,
+      "def" : 0,
+      "spa" : 0,
+      "spd" : 1,
+      "spe" : 18
+    },
+    "moves" : [ "Supercell Slam", "Drain Punch", "Iron Tail", "Coil" ]
+  } ],
   "Pyroar" : [ {
     "name" : "Sun Offense Mega",
     "nature" : "Timid",
@@ -1983,6 +4466,65 @@
     },
     "moves" : [ "Heat Wave", "Overheat", "Solar Beam", "Protect" ]
   } ],
+  "Malamar" : [ {
+    "name" : "Specially Bulky TR Mega",
+    "nature" : "Sassy",
+    "ability" : "",
+    "item" : "Malamarite",
+    "statPoints" : {
+      "hp" : 32,
+      "atk" : 0,
+      "def" : 2,
+      "spa" : 0,
+      "spd" : 32,
+      "spe" : 0
+    },
+    "moves" : [ "Superpower", "Knock Off", "Psycho Cut", "Trick Room" ]
+  }, {
+    "name" : "Beware the Psych Up Mixed Mega",
+    "nature" : "Sassy",
+    "ability" : "",
+    "item" : "Malamarite",
+    "statPoints" : {
+      "hp" : 32,
+      "atk" : 0,
+      "def" : 2,
+      "spa" : 0,
+      "spd" : 32,
+      "spe" : 0
+    },
+    "moves" : [ "Superpower", "Stored Power", "Throat Chop", "Psych Up" ]
+  } ],
+  "Barbaracle" : [ {
+    "name" : "Shell Smash Mega",
+    "nature" : "Adamant",
+    "ability" : "",
+    "item" : "Barbaracite",
+    "statPoints" : {
+      "hp" : 2,
+      "atk" : 32,
+      "def" : 0,
+      "spa" : 0,
+      "spd" : 0,
+      "spe" : 32
+    },
+    "moves" : [ "Rock Slide", "Close Combat", "Liquidation", "Shell Smash" ]
+  } ],
+  "Dragalge" : [ {
+    "name" : "Offensive Slow Pivot Mega",
+    "nature" : "Quiet",
+    "ability" : "",
+    "item" : "Dragalgite",
+    "statPoints" : {
+      "hp" : 32,
+      "atk" : 0,
+      "def" : 2,
+      "spa" : 32,
+      "spd" : 0,
+      "spe" : 0
+    },
+    "moves" : [ "Draco Meteor", "Sludge Bomb", "Dragon Pulse", "Flip Turn" ]
+  } ],
   "Grimmsnarl" : [ {
     "name" : "Screens Clay Support",
     "nature" : "Careful",
@@ -1997,6 +4539,65 @@
       "spe" : 0
     },
     "moves" : [ "Reflect", "Light Screen", "Spirit Break", "Foul Play" ]
+  } ],
+  "Falinks" : [ {
+    "name" : "Max HP No Retreat Mega",
+    "nature" : "Adamant",
+    "ability" : "",
+    "item" : "Falinksite",
+    "statPoints" : {
+      "hp" : 32,
+      "atk" : 30,
+      "def" : 1,
+      "spa" : 0,
+      "spd" : 3,
+      "spe" : 0
+    },
+    "moves" : [ "Close Combat", "Rock Slide", "Throat Chop", "No Retreat" ]
+  } ],
+  "Overqwil" : [ {
+    "name" : "Secondary Swift Swim Offense",
+    "nature" : "Adamant",
+    "ability" : "",
+    "item" : "Life Orb",
+    "statPoints" : {
+      "hp" : 7,
+      "atk" : 32,
+      "def" : 0,
+      "spa" : 0,
+      "spd" : 0,
+      "spe" : 27
+    },
+    "moves" : [ "Gunk Shot", "Throat Chop", "Liquidation", "Acid Spray" ]
+  }, {
+    "name" : "The Bane of Ladder",
+    "nature" : "Sassy",
+    "ability" : "Intimidate",
+    "item" : "Leftovers",
+    "statPoints" : {
+      "hp" : 32,
+      "atk" : 0,
+      "def" : 2,
+      "spa" : 0,
+      "spd" : 32,
+      "spe" : 0
+    },
+    "moves" : [ "Throat Chop", "Poison Jab", "Minimize", "Stockpile" ]
+  } ],
+  "Houndstone" : [ {
+    "name" : "Life Orb Sand Rush",
+    "nature" : "Adamant",
+    "ability" : "",
+    "item" : "Life Orb",
+    "statPoints" : {
+      "hp" : 2,
+      "atk" : 29,
+      "def" : 0,
+      "spa" : 0,
+      "spd" : 6,
+      "spe" : 29
+    },
+    "moves" : [ "Last Respects", "Play Rough", "Psychic Fangs", "Ally Switch" ]
   } ],
   "Annihilape" : [ {
     "name" : "Bulk Up Lefties",
@@ -2055,9 +4656,113 @@
       "spe" : 32
     },
     "moves" : [ "Make It Rain", "Shadow Ball", "Power Gem", "Steel Beam" ]
+  }, {
+    "name" : "Sanvy's Nice Top 4 Bulky Life Orb",
+    "nature" : "Modest",
+    "ability" : "",
+    "item" : "Life Orb",
+    "statPoints" : {
+      "hp" : 27,
+      "atk" : 0,
+      "def" : 12,
+      "spa" : 0,
+      "spd" : 17,
+      "spe" : 10
+    },
+    "moves" : [ "Make It Rain", "Shadow Ball", "Protect", "Nasty Plot" ]
+  } ],
+  "Wigglytuff" : [ {
+    "name" : "TR Life Orb Coverage",
+    "nature" : "Quiet",
+    "ability" : "",
+    "item" : "Life Orb",
+    "statPoints" : {
+      "hp" : 4,
+      "atk" : 0,
+      "def" : 9,
+      "spa" : 26,
+      "spd" : 27,
+      "spe" : 0
+    },
+    "moves" : [ "Moonblast", "Hyper Voice", "Thunderbolt", "Flamethrower" ]
+  } ],
+  "Persian" : [ {
+    "name" : "Sash Endeavor Support",
+    "nature" : "Hasty",
+    "ability" : "Technician",
+    "item" : "Focus Sash",
+    "statPoints" : {
+      "hp" : 0,
+      "atk" : 31,
+      "def" : 0,
+      "spa" : 3,
+      "spd" : 0,
+      "spe" : 32
+    },
+    "moves" : [ "Icy Wind", "Fake Out", "Feint", "Endeavor" ]
+  } ],
+  "Persian-Alola" : [ {
+    "name" : "Max HP Chople Support",
+    "nature" : "Timid",
+    "ability" : "",
+    "item" : "Chople Berry",
+    "statPoints" : {
+      "hp" : 32,
+      "atk" : 0,
+      "def" : 2,
+      "spa" : 0,
+      "spd" : 0,
+      "spe" : 32
+    },
+    "moves" : [ "Foul Play", "Icy Wind", "Fake Out", "Parting Shot" ]
+  } ],
+  "Farfetch'd" : [ {
+    "name" : "Leek doesn't make Farfetch'd worth it",
+    "nature" : "Jolly",
+    "ability" : "",
+    "item" : "Leek",
+    "statPoints" : {
+      "hp" : 2,
+      "atk" : 32,
+      "def" : 0,
+      "spa" : 0,
+      "spd" : 0,
+      "spe" : 32
+    },
+    "moves" : [ "Brave Bird", "Night Slash", "Close Combat", "Feint" ]
+  } ],
+  "Mr. Mime" : [ {
+    "name" : "Max HP Defense Support",
+    "nature" : "Bold",
+    "ability" : "Filter",
+    "item" : "Sitrus Berry",
+    "statPoints" : {
+      "hp" : 32,
+      "atk" : 0,
+      "def" : 32,
+      "spa" : 0,
+      "spd" : 2,
+      "spe" : 0
+    },
+    "moves" : [ "Dazzling Gleam", "Fake Out", "Trick Room", "Wide Guard" ]
+  } ],
+  "Swalot" : [ {
+    "name" : "Body Press Toxic Stall",
+    "nature" : "Bold",
+    "ability" : "",
+    "item" : "Leftovers",
+    "statPoints" : {
+      "hp" : 28,
+      "atk" : 0,
+      "def" : 17,
+      "spa" : 0,
+      "spd" : 21,
+      "spe" : 0
+    },
+    "moves" : [ "Body Press", "Gunk Shot", "Stockpile", "Toxic" ]
   } ],
   "Salamence" : [ {
-    "name" : "Mixed Offense Mega",
+    "name" : "Tailwind Special Mega",
     "nature" : "Timid",
     "ability" : "",
     "item" : "Salamencite",
@@ -2069,7 +4774,36 @@
       "spd" : 0,
       "spe" : 32
     },
+    "moves" : [ "Hyper Voice", "Draco Meteor", "Flamethrower", "Tailwind" ]
+  }, {
+    "name" : "Mixed Offense Mega",
+    "nature" : "Hasty",
+    "ability" : "",
+    "item" : "Salamencite",
+    "statPoints" : {
+      "hp" : 13,
+      "atk" : 1,
+      "def" : 0,
+      "spa" : 0,
+      "spd" : 28,
+      "spe" : 24
+    },
     "moves" : [ "Double-Edge", "Hyper Voice", "Draco Meteor", "Flamethrower" ]
+  } ],
+  "Gogoat" : [ {
+    "name" : "Grass Pelt Leftovers Support",
+    "nature" : "Adamant",
+    "ability" : "Grass Pelt",
+    "item" : "Leftovers",
+    "statPoints" : {
+      "hp" : 32,
+      "atk" : 0,
+      "def" : 16,
+      "spa" : 0,
+      "spd" : 18,
+      "spe" : 0
+    },
+    "moves" : [ "Horn Leech", "Rock Slide", "Leech Seed", "Milk Drink" ]
   } ],
   "Golisopod" : [ {
     "name" : "TR Offense Mega",
@@ -2084,7 +4818,7 @@
       "spd" : 2,
       "spe" : 0
     },
-    "moves" : [ "Leech Life", "Iron Head", "First Impression", "Sucker Punch" ]
+    "moves" : [ "Leech Life", "Iron Head", "Drill Run", "Sucker Punch" ]
   } ],
   "Rillaboom" : [ {
     "name" : "Basic Miracle Seed",
@@ -2114,6 +4848,141 @@
       "spe" : 0
     },
     "moves" : [ "Wood Hammer", "Grassy Glide", "U-turn", "Fake Out" ]
+  } ],
+  "Cinderace" : [ {
+    "name" : "Libero Scarf",
+    "nature" : "Adamant",
+    "ability" : "",
+    "item" : "Choice Scarf",
+    "statPoints" : {
+      "hp" : 2,
+      "atk" : 32,
+      "def" : 0,
+      "spa" : 0,
+      "spd" : 0,
+      "spe" : 32
+    },
+    "moves" : [ "Pyro Ball", "U-turn", "High Jump Kick", "Gunk Shot" ]
+  } ],
+  "Inteleon" : [ {
+    "name" : "Scope Lens Sniper",
+    "nature" : "Timid",
+    "ability" : "",
+    "item" : "Scope Lens",
+    "statPoints" : {
+      "hp" : 2,
+      "atk" : 0,
+      "def" : 0,
+      "spa" : 32,
+      "spd" : 0,
+      "spe" : 32
+    },
+    "moves" : [ "Snipe Shot", "Ice Beam", "Vacuum Wave", "Focus Energy" ]
+  } ],
+  "Thievul" : [ {
+    "name" : "Psychic Seed Unburden Support",
+    "nature" : "Timid",
+    "ability" : "",
+    "item" : "Psychic Seed",
+    "statPoints" : {
+      "hp" : 32,
+      "atk" : 0,
+      "def" : 1,
+      "spa" : 0,
+      "spd" : 18,
+      "spe" : 15
+    },
+    "moves" : [ "Snarl", "Foul Play", "Fake Tears", "Taunt" ]
+  } ],
+  "Toxtricity" : [ {
+    "name" : "Life Orb Punk Rock",
+    "nature" : "Modest",
+    "ability" : "",
+    "item" : "Life Orb",
+    "statPoints" : {
+      "hp" : 2,
+      "atk" : 0,
+      "def" : 0,
+      "spa" : 32,
+      "spd" : 0,
+      "spe" : 32
+    },
+    "moves" : [ "Overdrive", "Sludge Bomb", "Boomburst", "Snarl" ]
+  } ],
+  "Toxtricity-Low-Key" : [ {
+    "name" : "Life Orb Punk Rock",
+    "nature" : "Modest",
+    "ability" : "",
+    "item" : "Life Orb",
+    "statPoints" : {
+      "hp" : 2,
+      "atk" : 0,
+      "def" : 0,
+      "spa" : 32,
+      "spd" : 0,
+      "spe" : 32
+    },
+    "moves" : [ "Overdrive", "Sludge Bomb", "Boomburst", "Snarl" ]
+  } ],
+  "Grapploct" : [ {
+    "name" : "TR Technician Offense",
+    "nature" : "Brave",
+    "ability" : "",
+    "item" : "Life Orb",
+    "statPoints" : {
+      "hp" : 32,
+      "atk" : 32,
+      "def" : 0,
+      "spa" : 0,
+      "spd" : 2,
+      "spe" : 0
+    },
+    "moves" : [ "Storm Throw", "Mach Punch", "Sucker Punch", "Payback" ]
+  } ],
+  "Perrserker" : [ {
+    "name" : "Sash Steely Spirit",
+    "nature" : "Adamant",
+    "ability" : "",
+    "item" : "Focus Sash",
+    "statPoints" : {
+      "hp" : 2,
+      "atk" : 32,
+      "def" : 0,
+      "spa" : 0,
+      "spd" : 0,
+      "spe" : 32
+    },
+    "moves" : [ "Iron Head", "Fake Out", "Close Combat", "Helping Hand" ]
+  } ],
+  "Sirfetch'd" : [ {
+    "name" : "Scrappy Meteor Assault Deletion",
+    "nature" : "Adamant",
+    "ability" : "",
+    "item" : "Leek",
+    "statPoints" : {
+      "hp" : 32,
+      "atk" : 32,
+      "def" : 0,
+      "spa" : 0,
+      "spd" : 2,
+      "spe" : 0
+    },
+    "moves" : [ "Meteor Assault", "Close Combat", "Feint", "Leaf Blade" ]
+  } ],
+  "Pincurchin" : [ {
+    "name" : "Designated Electric Terrain Setter",
+    "nature" : "Quiet",
+    "ability" : "",
+    "item" : "Life Orb",
+    "statPoints" : {
+      "hp" : 32,
+      "atk" : 0,
+      "def" : 0,
+      "spa" : 32,
+      "spd" : 2,
+      "spe" : 0
+    },
+    "moves" : [ "Rising Voltage", "Scald", "Sucker Punch", "Electroweb" ]
   } ],
   "Indeedee" : [ {
     "name" : "Scarf Offense",
@@ -2160,20 +5029,6 @@
     "moves" : [ "Psychic", "Terrain Pulse", "Mystical Fire", "Follow Me" ]
   } ],
   "Pawmot" : [ {
-    "name" : "Life Orb Offense",
-    "nature" : "Jolly",
-    "ability" : "",
-    "item" : "Life Orb",
-    "statPoints" : {
-      "hp" : 2,
-      "atk" : 32,
-      "def" : 0,
-      "spa" : 0,
-      "spd" : 0,
-      "spe" : 32
-    },
-    "moves" : [ "Double Shock", "Close Combat", "Ice Punch", "Fake Out" ]
-  }, {
     "name" : "Sash Revival Blessing",
     "nature" : "Jolly",
     "ability" : "",
@@ -2187,6 +5042,110 @@
       "spe" : 32
     },
     "moves" : [ "Double Shock", "Close Combat", "Revival Blessing", "Fake Out" ]
+  }, {
+    "name" : "Life Orb Offense",
+    "nature" : "Jolly",
+    "ability" : "",
+    "item" : "Life Orb",
+    "statPoints" : {
+      "hp" : 2,
+      "atk" : 32,
+      "def" : 0,
+      "spa" : 0,
+      "spd" : 0,
+      "spe" : 32
+    },
+    "moves" : [ "Double Shock", "Close Combat", "Ice Punch", "Fake Out" ]
+  } ],
+  "Arboliva" : [ {
+    "name" : "Grassy Seed Sower",
+    "nature" : "Quiet",
+    "ability" : "",
+    "item" : "Grassy Seed",
+    "statPoints" : {
+      "hp" : 32,
+      "atk" : 0,
+      "def" : 0,
+      "spa" : 32,
+      "spd" : 2,
+      "spe" : 0
+    },
+    "moves" : [ "Giga Drain", "Earth Power", "Pollen Puff", "Hyper Voice" ]
+  } ],
+  "Squawkabilly" : [ {
+    "name" : "Scarf Gambit Support",
+    "nature" : "Jolly",
+    "ability" : "",
+    "item" : "Choice Scarf",
+    "statPoints" : {
+      "hp" : 32,
+      "atk" : 2,
+      "def" : 0,
+      "spa" : 0,
+      "spd" : 0,
+      "spe" : 32
+    },
+    "moves" : [ "Brave Bird", "Final Gambit", "Fake Tears", "Parting Shot" ]
+  } ],
+  "Squawkabilly-Blue" : [ {
+    "name" : "Scarf Gambit Support",
+    "nature" : "Jolly",
+    "ability" : "",
+    "item" : "Choice Scarf",
+    "statPoints" : {
+      "hp" : 32,
+      "atk" : 2,
+      "def" : 0,
+      "spa" : 0,
+      "spd" : 0,
+      "spe" : 32
+    },
+    "moves" : [ "Brave Bird", "Final Gambit", "Fake Tears", "Parting Shot" ]
+  } ],
+  "Squawkabilly-White" : [ {
+    "name" : "Scarf Gambit Support",
+    "nature" : "Jolly",
+    "ability" : "",
+    "item" : "Choice Scarf",
+    "statPoints" : {
+      "hp" : 32,
+      "atk" : 2,
+      "def" : 0,
+      "spa" : 0,
+      "spd" : 0,
+      "spe" : 32
+    },
+    "moves" : [ "Brave Bird", "Final Gambit", "Fake Tears", "Parting Shot" ]
+  } ],
+  "Squawkabilly-Yellow" : [ {
+    "name" : "Scarf Gambit Support",
+    "nature" : "Jolly",
+    "ability" : "",
+    "item" : "Choice Scarf",
+    "statPoints" : {
+      "hp" : 32,
+      "atk" : 2,
+      "def" : 0,
+      "spa" : 0,
+      "spd" : 0,
+      "spe" : 32
+    },
+    "moves" : [ "Brave Bird", "Final Gambit", "Fake Tears", "Parting Shot" ]
+  } ],
+  "Mabosstiff" : [ {
+    "name" : "Scarf Guard Dog Offense",
+    "nature" : "Adamant",
+    "ability" : "Guard Dog",
+    "item" : "Choice Scarf",
+    "statPoints" : {
+      "hp" : 2,
+      "atk" : 32,
+      "def" : 0,
+      "spa" : 0,
+      "spd" : 0,
+      "spe" : 32
+    },
+    "moves" : [ "Jaw Lock", "Psychic Fangs", "Ice Fang", "Crunch" ]
   } ],
   "Baxcalibur" : [ {
     "name" : "Basic Mega Offense",

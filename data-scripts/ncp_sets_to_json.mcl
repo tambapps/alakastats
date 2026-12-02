@@ -21,7 +21,19 @@ String source = Files.readString(new File(inputFilename).toPath())
 // the object assigned to SETDEX_GEN10, without "var SETDEX_GEN10 = " and the final ";"
 String body = source.substring(source.indexOf('{'), source.lastIndexOf('}') + 1)
 // whole-line comments only: strings like "King's Shield" or set names can't hold a //
-String withoutComments = body.split("\n").toList().findAll { String line -> !line.trim().startsWith("//") }.join("\n")
+List lines = new ArrayList()
+for (String line in body.split("\n").toList()) {
+  if (line.trim().startsWith("//")) continue
+  // a key in single quotes, a set name holding double quotes ('The "Hit me! Hit me!" Mega'): a JSON string instead
+  if (line.trim().startsWith("'")) {
+    int start = line.indexOf("'")
+    int end = line.lastIndexOf("'")
+    String key = line.substring(start + 1, end).replace("\\", "\\\\").replace("\"", "\\\"")
+    line = line.substring(0, start) + "\"" + key + "\"" + line.substring(end + 1)
+  }
+  lines << line
+}
+String withoutComments = lines.join("\n")
 // JSON doesn't allow a comma before a closing brace or bracket
 String json = withoutComments.replaceAll(',(\\s*[}\\]])', '$1')
 
@@ -32,9 +44,14 @@ Map setdex = DynamicJson.instance.read(json, LinkedHashMap.class)
 List sourceStatKeys = ["hp", "at", "df", "sa", "sd", "sp"]
 List statKeys = ["hp", "atk", "def", "spa", "spd", "spe"]
 
+// the source's species names that Showdown, and so the damage calc, names otherwise: the same as the
+// SHOWDOWN_SPECIES_NAMES of pokemon-champions-calculator's generate_data.js
+Map showdownSpeciesNames = ["Tatsugiri-Curly": "Tatsugiri"]
+
 Map result = new LinkedHashMap()
 int setCount = 0
-for ((String species, Map sets) in setdex) {
+for ((String sourceSpecies, Map sets) in setdex) {
+  String species = showdownSpeciesNames[sourceSpecies] ?: sourceSpecies
   List convertedSets = new ArrayList()
   for ((String setName, Map set) in sets) {
     Map sps = set["sps"]

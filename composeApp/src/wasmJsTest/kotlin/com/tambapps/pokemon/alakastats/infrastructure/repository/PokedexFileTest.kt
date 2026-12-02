@@ -6,6 +6,7 @@ import com.tambapps.pokemon.PokemonName
 import com.tambapps.pokemon.PokemonNormalizer
 import com.tambapps.pokemon.alakastats.domain.model.Format
 import com.tambapps.pokemon.alakastats.domain.model.Pokedex
+import com.tambapps.pokemon.alakastats.ui.service.imageName
 import com.tambapps.pokemon.champions.data.ChampionsDex
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
@@ -115,7 +116,9 @@ class PokedexFileTest {
         val problems = mutableListOf<String>()
         for (set in sets.species.flatMap { sets.of(it) }) {
             val where = "${set.species.value} (${set.name})"
-            val species = pokedex.species(set.species)
+            // the sets are named after the source calculator, compared to Showdown's names by their image's, like the
+            // damage calc does (Lycanroc-Midday is Showdown's Lycanroc)
+            val species = pokedex.species(set.species) ?: pokedex.species(PokemonName(set.species.imageName))
             if (species == null) {
                 problems += "$where: not in the Pokédex"
                 continue
