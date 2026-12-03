@@ -16,6 +16,7 @@ import com.tambapps.pokemon.champions.data.Ability
 import com.tambapps.pokemon.alakastats.ui.util.VoidSignal
 import com.tambapps.pokemon.champions.data.ChampionsCalcException
 import com.tambapps.pokemon.champions.data.MoveCategory
+import com.tambapps.pokemon.champions.engine.BattleFormat
 import com.tambapps.pokemon.champions.engine.Battlefield
 import com.tambapps.pokemon.champions.engine.DamageCalculator
 import com.tambapps.pokemon.champions.engine.Terrain
@@ -71,6 +72,8 @@ class DamageCalcViewModel(
     init {
         attacker.onAbilityChange = ::onAbilityChange
         defender.onAbilityChange = ::onAbilityChange
+        attacker.onCommandedChange = ::keepDoublesWhenCommanded
+        defender.onCommandedChange = ::keepDoublesWhenCommanded
         // read when needed, so that the pokemon get the sets once loaded
         attacker.presetSetsOf = { presetSets.of(it) }
         defender.presetSetsOf = { presetSets.of(it) }
@@ -89,7 +92,16 @@ class DamageCalcViewModel(
         if (newField.isFairyAura != field.isFairyAura) {
             manualFairyAura = newField.isFairyAura
         }
-        field = newField
+        field = if (isFormatLocked) newField.copy(format = BattleFormat.DOUBLES) else newField
+    }
+
+    /**
+     * Whether the format stays on Doubles: a Dondozo is commanded, a doubles mechanic (its Tatsugiri being its ally)
+     */
+    val isFormatLocked: Boolean get() = attacker.isCommanded || defender.isCommanded
+
+    private fun keepDoublesWhenCommanded() {
+        if (isFormatLocked) field = field.copy(format = BattleFormat.DOUBLES)
     }
 
     /**

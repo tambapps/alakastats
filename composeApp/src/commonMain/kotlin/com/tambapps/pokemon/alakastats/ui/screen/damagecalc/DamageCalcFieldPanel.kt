@@ -141,6 +141,8 @@ internal fun DamageCalcFieldPanel(
     modifier: Modifier = Modifier,
     // the names of the sides' pokemon, e.g. "Pokémon 1" on desktop where either can attack
     sideName: (DamageCalcSide) -> String = { it.displayName },
+    // the format stays on Doubles, a Dondozo being commanded
+    isFormatLocked: Boolean = false,
 ) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(16.dp)) {
         // on top, as it resets almost the whole panel
@@ -149,7 +151,11 @@ internal fun DamageCalcFieldPanel(
             Spacer(Modifier.width(8.dp))
             Text("Reset Field", maxLines = 1, softWrap = false)
         }
-        ChoiceSection("Format", BattleFormat.entries, field.format, { it.displayName }) { onFieldChange(field.copy(format = it)) }
+        ChoiceSection(
+            "Format", BattleFormat.entries, field.format, { it.displayName },
+            enabled = !isFormatLocked,
+            note = "Doubles while Dondozo is commanded".takeIf { isFormatLocked },
+        ) { onFieldChange(field.copy(format = it)) }
         ChoiceSection(
             "Weather", WEATHERS, field.weather, { it.displayName },
             choiceIcon = { WeatherIcon(it, Modifier.size(FilterChipDefaults.IconSize)) },
@@ -223,16 +229,25 @@ private fun <T> ChoiceSection(
     choiceToText: (T) -> String,
     // an icon before the text, for the choices having one (e.g. not "None")
     choiceIcon: (@Composable (T) -> Unit)? = null,
+    enabled: Boolean = true,
+    // why the choice can't be changed, under it
+    note: String? = null,
     onSelect: (T) -> Unit
 ) {
-    FieldSection(title) {
-        choices.forEach { choice ->
-            FieldChip(
-                selected = choice == selected,
-                onClick = { onSelect(choice) },
-                text = choiceToText(choice),
-                leadingIcon = choiceIcon?.let { { it(choice) } },
-            )
+    Column {
+        FieldSection(title) {
+            choices.forEach { choice ->
+                FieldChip(
+                    selected = choice == selected,
+                    onClick = { onSelect(choice) },
+                    text = choiceToText(choice),
+                    leadingIcon = choiceIcon?.let { { it(choice) } },
+                    enabled = enabled,
+                )
+            }
+        }
+        if (note != null) {
+            Text(note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
@@ -247,10 +262,12 @@ private fun FieldChip(
     onClick: () -> Unit,
     text: String,
     leadingIcon: (@Composable () -> Unit)? = null,
+    enabled: Boolean = true,
 ) {
     FilterChip(
         selected = selected,
         onClick = onClick,
+        enabled = enabled,
         label = { Text(text, fontWeight = if (selected) FontWeight.Bold else null) },
         leadingIcon = leadingIcon,
         colors = calcChipColors(),

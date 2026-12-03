@@ -133,7 +133,8 @@ internal fun DamageCalcMobile(
                         onFieldChange = { viewModel.updateField(it) },
                         onReset = { viewModel.resetField() },
                         canReset = viewModel.hasFieldState,
-                        modifier = pageModifier
+                        modifier = pageModifier,
+                        isFormatLocked = viewModel.isFormatLocked,
                     )
                     2 -> DamageCalcPokemonPanel(
                         viewModel.defender, DamageCalcSide.DEFENDER, team, viewModel.attacker, viewModel.field,

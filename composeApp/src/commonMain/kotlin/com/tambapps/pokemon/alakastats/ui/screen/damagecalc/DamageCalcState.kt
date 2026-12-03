@@ -182,6 +182,8 @@ class DamageCalcPokemonState(
     private var isAbilityActiveState by mutableStateOf(Ability.from(AbilityName(ability)).isActiveByDefault)
     // notified when the ability (true) or only its toggle (false) changes, e.g. to sync what it sets on the field
     internal var onAbilityChange: ((pokemon: DamageCalcPokemonState, isAbilityChange: Boolean) -> Unit)? = null
+    // notified when Commander is turned on or off, e.g. to keep the format on Doubles
+    internal var onCommandedChange: (() -> Unit)? = null
 
     /**
      * Changing the ability resets its "active" toggle to the source calculator's default (e.g. on for Intimidate)
@@ -371,7 +373,8 @@ class DamageCalcPokemonState(
 
     /**
      * A Tatsugiri commanding Dondozo (Commander) raises every stat but HP by 2 stages; turning it off takes them back,
-     * keeping the boosts changed meanwhile
+     * keeping the boosts changed meanwhile. In Champions, a spread move targeting it hits it alone (see
+     * [BattlePokemon.isCommanded])
      */
     fun setCommanded(commanded: Boolean) {
         if (commanded == isCommanded) return
@@ -385,6 +388,7 @@ class DamageCalcPokemonState(
             commanderBoosts.forEach { (stat, added) -> setBoost(stat, getBoost(stat) - added) }
             commanderBoosts.clear()
         }
+        onCommandedChange?.invoke()
     }
 
     /**
@@ -691,6 +695,7 @@ class DamageCalcPokemonState(
             status = status,
             toxicCounter = toxicCounter,
             abilityIsActive = isAbilityActive,
+            isCommanded = isCommanded,
         )
     }
 }

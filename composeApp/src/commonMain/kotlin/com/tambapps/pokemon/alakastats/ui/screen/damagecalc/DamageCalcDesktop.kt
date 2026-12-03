@@ -134,6 +134,7 @@ private fun DesktopEditors(viewModel: DamageCalcViewModel, team: Teamlytics?, fi
                 // its part of the effects behind the calc, as if the card were see-through: no seam with its margins
                 modifier = Modifier.fieldEffectsWindow(fieldEffects, viewModel.field).padding(12.dp),
                 sideName = { it.desktopName },
+                isFormatLocked = viewModel.isFormatLocked,
             )
         }
         DamageCalcPokemonColumn(
