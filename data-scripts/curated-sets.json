@@ -1,0 +1,17 @@
+{
+  "Greninja-Bond" : [ {
+    "name" : "Fast Special Offense",
+    "nature" : "Timid",
+    "ability" : "Battle Bond",
+    "item" : "Focus Sash",
+    "statPoints" : {
+      "hp" : 2,
+      "atk" : 0,
+      "def" : 0,
+      "spa" : 32,
+      "spd" : 0,
+      "spe" : 32
+    },
+    "moves" : [ "Hydro Pump", "Dark Pulse", "Ice Beam", "Protect" ]
+  } ]
+}

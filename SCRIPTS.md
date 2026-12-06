@@ -72,6 +72,11 @@ into `composeResources/files/sets/champions.json` (or the given output file), th
 - The output has, for each species, its sets in the source's order: the first one is applied when the species is picked.
 - A set without ability in the source gets an empty one, the app then using the species' default ability (like the
   source).
+- The sets picked by hand in `data-scripts/curated-sets.json` (already in the output's format) are added after NCP's:
+  the Pokémon NCP has no set for (e.g. Greninja-Bond), and more sets of the meta Pokémon. Edit that file, never the
+  output, which the script rewrites.
+- `PokedexFileTest.everyLegalPokemonHasAPresetSet` checks that every Pokémon of the regulation has at least one set:
+  add the missing ones to `curated-sets.json`.
 - `PresetSetsFileTest` checks the result: every species can be picked in the damage calc, and every ability, item and
   move is known to Champions. A failure lists every problem.
 - The sets are MIT licensed: `sets/NCP-LICENSE` must stay next to them.

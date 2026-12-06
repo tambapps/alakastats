@@ -74,6 +74,16 @@ for ((String sourceSpecies, Map sets) in setdex) {
   result[species] = convertedSets
 }
 
+// sets picked by hand, already in the output's format: the species NCP has no set for, and more sets of the meta
+// pokemon, after NCP's (its first set staying the one applied when the species is picked)
+Map curatedSets = DynamicJson.instance.read(Files.readString(new File("curated-sets.json").toPath()), LinkedHashMap.class)
+for ((String species, List sets) in curatedSets) {
+  List speciesSets = result[species] ?: new ArrayList()
+  speciesSets.addAll(sets)
+  result[species] = speciesSets
+  setCount += sets.size()
+}
+
 File outputFile = new File(outputFilename)
 outputFile.parentFile?.mkdirs()
 // pretty, for readable diffs when the sets are updated

@@ -6,6 +6,7 @@ import com.tambapps.pokemon.PokemonName
 import com.tambapps.pokemon.PokemonNormalizer
 import com.tambapps.pokemon.alakastats.domain.model.Format
 import com.tambapps.pokemon.alakastats.domain.model.Pokedex
+import com.tambapps.pokemon.alakastats.ui.screen.damagecalc.legalPickablePokemonNames
 import com.tambapps.pokemon.alakastats.ui.service.imageName
 import com.tambapps.pokemon.champions.data.ChampionsDex
 import kotlinx.coroutines.test.runTest
@@ -130,6 +131,19 @@ class PokedexFileTest {
             }
         }
         assertEquals(emptyList(), problems)
+    }
+
+    /**
+     * Every Pokémon of the regulation the damage calc proposes has a preset set, applied when it's picked. One missing
+     * from NCP's sets is added by hand to data-scripts/curated-sets.json
+     */
+    @Test
+    fun everyLegalPokemonHasAPresetSet() = runTest {
+        val legalPokemons = pokedex().species.filter { !it.isMega && !it.isBattleOnly }.map { it.pokemonName }
+        val sets = json.decodeFromString<PresetSetsEntity>(Res.readBytes(PRESET_SETS_FILE).decodeToString()).toDomain()
+        val pickable = legalPickablePokemonNames(legalPokemons)
+        assertTrue(pickable.size > 200, "only ${pickable.size} Pokémon pickable")
+        assertEquals(emptyList(), pickable.filter { sets.of(it).isEmpty() }.map { it.value })
     }
 
     @Test
