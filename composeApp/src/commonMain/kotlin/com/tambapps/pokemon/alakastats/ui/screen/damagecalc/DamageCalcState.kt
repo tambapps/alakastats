@@ -72,18 +72,14 @@ enum class RivalryRelation(val displayName: String) {
 val WEATHERS = listOf(Weather.NONE, Weather.SUN, Weather.RAIN, Weather.SAND, Weather.SNOW)
 
 /**
- * A choice of set for a pokemon: one of the preset sets of its species, the blank set, or a custom one (what the pokemon
- * has once one of its set is changed, which can't be chosen)
+ * A choice of set for a pokemon: one of the preset sets of its species, or a custom one (what the pokemon has once one
+ * of its set is changed, which can't be chosen)
  */
 sealed interface SetChoice {
     val text: String
 
     data class Preset(val set: PresetSet) : SetChoice {
         override val text get() = set.name
-    }
-
-    data object Blank : SetChoice {
-        override val text = "Blank"
     }
 
     data object Custom : SetChoice {
@@ -490,21 +486,17 @@ class DamageCalcPokemonState(
     val presetSets: List<PresetSet> get() = presetSetsOf(name)
 
     /**
-     * What this pokemon's set is: one of its [presetSets], the blank set (no item nor stat points, the species' default
-     * ability), or a custom one
+     * What this pokemon's set is: one of its [presetSets], or a custom one
      */
     val setChoice: SetChoice
-        get() = presetSets.find { hasSetOf(it.toPokemon()) }?.let(SetChoice::Preset)
-            ?: SetChoice.Blank.takeIf { hasSetOf(blankSet().toPokemon()) }
-            ?: SetChoice.Custom
+        get() = presetSets.find { hasSetOf(it.toPokemon()) }?.let(SetChoice::Preset) ?: SetChoice.Custom
 
     /** The choices of set, the custom one not being one: it's what the pokemon has once one of its set is changed */
-    val setChoices: List<SetChoice> get() = presetSets.map(SetChoice::Preset) + SetChoice.Blank
+    val setChoices: List<SetChoice> get() = presetSets.map(SetChoice::Preset)
 
     fun chooseSet(choice: SetChoice) {
         when (choice) {
             is SetChoice.Preset -> fillFrom(choice.set.toPokemon())
-            SetChoice.Blank -> fillFrom(blankSet().toPokemon())
             SetChoice.Custom -> {}
         }
     }
@@ -516,16 +508,6 @@ class DamageCalcPokemonState(
         selectSpecies(pokemonName)
         presetSets.firstOrNull()?.let { chooseSet(SetChoice.Preset(it)) }
     }
-
-    private fun blankSet() = PresetSet(
-        name = SetChoice.Blank.text,
-        species = name,
-        nature = Nature.SERIOUS,
-        ability = ChampionsDex.speciesOrNull(name)?.defaultAbility,
-        item = null,
-        statPoints = PokeStats.default(0),
-        moves = emptyList(),
-    )
 
     // only one neutral nature is proposed
     private fun natureOf(pokemon: Pokemon) = pokemon.nature?.takeUnless { it.isNeutral } ?: Nature.SERIOUS

@@ -8,6 +8,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.tambapps.pokemon.Gender
+import com.tambapps.pokemon.Nature
 import com.tambapps.pokemon.PokemonName
 import com.tambapps.pokemon.alakastats.domain.model.PresetSets
 import com.tambapps.pokemon.alakastats.domain.repository.PresetSetRepository
@@ -42,23 +43,9 @@ class DamageCalcViewModel(
     var teamSets by mutableStateOf(PresetSets.EMPTY)
         private set
 
-    var attacker by mutableStateOf(
-        DamageCalcPokemonState(
-            name = PokemonName("Aegislash"),
-            ability = "Stance Change",
-            item = "Spell Tag",
-            moves = listOf("Poltergeist", "Shadow Sneak", "Iron Head", "Sacred Sword"),
-        )
-    )
+    var attacker by mutableStateOf(INITIAL_ATTACKER.toState())
         private set
-    var defender by mutableStateOf(
-        DamageCalcPokemonState(
-            name = PokemonName("incineroar"),
-            ability = "Intimidate",
-            item = "Sitrus Berry",
-            moves = listOf("Fake Out", "Flare Blitz", "Knock Off", "Parting Shot"),
-        )
-    )
+    var defender by mutableStateOf(INITIAL_DEFENDER.toState())
         private set
     // the engine's model is used directly, as every UI state of the field is a valid Battlefield
     var field by mutableStateOf(Battlefield())
@@ -85,7 +72,7 @@ class DamageCalcViewModel(
         attacker.presetSetsOf = { presetSets.of(it) + teamSets.of(it) }
         defender.presetSetsOf = { presetSets.of(it) + teamSets.of(it) }
         presetSetRepository?.let { repository ->
-            viewModelScope.launch { repository.get().onRight { presetSets = it } }
+            viewModelScope.launch { repository.get().onRight(::onPresetSetsLoaded) }
         }
         teamSetRepository?.let { repository ->
             viewModelScope.launch { repository.get().onRight { teamSets = it } }
@@ -93,6 +80,20 @@ class DamageCalcViewModel(
         // like the source calculator when loading the pokemons
         onAbilityChange(attacker, isAbilityChange = true)
         onAbilityChange(defender, isAbilityChange = true)
+    }
+
+    /**
+     * The calc opens with pokemon given their first preset set once the sets are loaded, unless the user changed them
+     * meanwhile
+     */
+    internal fun onPresetSetsLoaded(sets: PresetSets) {
+        presetSets = sets
+        // either side, as they may have been swapped meanwhile
+        for (pokemon in listOf(attacker, defender)) {
+            if (pokemon.isStill(INITIAL_ATTACKER) || pokemon.isStill(INITIAL_DEFENDER)) {
+                pokemon.presetSets.firstOrNull()?.let { pokemon.chooseSet(SetChoice.Preset(it)) }
+            }
+        }
     }
 
     /**
@@ -254,3 +255,29 @@ class DamageCalcViewModel(
         selectMove(DamageCalcSide.ATTACKER, 0)
     }
 }
+
+/**
+ * A pokemon the calc opens with, until its first preset set is loaded
+ */
+private data class InitialPokemon(val name: PokemonName, val ability: String, val item: String, val moves: List<String>) {
+    fun toState() = DamageCalcPokemonState(name, ability, item, moves)
+}
+
+private val INITIAL_ATTACKER = InitialPokemon(
+    name = PokemonName("Aegislash"),
+    ability = "Stance Change",
+    item = "Spell Tag",
+    moves = listOf("Poltergeist", "Shadow Sneak", "Iron Head", "Sacred Sword"),
+)
+
+private val INITIAL_DEFENDER = InitialPokemon(
+    name = PokemonName("Incineroar"),
+    ability = "Intimidate",
+    item = "Sitrus Berry",
+    moves = listOf("Fake Out", "Flare Blitz", "Knock Off", "Parting Shot"),
+)
+
+// whether the user didn't change it (its battle settings, e.g. boosts, not mattering)
+private fun DamageCalcPokemonState.isStill(initial: InitialPokemon) =
+    name.normalized == initial.name.normalized && form == formsOf(name).first() && ability == initial.ability && item == initial.item &&
+        moves == initial.moves && nature == Nature.SERIOUS && totalStatPoints == 0

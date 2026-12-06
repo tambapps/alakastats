@@ -63,17 +63,11 @@ class DamageCalcPresetSetTest {
         assertEquals("Charizardite X", pokemon.item)
     }
 
+    // no blank set: only the sets of the species are proposed
     @Test
-    fun theBlankSet() {
-        val pokemon = pokemon().apply {
-            pickSpecies(PokemonName("Charizard"))
-            chooseSet(SetChoice.Blank)
-        }
-        assertEquals(SetChoice.Blank, pokemon.setChoice)
-        assertEquals("", pokemon.item)
-        assertEquals(Nature.SERIOUS, pokemon.nature)
-        assertEquals(0, pokemon.totalStatPoints)
-        assertEquals(listOf("", "", "", ""), pokemon.moves)
+    fun theChoicesAreTheSetsOfTheSpecies() {
+        val pokemon = pokemon().apply { pickSpecies(PokemonName("Charizard")) }
+        assertEquals(listOf(SetChoice.Preset(fastMegaY), SetChoice.Preset(bulkyMegaX)), pokemon.setChoices)
     }
 
     @Test
@@ -93,6 +87,32 @@ class DamageCalcPresetSetTest {
             setBoost(Stat.SPECIAL_ATTACK, 1)
         }
         assertEquals(SetChoice.Preset(fastMegaY), pokemon.setChoice)
+    }
+
+    private fun setOf(species: String, name: String) = fastMegaY.copy(name = name, species = PokemonName(species))
+
+    private val openingSets = PresetSets(
+        listOf(setOf("Aegislash", "Aegislash first"), setOf("Aegislash", "Aegislash second"), setOf("Incineroar", "Incineroar first"))
+    )
+
+    @Test
+    fun theCalcOpensWithTheFirstSetOfItsPokemon() {
+        val viewModel = DamageCalcViewModel().apply { onPresetSetsLoaded(openingSets) }
+        assertEquals("Aegislash first", (viewModel.attacker.setChoice as SetChoice.Preset).set.name)
+        assertEquals("Incineroar first", (viewModel.defender.setChoice as SetChoice.Preset).set.name)
+    }
+
+    @Test
+    fun theOpeningPokemonChangedBeforeTheSetsAreLoadedAreKept() {
+        val viewModel = DamageCalcViewModel().apply {
+            attacker.item = "Leftovers"
+            swap()
+            onPresetSetsLoaded(openingSets)
+        }
+        // the defender is now the changed Aegislash, the attacker the untouched Incineroar
+        assertEquals("Leftovers", viewModel.defender.item)
+        assertEquals(SetChoice.Custom, viewModel.defender.setChoice)
+        assertEquals("Incineroar first", (viewModel.attacker.setChoice as SetChoice.Preset).set.name)
     }
 
     @Test
