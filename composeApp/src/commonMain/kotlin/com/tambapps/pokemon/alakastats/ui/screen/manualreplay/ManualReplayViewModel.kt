@@ -31,6 +31,7 @@ import com.tambapps.pokemon.alakastats.domain.model.UserName
 import com.tambapps.pokemon.alakastats.PlatformType
 import com.tambapps.pokemon.alakastats.platform
 import com.tambapps.pokemon.alakastats.ui.viewmodels.fetchPokepaste
+import com.tambapps.pokemon.alakastats.ui.viewmodels.isVrPasteUrl
 import com.tambapps.pokemon.pokepaste.parser.PokepasteParser
 import com.tambapps.pokemon.util.MegaUtils
 import com.tambapps.pokemon.util.MegaUtils.canMega
@@ -280,7 +281,10 @@ class ManualReplayViewModel(
                 return
             }
         }
-        paste.mapLeft { "Couldn't load the PokéPaste: ${it.message}" }
+        paste.mapLeft {
+            if (isVrPasteUrl(input)) "Couldn't load the VRPaste (${it.message}): copy its content and paste it"
+            else "Couldn't load the PokéPaste: ${it.message}"
+        }
             .flatMap { text ->
                 Either.catch { pokepasteParser.parse(text) }
                     .mapLeft { it.message ?: "Invalid PokéPaste" }

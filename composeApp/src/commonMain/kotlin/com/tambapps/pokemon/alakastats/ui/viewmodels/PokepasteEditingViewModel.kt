@@ -21,9 +21,12 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * The text of a PokePaste, from its page's URL
+ * The text of a PokePaste, from its page's URL. Also takes the URL of a VRPaste, converted to the PokePaste format
  */
-suspend fun HttpClient.fetchPokepaste(url: String): Either<DomainError, String> = Either.catch {
+suspend fun HttpClient.fetchPokepaste(url: String): Either<DomainError, String> =
+    if (isVrPasteUrl(url)) fetchVrPaste(url) else fetchPokepasteRaw(url)
+
+private suspend fun HttpClient.fetchPokepasteRaw(url: String): Either<DomainError, String> = Either.catch {
     var normalizedUrl = url.trim()
     if (!normalizedUrl.endsWith("/raw")) {
         if (!normalizedUrl.endsWith("/")) {
@@ -92,15 +95,27 @@ abstract class PokepasteEditingViewModel(
         }
     }
 
-    fun loadPokepasteFromUrl() {
+    /**
+     * @param onVrPasteError called with a message to show if a VRPaste couldn't be loaded. The dialog is then closed,
+     * for the user to paste its content instead
+     */
+    fun loadPokepasteFromUrl(onVrPasteError: (String) -> Unit) {
         if (isPokepasteUrlValid && !isLoadingPokepasteUrl) {
             isLoadingPokepasteUrl = true
             pokepasteUrlError = null
+            val url = pokePasteUrlInput
 
             scope.launch {
-                httpClient.fetchPokepaste(pokePasteUrlInput).fold(
+                httpClient.fetchPokepaste(url).fold(
                     ifLeft = { error ->
-                        pokepasteUrlError = "Failed to load URL: ${error.message}"
+                        if (isVrPasteUrl(url)) {
+                            withContext(Dispatchers.Main) {
+                                hidePokepasteUrlDialog()
+                                onVrPasteError("Couldn't load the VRPaste (${error.message}): copy its content and paste it")
+                            }
+                        } else {
+                            pokepasteUrlError = "Failed to load URL: ${error.message}"
+                        }
                     },
                     ifRight = { content ->
                         withContext(Dispatchers.Main) {

@@ -55,6 +55,8 @@ import com.tambapps.pokemon.alakastats.domain.model.Format
 import com.tambapps.pokemon.alakastats.domain.model.PokemonData
 import com.tambapps.pokemon.alakastats.domain.model.usesLegacySystem
 import com.tambapps.pokemon.alakastats.platform
+import com.tambapps.pokemon.alakastats.ui.LocalSnackBar
+import com.tambapps.pokemon.alakastats.ui.SnackBar
 import com.tambapps.pokemon.alakastats.ui.service.ItemImage
 import com.tambapps.pokemon.alakastats.ui.service.MoveSpecImages
 import com.tambapps.pokemon.alakastats.ui.service.PokemonArtwork
@@ -457,13 +459,15 @@ fun PokePasteInput(viewModel: PokepasteEditingViewModel) {
 @Composable
 private fun PokepasteUrlLoadDialog(viewModel: PokepasteEditingViewModel) {
     val url = viewModel.pokePasteUrlInput
+    val snackBar = LocalSnackBar.current
+    val load = { viewModel.loadPokepasteFromUrl { snackBar.show(it, SnackBar.Severity.ERROR) } }
     AlertDialog(
         onDismissRequest = { viewModel.hidePokepasteUrlDialog() },
         title = { Text("Load from URL") },
         text = {
             Column {
                 Text(
-                    text = "Enter a PokePaste URL:",
+                    text = "Enter a PokePaste or VRPaste URL:",
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.padding(bottom = 8.dp)
                 )
@@ -476,7 +480,7 @@ private fun PokepasteUrlLoadDialog(viewModel: PokepasteEditingViewModel) {
                     keyboardOptions = doneKeyboardOptions,
                     keyboardActions = doneKeyboardActions(
                         canConfirm = viewModel.isPokepasteUrlValid && !viewModel.isLoadingPokepasteUrl,
-                        onConfirm = viewModel::loadPokepasteFromUrl
+                        onConfirm = load
                     ),
                     enabled = !viewModel.isLoadingPokepasteUrl,
                     isError = (url.isNotBlank() && !viewModel.isPokepasteUrlValid) || viewModel.pokepasteUrlError != null,
@@ -490,7 +494,7 @@ private fun PokepasteUrlLoadDialog(viewModel: PokepasteEditingViewModel) {
         },
         confirmButton = {
             TextButton(
-                onClick = { viewModel.loadPokepasteFromUrl() },
+                onClick = load,
                 enabled = viewModel.isPokepasteUrlValid && !viewModel.isLoadingPokepasteUrl
             ) {
                 Text(if (viewModel.isLoadingPokepasteUrl) "Loading..." else "Load")
