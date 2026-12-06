@@ -5,6 +5,7 @@ import com.tambapps.pokemon.PokemonName
 import com.tambapps.pokemon.alakastats.domain.model.FormatData
 import com.tambapps.pokemon.alakastats.domain.repository.FormatDataRepository
 import com.tambapps.pokemon.alakastats.domain.repository.PresetSetRepository
+import com.tambapps.pokemon.alakastats.domain.repository.TeamSetRepository
 import com.tambapps.pokemon.alakastats.domain.repository.PokemonBaseStatsRepository
 import com.tambapps.pokemon.alakastats.domain.repository.PokemonMovesRepository
 import com.tambapps.pokemon.alakastats.domain.repository.TeamlyticsRepository
@@ -52,6 +53,7 @@ import com.tambapps.pokemon.alakastats.infrastructure.repository.HttpFormatDataR
 import com.tambapps.pokemon.alakastats.infrastructure.repository.HttpPresetSetRepository
 import com.tambapps.pokemon.alakastats.infrastructure.repository.HybridFormatDataRepository
 import com.tambapps.pokemon.alakastats.infrastructure.repository.HybridPresetSetRepository
+import com.tambapps.pokemon.alakastats.infrastructure.repository.KStoreTeamSetRepository
 import com.tambapps.pokemon.alakastats.infrastructure.repository.LocalFormatDataRepository
 import com.tambapps.pokemon.alakastats.infrastructure.repository.LocalPresetSetRepository
 import com.tambapps.pokemon.alakastats.infrastructure.repository.LocalPokemonBaseStatsRepository
@@ -69,6 +71,7 @@ import com.tambapps.pokemon.alakastats.infrastructure.repository.storage.createT
 import com.tambapps.pokemon.alakastats.infrastructure.repository.storage.createTeamlyticsPreviewKStorage
 import com.tambapps.pokemon.alakastats.infrastructure.repository.storage.createSyncStateKStore
 import com.tambapps.pokemon.alakastats.infrastructure.repository.storage.createAppPreferencesKStore
+import com.tambapps.pokemon.alakastats.infrastructure.repository.storage.createTeamSetsKStore
 import com.tambapps.pokemon.alakastats.infrastructure.preferences.AppPreferencesRepository
 import com.tambapps.pokemon.alakastats.infrastructure.cloud.auth.GoogleOAuthClient
 import com.tambapps.pokemon.alakastats.infrastructure.cloud.auth.OAuthTokenProvider
@@ -156,6 +159,7 @@ val appModules = listOf(module {
             localRepository = LocalPresetSetRepository(get())
         )
     }
+    single<TeamSetRepository> { KStoreTeamSetRepository(createTeamSetsKStore()) }
 
     // need to name them as they have both the same signature after generic type erasure
     single<KStorage<Uuid, TeamlyticsEntity>>(named("teamsStorage")) { createTeamlyticsKStorage() }
@@ -208,7 +212,7 @@ val appModules = listOf(module {
     factoryOf(::PokedexAbilitiesViewModel)
     factoryOf(::PokedexAbilityViewModel)
     factoryOf(::SpeedTiersViewModel)
-    factory { DamageCalcViewModel(get<PresetSetRepository>()) }
+    factory { DamageCalcViewModel(get<PresetSetRepository>(), get<TeamSetRepository>()) }
     factoryOf(::NatureQuizSetupViewModel)
     factoryOf(::SpeedStatQuizSetupViewModel)
     factoryOf(::SpeedInteractionsHomeSetupViewModel)

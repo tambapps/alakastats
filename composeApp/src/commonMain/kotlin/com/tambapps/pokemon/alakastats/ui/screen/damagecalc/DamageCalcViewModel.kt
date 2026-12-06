@@ -27,13 +27,19 @@ import com.tambapps.pokemon.champions.engine.weatherSetOnField
 
 /**
  * @param presetSetRepository where the preset sets of the pokemon are loaded from, none without (e.g. in tests)
+ * @param teamSetRepository where the sets of the teams saved on this device are loaded from, proposed after the preset
+ * ones, none without
  */
 class DamageCalcViewModel(
     presetSetRepository: PresetSetRepository? = null,
+    teamSetRepository: PresetSetRepository? = null,
 ) : ViewModel() {
 
     // the preset sets of the species, empty until they're loaded
     var presetSets by mutableStateOf(PresetSets.EMPTY)
+        private set
+    // the sets of the teams saved on this device, empty until they're loaded
+    var teamSets by mutableStateOf(PresetSets.EMPTY)
         private set
 
     var attacker by mutableStateOf(
@@ -74,11 +80,15 @@ class DamageCalcViewModel(
         defender.onAbilityChange = ::onAbilityChange
         attacker.onCommandedChange = ::keepDoublesWhenCommanded
         defender.onCommandedChange = ::keepDoublesWhenCommanded
-        // read when needed, so that the pokemon get the sets once loaded
-        attacker.presetSetsOf = { presetSets.of(it) }
-        defender.presetSetsOf = { presetSets.of(it) }
+        // read when needed, so that the pokemon get the sets once loaded. The preset ones first: picking a species applies
+        // its first set
+        attacker.presetSetsOf = { presetSets.of(it) + teamSets.of(it) }
+        defender.presetSetsOf = { presetSets.of(it) + teamSets.of(it) }
         presetSetRepository?.let { repository ->
             viewModelScope.launch { repository.get().onRight { presetSets = it } }
+        }
+        teamSetRepository?.let { repository ->
+            viewModelScope.launch { repository.get().onRight { teamSets = it } }
         }
         // like the source calculator when loading the pokemons
         onAbilityChange(attacker, isAbilityChange = true)

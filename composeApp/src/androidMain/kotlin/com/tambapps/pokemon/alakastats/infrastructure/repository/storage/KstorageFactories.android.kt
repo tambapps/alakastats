@@ -3,6 +3,7 @@ package com.tambapps.pokemon.alakastats.infrastructure.repository.storage
 import android.content.Context
 import com.tambapps.pokemon.alakastats.infrastructure.datafiles.DataFilesState
 import com.tambapps.pokemon.alakastats.infrastructure.repository.storage.entity.ShowdownReplaySummaryEntity
+import com.tambapps.pokemon.alakastats.infrastructure.repository.storage.entity.TeamSetEntity
 import com.tambapps.pokemon.alakastats.infrastructure.repository.storage.entity.TeamlyticsEntity
 import com.tambapps.pokemon.alakastats.infrastructure.repository.storage.entity.TeamlyticsPreviewEntity
 import com.tambapps.pokemon.alakastats.infrastructure.preferences.AppPreferences
@@ -35,6 +36,12 @@ actual fun createAppPreferencesKStore(): KStore<AppPreferences> = object : KoinC
     val context: Context by inject()
 }.let { koinComponent ->
     storeOf(file = Path(getRepositoryDir(koinComponent.context, "preferences").absolutePath, "preferences.kstore"), enableCache = false, version = 0)
+}
+
+actual fun createTeamSetsKStore(): KStore<List<TeamSetEntity>> = object : KoinComponent {
+    val context: Context by inject()
+}.let { koinComponent ->
+    storeOf(file = Path(getRepositoryDir(koinComponent.context, "team-sets").absolutePath, "sets.kstore"), enableCache = false, version = 0)
 }
 
 actual fun createShowdownReplayDaysKStore(formatId: String): KStore<List<Long>> =

@@ -2,6 +2,7 @@ package com.tambapps.pokemon.alakastats.infrastructure.repository.storage
 
 import com.tambapps.pokemon.alakastats.infrastructure.datafiles.DataFilesState
 import com.tambapps.pokemon.alakastats.infrastructure.repository.storage.entity.ShowdownReplaySummaryEntity
+import com.tambapps.pokemon.alakastats.infrastructure.repository.storage.entity.TeamSetEntity
 import com.tambapps.pokemon.alakastats.infrastructure.repository.storage.entity.TeamlyticsEntity
 import com.tambapps.pokemon.alakastats.infrastructure.repository.storage.entity.TeamlyticsPreviewEntity
 import com.tambapps.pokemon.alakastats.infrastructure.preferences.AppPreferences
@@ -32,6 +33,9 @@ actual fun createSyncStateKStore(): KStore<SyncState> =
 
 actual fun createAppPreferencesKStore(): KStore<AppPreferences> =
     storeOf(file = Path(getRepositoryDir("preferences"), "preferences.kstore"), enableCache = false, version = 0)
+
+actual fun createTeamSetsKStore(): KStore<List<TeamSetEntity>> =
+    storeOf(file = Path(getRepositoryDir("team-sets"), "sets.kstore"), enableCache = false, version = 0)
 
 actual fun createShowdownReplayDaysKStore(formatId: String): KStore<List<Long>> =
     storeOf(file = Path(getRepositoryDir("showdown-replays/$formatId"), "days.kstore"), enableCache = false, version = 0)
