@@ -4,6 +4,7 @@ import android.content.Context
 import com.tambapps.pokemon.alakastats.infrastructure.datafiles.DataFilesState
 import com.tambapps.pokemon.alakastats.infrastructure.repository.storage.entity.ShowdownReplaySummaryEntity
 import com.tambapps.pokemon.alakastats.infrastructure.repository.storage.entity.TeamSetEntity
+import com.tambapps.pokemon.alakastats.infrastructure.repository.storage.entity.TrainerLadderCacheEntity
 import com.tambapps.pokemon.alakastats.infrastructure.repository.storage.entity.TeamlyticsEntity
 import com.tambapps.pokemon.alakastats.infrastructure.repository.storage.entity.TeamlyticsPreviewEntity
 import com.tambapps.pokemon.alakastats.infrastructure.preferences.AppPreferences
@@ -55,6 +56,12 @@ actual fun createShowdownReplayFormatsKStore(): KStore<List<String>> = object : 
 
 actual fun createShowdownReplayDayKStore(formatId: String, day: Long): KStore<List<ShowdownReplaySummaryEntity>> =
     storeOf(file = showdownReplaysPath(formatId, "$day.kstore"), enableCache = false, version = 0)
+
+actual fun createTrainerLadderKStore(formatId: String): KStore<TrainerLadderCacheEntity> = object : KoinComponent {
+    val context: Context by inject()
+}.let { koinComponent ->
+    storeOf(file = Path(getRepositoryDir(koinComponent.context, "trainer-ladders").absolutePath, "$formatId.kstore"), enableCache = false, version = 0)
+}
 
 fun createDataFilesStateKStore(): KStore<DataFilesState> = storeOf(file = dataFilesPath("state.kstore"), enableCache = false, version = 0)
 

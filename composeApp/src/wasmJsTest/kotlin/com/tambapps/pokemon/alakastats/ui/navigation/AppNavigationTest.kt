@@ -137,6 +137,7 @@ class AppNavigationTest {
         val routes = listOf(
             AppRoute.Home,
             AppRoute.ShowdownReplays,
+            AppRoute.Ladder,
             AppRoute.Pokedex,
             AppRoute.PokedexPokemon(),
             AppRoute.PokedexPokemon("metagross-mega"),
@@ -326,7 +327,7 @@ class AppNavigationTest {
         waitUntil(timeoutMillis = 20_000) { backStack.toList() == listOf<NavKey>(AppRoute.Home) }
     }
 
-    private val partsOfTheApp = listOf<AppRoute>(AppRoute.Home, AppRoute.ShowdownReplays, AppRoute.DamageCalc, AppRoute.Quizzes, AppRoute.Pokedex)
+    private val partsOfTheApp = listOf<AppRoute>(AppRoute.Home, AppRoute.ShowdownReplays, AppRoute.Ladder, AppRoute.DamageCalc, AppRoute.Quizzes, AppRoute.Pokedex)
     private val screensBelowTheParts = listOf(AppRoute.NatureQuizSetup, AppRoute.Teamlytics(Uuid.random()), AppRoute.About, AppRoute.PokedexPokemon("metagross"))
 
     // the drawer's content is there even when it's closed: its menu button is what tells
@@ -593,6 +594,7 @@ class AppNavigationTest {
 
     @Test fun homeOpens() = screenOpens(AppRoute.Home)
     @Test fun showdownReplaysOpens() = screenOpens(AppRoute.ShowdownReplays)
+    @Test fun ladderOpens() = screenOpens(AppRoute.Ladder)
     @Test fun pokedexOpens() = screenOpens(AppRoute.Pokedex)
     @Test fun pokedexPokemonOpens() = screenOpens(AppRoute.PokedexPokemon())
     @Test fun pokedexPokemonOpensOnAPokemon() = screenOpens(AppRoute.PokedexPokemon("metagross-mega"))

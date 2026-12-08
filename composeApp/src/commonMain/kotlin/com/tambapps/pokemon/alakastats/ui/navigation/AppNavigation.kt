@@ -27,6 +27,7 @@ import com.tambapps.pokemon.alakastats.ui.screen.damagecalc.DamageCalcScreen
 import com.tambapps.pokemon.alakastats.ui.screen.editteam.EditTeamScreen
 import com.tambapps.pokemon.alakastats.ui.screen.home.HomeScreen
 import com.tambapps.pokemon.alakastats.ui.screen.showdownreplays.ShowdownReplaysScreen
+import com.tambapps.pokemon.alakastats.ui.screen.ladder.LadderScreen
 import com.tambapps.pokemon.alakastats.ui.screen.manualreplay.ManualReplayScreen
 import com.tambapps.pokemon.alakastats.ui.screen.pokedex.PokedexHomeScreen
 import com.tambapps.pokemon.alakastats.ui.screen.pokedex.PokedexMoveScreen
@@ -69,6 +70,10 @@ sealed interface AppRoute : NavKey {
 
     @Serializable
     data object ShowdownReplays : AppRoute
+
+    /** The top trainers of Pokémon Champions' ladders */
+    @Serializable
+    data object Ladder : AppRoute
 
     /** The Pokédex's home screen, leading to its parts */
     @Serializable
@@ -232,6 +237,7 @@ fun AppNavDisplay(startRoutes: List<AppRoute>, backStackEffect: @Composable (Nav
                 entryProvider = entryProvider {
                     entry<AppRoute.Home> { HomeScreen() }
                     entry<AppRoute.ShowdownReplays> { ShowdownReplaysScreen() }
+                    entry<AppRoute.Ladder> { LadderScreen() }
                     // the same content whatever the form: changing it keeps the screen, its view model and its animations
                     entry<AppRoute.Pokedex> { PokedexHomeScreen() }
                     // the same sheet whatever the form: changing it keeps the screen, its view model and its animations

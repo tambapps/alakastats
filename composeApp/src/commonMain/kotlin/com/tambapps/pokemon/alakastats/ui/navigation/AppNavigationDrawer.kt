@@ -4,6 +4,7 @@ import alakastats.composeapp.generated.resources.Res
 import alakastats.composeapp.generated.resources.calculate
 import alakastats.composeapp.generated.resources.group
 import alakastats.composeapp.generated.resources.info
+import alakastats.composeapp.generated.resources.leaderboard
 import alakastats.composeapp.generated.resources.menu
 import alakastats.composeapp.generated.resources.play_arrow
 import alakastats.composeapp.generated.resources.pokedex
@@ -48,6 +49,7 @@ import org.jetbrains.compose.resources.painterResource
 internal enum class TopLevelDestination(val label: String, val icon: DrawableResource, val route: AppRoute) {
     TEAMS("Teams", Res.drawable.group, AppRoute.Home),
     SHOWDOWN_REPLAYS("Replays", Res.drawable.play_arrow, AppRoute.ShowdownReplays),
+    LADDER("Ladder", Res.drawable.leaderboard, AppRoute.Ladder),
     DAMAGE_CALC("Damage Calc", Res.drawable.calculate, AppRoute.DamageCalc),
     QUIZZES("Quizzes", Res.drawable.quiz, AppRoute.Quizzes),
     POKEDEX("Pokédex", Res.drawable.pokedex, AppRoute.Pokedex);

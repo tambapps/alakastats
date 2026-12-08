@@ -107,6 +107,14 @@ interface PokemonImageService {
 
     @Composable
     fun ItemImage(item: ItemName, modifier: Modifier = Modifier)
+
+    /**
+     * A country's flag. Nothing while it loads, nor for a country without one
+     *
+     * @param countryIso the country's ISO 3166-1 alpha-2 code, e.g. jp
+     */
+    @Composable
+    fun FlagImage(countryIso: String, contentDescription: String, modifier: Modifier = Modifier)
 }
 
 @Composable
@@ -354,7 +362,22 @@ class PokemonUrlImageService(
             modifier = modifier.flipXIfNecessary(facingDirection),
         )
     }
+
+    @Composable
+    override fun FlagImage(countryIso: String, contentDescription: String, modifier: Modifier) {
+        val url = flagImageUrl(baseUrl, countryIso) ?: return
+        // no Poké Ball in place of a flag
+        AsyncImage(model = url, contentDescription = contentDescription, modifier = modifier)
+    }
 }
+
+private val COUNTRY_ISO = Regex("[a-z]{2}")
+
+/**
+ * The URL of a country's flag in the web app (images/flags, from flagcdn.com), null for a code that isn't a country's
+ */
+internal fun flagImageUrl(baseUrl: String, countryIso: String): String? =
+    countryIso.lowercase().takeIf(COUNTRY_ISO::matches)?.let { "$baseUrl/images/flags/$it.png" }
 
 /**
  * The URL of an item's image in the web app. The file is named after the item's normalized name, encoded in the URL:

@@ -32,6 +32,7 @@ private val BACK_STACK_BY_PATH: Map<String, List<AppRoute>> = mapOf(
     "$POKEDEX_PATH/$POKEDEX_MOVES_PATH" to listOf(AppRoute.Home, AppRoute.Pokedex, AppRoute.PokedexMoves),
     "$POKEDEX_PATH/speed-tiers" to listOf(AppRoute.Home, AppRoute.Pokedex, AppRoute.SpeedTiers),
     "replays" to listOf(AppRoute.Home, AppRoute.ShowdownReplays),
+    "ladder" to listOf(AppRoute.Home, AppRoute.Ladder),
     // where the home screen's Create button leads. Not a team id: they're UUIDs
     "$TEAMS_PATH/$NEW_TEAM_PATH" to listOf(AppRoute.Home, AppRoute.EditTeam()),
     "about" to listOf(AppRoute.Home, AppRoute.About),

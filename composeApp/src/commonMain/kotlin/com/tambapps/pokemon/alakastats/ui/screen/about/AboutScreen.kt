@@ -45,6 +45,7 @@ import com.tambapps.pokemon.alakastats.ui.screen.home.AlakastatsLabel
 import com.tambapps.pokemon.alakastats.ui.theme.LocalIsCompact
 import com.tambapps.pokemon.alakastats.ui.theme.isDarkThemeEnabled
 import com.tambapps.pokemon.alakastats.infrastructure.sync.TeamSyncService
+import com.tambapps.pokemon.alakastats.infrastructure.repository.METAROLL_URL
 import org.jetbrains.compose.resources.painterResource
 import org.koin.compose.koinInject
 
@@ -182,6 +183,12 @@ private fun Credits() = Section(
             withStyle(linkStyle) { append("Nerd of Now") }
         }
         append(" whose damage calculator the damage calc is ported from, and its sets come from\n")
+
+        append("• ")
+        withLink(LinkAnnotation.Url(METAROLL_URL)) {
+            withStyle(linkStyle) { append("MetaRoll") }
+        }
+        append(" whose API provides the Pokémon Champions ladder. MetaRoll is an independent fan project, its data isn't official\n")
 
         append("• myself to have designed the whole app from scratch")
     }

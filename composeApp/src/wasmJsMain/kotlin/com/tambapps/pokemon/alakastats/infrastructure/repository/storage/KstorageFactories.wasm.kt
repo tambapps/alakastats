@@ -2,6 +2,7 @@ package com.tambapps.pokemon.alakastats.infrastructure.repository.storage
 
 import com.tambapps.pokemon.alakastats.infrastructure.repository.storage.entity.ShowdownReplaySummaryEntity
 import com.tambapps.pokemon.alakastats.infrastructure.repository.storage.entity.TeamSetEntity
+import com.tambapps.pokemon.alakastats.infrastructure.repository.storage.entity.TrainerLadderCacheEntity
 import com.tambapps.pokemon.alakastats.infrastructure.repository.storage.entity.TeamlyticsEntity
 import com.tambapps.pokemon.alakastats.infrastructure.repository.storage.entity.TeamlyticsPreviewEntity
 import com.tambapps.pokemon.alakastats.infrastructure.preferences.AppPreferences
@@ -33,6 +34,9 @@ actual fun createShowdownReplayFormatsKStore(): KStore<List<String>> =
 
 actual fun createShowdownReplayDayKStore(formatId: String, day: Long): KStore<List<ShowdownReplaySummaryEntity>> =
     indexedDbStoreOf("repositories/showdown-replays/$formatId/$day.kstore")
+
+actual fun createTrainerLadderKStore(formatId: String): KStore<TrainerLadderCacheEntity> =
+    indexedDbStoreOf("repositories/trainer-ladders/$formatId.kstore")
 
 actual suspend fun downloadToFile(fileName: String, extension: String, bytes: ByteArray): Boolean {
     FileKit.download(bytes, "$fileName.$extension")

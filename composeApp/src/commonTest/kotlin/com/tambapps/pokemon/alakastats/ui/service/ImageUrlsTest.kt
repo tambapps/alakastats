@@ -44,4 +44,17 @@ class ImageUrlsTest {
         assertEquals("$baseUrl/images/pokemons/artwork/flab%C3%A9b%C3%A9.png",
             pokemonImageUrl(baseUrl, ImageType.ARTWORK, PokemonName("Flabébé")))
     }
+
+    @Test
+    fun aFlagIsNamedAfterItsCountryCode() {
+        assertEquals("$baseUrl/images/flags/jp.png", flagImageUrl(baseUrl, "jp"))
+        assertEquals("$baseUrl/images/flags/gb.png", flagImageUrl(baseUrl, "GB"))
+    }
+
+    @Test
+    fun aCodeThatIsNotACountrysHasNoFlag() {
+        assertEquals(null, flagImageUrl(baseUrl, ""))
+        assertEquals(null, flagImageUrl(baseUrl, "gb-eng"))
+        assertEquals(null, flagImageUrl(baseUrl, "../x"))
+    }
 }

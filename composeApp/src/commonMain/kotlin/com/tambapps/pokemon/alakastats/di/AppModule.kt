@@ -91,6 +91,10 @@ import com.tambapps.pokemon.alakastats.infrastructure.repository.storage.createS
 import com.tambapps.pokemon.alakastats.infrastructure.repository.storage.createShowdownReplayFormatsKStore
 import com.tambapps.pokemon.alakastats.domain.repository.ShowdownReplayRepository
 import com.tambapps.pokemon.alakastats.ui.screen.showdownreplays.ShowdownReplaysViewModel
+import com.tambapps.pokemon.alakastats.ui.screen.ladder.LadderViewModel
+import com.tambapps.pokemon.alakastats.domain.repository.TrainerLadderRepository
+import com.tambapps.pokemon.alakastats.infrastructure.repository.MetaRollTrainerLadderRepository
+import com.tambapps.pokemon.alakastats.infrastructure.repository.storage.createTrainerLadderKStore
 import com.tambapps.pokemon.alakastats.infrastructure.service.TeamlyticsSerializer
 import com.tambapps.pokemon.alakastats.ui.screen.teamlytics.detail.PokemonDetailViewModel
 import com.tambapps.pokemon.alakastats.ui.screen.teamlytics.detail.TeamPokemonStateState
@@ -160,6 +164,9 @@ val appModules = listOf(module {
         )
     }
     single<TeamSetRepository> { KStoreTeamSetRepository(createTeamSetsKStore()) }
+    single<TrainerLadderRepository> {
+        MetaRollTrainerLadderRepository(get(), get(), store = { format -> createTrainerLadderKStore(format.id) })
+    }
 
     // need to name them as they have both the same signature after generic type erasure
     single<KStorage<Uuid, TeamlyticsEntity>>(named("teamsStorage")) { createTeamlyticsKStorage() }
@@ -217,6 +224,7 @@ val appModules = listOf(module {
     factoryOf(::SpeedStatQuizSetupViewModel)
     factoryOf(::SpeedInteractionsHomeSetupViewModel)
     factoryOf(::ShowdownReplaysViewModel)
+    factory { LadderViewModel(get()) }
 
     factory { (natures: List<Nature>, direction: QuizDirection) ->
         NatureQuizViewModel(natures, direction)

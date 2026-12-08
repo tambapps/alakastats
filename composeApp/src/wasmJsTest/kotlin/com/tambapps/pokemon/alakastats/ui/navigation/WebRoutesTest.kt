@@ -99,7 +99,7 @@ class WebRoutesTest {
 
     @Test
     fun eachFixedPathIsTheOneOfItsBackStack() {
-        for (path in listOf("", "replays", "about", "cloud-sync", "damage-calc", "quizzes", "quizzes/natures", "quizzes/speed-stat", "quizzes/speed-interactions")) {
+        for (path in listOf("", "replays", "ladder", "about", "cloud-sync", "damage-calc", "quizzes", "quizzes/natures", "quizzes/speed-stat", "quizzes/speed-interactions")) {
             assertEquals(path, WebRoutes.pathOf(WebRoutes.backStackOf(path)))
         }
     }

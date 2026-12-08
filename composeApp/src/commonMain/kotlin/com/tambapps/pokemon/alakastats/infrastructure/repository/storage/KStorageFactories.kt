@@ -3,6 +3,7 @@ package com.tambapps.pokemon.alakastats.infrastructure.repository.storage
 import com.tambapps.pokemon.alakastats.infrastructure.preferences.AppPreferences
 import com.tambapps.pokemon.alakastats.infrastructure.repository.storage.entity.ShowdownReplaySummaryEntity
 import com.tambapps.pokemon.alakastats.infrastructure.repository.storage.entity.TeamSetEntity
+import com.tambapps.pokemon.alakastats.infrastructure.repository.storage.entity.TrainerLadderCacheEntity
 import com.tambapps.pokemon.alakastats.infrastructure.repository.storage.entity.TeamlyticsEntity
 import com.tambapps.pokemon.alakastats.infrastructure.repository.storage.entity.TeamlyticsPreviewEntity
 import com.tambapps.pokemon.alakastats.infrastructure.sync.SyncState
@@ -28,5 +29,8 @@ expect fun createShowdownReplayFormatsKStore(): KStore<List<String>>
 
 /** The Showdown replays of a format uploaded a day */
 expect fun createShowdownReplayDayKStore(formatId: String, day: Long): KStore<List<ShowdownReplaySummaryEntity>>
+
+/** @param formatId the id of a ladder's format, e.g. doubles */
+expect fun createTrainerLadderKStore(formatId: String): KStore<TrainerLadderCacheEntity>
 
 expect suspend fun downloadToFile(fileName: String, extension: String, bytes: ByteArray): Boolean
