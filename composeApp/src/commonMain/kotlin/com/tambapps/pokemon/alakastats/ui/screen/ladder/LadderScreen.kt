@@ -104,7 +104,7 @@ private fun LadderList(listState: LazyListState) {
     ) {
         item {
             Column(Modifier.fillMaxWidth().padding(bottom = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("Ladder", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+                Text("Champions Ladder", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
                 LadderSubtitle(ladder)
                 PoweredByMetaRoll()
             }
@@ -150,12 +150,11 @@ private fun LadderList(listState: LazyListState) {
     }
 }
 
-/** e.g. Doubles · Season M-9 · Updated 25 min ago */
+/** e.g. Season M-9 · Updated 25 min ago */
 @Composable
 private fun LadderSubtitle(ladder: TrainerLadder?) {
     if (ladder == null) return
     val parts = listOfNotNull(
-        "Pokémon Champions",
         ladder.season?.let { "Season $it" },
         "Updated ${timeAgo(ladder.capturedAt, Clock.System.now())}",
     )
