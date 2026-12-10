@@ -87,14 +87,12 @@ class MetaRollTrainerLadderRepositoryTest {
         assertEquals(Instant.parse("2026-12-08T22:31:11Z"), ladder.capturedAt)
         assertEquals(listOf("Aemeth", "yura"), ladder.trainers.map { it.name })
         val first = ladder.trainers.first()
-        assertEquals(3, first.previousRank)
         assertEquals(2098.709, first.rating)
         assertEquals(80.9, first.winRate)
         assertEquals(68, first.games)
         assertEquals("Other", first.country)
         assertNull(first.countryIso)
         assertEquals("jp", ladder.trainers[1].countryIso)
-        assertNull(ladder.trainers[1].previousRank)
     }
 
     @Test

@@ -26,7 +26,7 @@ class LadderViewModelTest {
     private val now = Instant.parse("2026-12-09T10:00:00Z")
 
     private fun trainer(rank: Int, country: String = "Japan") = LadderTrainer(
-        rank = rank, previousRank = null, id = "t$rank", name = "Trainer $rank", rating = 2000.0 - rank / 10.0,
+        rank = rank, id = "t$rank", name = "Trainer $rank", rating = 2000.0 - rank / 10.0,
         wins = 10, losses = 5, draws = 0, games = 15, winRate = 66.7, country = country, countryIso = null, language = null,
     )
 
@@ -38,7 +38,7 @@ class LadderViewModelTest {
     private fun viewModel(trainers: List<LadderTrainer>) = LadderViewModel(
         FakeRepository(
             CachedTrainerLadder(
-                TrainerLadder(LadderFormat.DOUBLES, "M-9", now, null, trainers),
+                TrainerLadder(LadderFormat.DOUBLES, "M-9", now, trainers),
                 fetchedAt = now,
                 maxAge = 5.minutes,
             )

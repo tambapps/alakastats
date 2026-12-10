@@ -10,14 +10,12 @@ import kotlinx.serialization.Serializable
 data class MetaRollLadderEntity(
     val season: String? = null,
     val capturedAt: String,
-    val comparedTo: String? = null,
     val entries: List<MetaRollTrainerEntity> = emptyList(),
 )
 
 @Serializable
 data class MetaRollTrainerEntity(
     val rank: Int,
-    val previousRank: Int? = null,
     val id: String,
     val name: String,
     val rating: Double,

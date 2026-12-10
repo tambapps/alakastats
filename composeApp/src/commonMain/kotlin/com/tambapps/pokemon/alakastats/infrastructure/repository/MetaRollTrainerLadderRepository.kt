@@ -94,11 +94,9 @@ private fun TrainerLadderCacheEntity.toDomain(format: LadderFormat) = CachedTrai
         format = format,
         season = ladder.season,
         capturedAt = Instant.parse(ladder.capturedAt),
-        comparedTo = ladder.comparedTo?.let(Instant::parse),
         trainers = ladder.entries.map {
             LadderTrainer(
                 rank = it.rank,
-                previousRank = it.previousRank,
                 id = it.id,
                 name = it.name,
                 rating = it.rating,

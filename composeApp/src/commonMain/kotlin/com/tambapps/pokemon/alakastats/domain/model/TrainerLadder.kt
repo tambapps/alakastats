@@ -18,20 +18,16 @@ enum class LadderFormat(val id: String, val displayedName: String, val path: Str
  *
  * @property season e.g. M-9, null if not given
  * @property capturedAt when MetaRoll read it from the game
- * @property comparedTo the reading the trainers' previous ranks come from, null when there was none (e.g. at the
- * start of a season)
  */
 data class TrainerLadder(
     val format: LadderFormat,
     val season: String?,
     val capturedAt: Instant,
-    val comparedTo: Instant?,
     val trainers: List<LadderTrainer>,
 )
 
 /**
  * @property id the trainer's id: names aren't unique
- * @property previousRank null when the trainer wasn't in the previous reading, or when there was none
  * @property rating already divided by 1000, e.g. 2098.709
  * @property games the games played this season, draws included
  * @property winRate a percentage, null without games
@@ -40,7 +36,6 @@ data class TrainerLadder(
  */
 data class LadderTrainer(
     val rank: Int,
-    val previousRank: Int?,
     val id: String,
     val name: String,
     val rating: Double,

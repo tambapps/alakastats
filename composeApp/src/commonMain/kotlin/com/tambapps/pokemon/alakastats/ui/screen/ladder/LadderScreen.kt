@@ -54,7 +54,6 @@ import com.tambapps.pokemon.alakastats.ui.service.LocalPokemonImageService
 import com.tambapps.pokemon.alakastats.ui.theme.LocalIsCompact
 import com.tambapps.pokemon.alakastats.ui.theme.isDarkThemeEnabled
 import org.koin.compose.viewmodel.koinViewModel
-import kotlin.math.abs
 import kotlin.math.roundToLong
 import kotlin.time.Clock
 import kotlin.time.Instant
@@ -63,7 +62,8 @@ import kotlin.time.Instant
 private val MAX_CONTENT_WIDTH = 900.dp
 
 private val RANK_WIDTH = 48.dp
-private val RANK_CHANGE_WIDTH = 48.dp
+// between the rank, aligned to the end, and the trainer
+private val RANK_GAP = 12.dp
 private val RATING_WIDTH = 88.dp
 private val GAMES_WIDTH = 64.dp
 // the flags are 3:2 or wider: the image keeps their ratio inside
@@ -133,8 +133,8 @@ private fun LadderList(listState: LazyListState) {
                 }
                 itemsIndexed(trainers, key = { _, trainer -> trainer.id }) { index, trainer ->
                     Column(contentModifier) {
-                        if (isCompact) LadderTrainerRowMobile(trainer, ladder)
-                        else LadderTrainerRowDesktop(trainer, ladder)
+                        if (isCompact) LadderTrainerRowMobile(trainer)
+                        else LadderTrainerRowDesktop(trainer)
                         // between the last trainer shown within it and the first one shown below it, the filters
                         // possibly hiding the trainer at the cutoff
                         val next = trainers.getOrNull(index + 1)
@@ -317,8 +317,7 @@ private fun LadderHeaderRow(modifier: Modifier) {
         Column(modifier) {
             Row(Modifier.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 HeaderCell("Rank", Modifier.width(RANK_WIDTH), TextAlign.End)
-                Box(Modifier.width(RANK_CHANGE_WIDTH))
-                HeaderCell("Trainer", Modifier.weight(1f))
+                HeaderCell("Trainer", Modifier.weight(1f).padding(start = RANK_GAP))
                 HeaderCell("Country", Modifier.weight(0.6f))
                 HeaderCell("Rating", Modifier.width(RATING_WIDTH), TextAlign.End)
                 HeaderCell("Games", Modifier.width(GAMES_WIDTH), TextAlign.End)
@@ -342,11 +341,10 @@ private fun HeaderCell(text: String, modifier: Modifier, textAlign: TextAlign = 
 }
 
 @Composable
-private fun LadderTrainerRowDesktop(trainer: LadderTrainer, ladder: TrainerLadder) {
+private fun LadderTrainerRowDesktop(trainer: LadderTrainer) {
     Row(Modifier.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
         RankText(trainer, Modifier.width(RANK_WIDTH).padding(horizontal = 4.dp))
-        RankChange(trainer, ladder, Modifier.width(RANK_CHANGE_WIDTH).padding(horizontal = 4.dp))
-        CellText(trainer.name, Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
+        CellText(trainer.name, Modifier.weight(1f).padding(start = RANK_GAP), fontWeight = FontWeight.SemiBold)
         Row(Modifier.weight(0.6f).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             CountryFlag(trainer, Modifier.padding(end = 8.dp))
             Text(
@@ -385,12 +383,9 @@ private fun CellText(
  * The rank on the left, the trainer and their record in the middle, the rating on the right
  */
 @Composable
-private fun LadderTrainerRowMobile(trainer: LadderTrainer, ladder: TrainerLadder) {
+private fun LadderTrainerRowMobile(trainer: LadderTrainer) {
     Row(Modifier.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.width(RANK_WIDTH), horizontalAlignment = Alignment.CenterHorizontally) {
-            RankText(trainer)
-            RankChange(trainer, ladder)
-        }
+        Box(Modifier.width(RANK_WIDTH), contentAlignment = Alignment.Center) { RankText(trainer) }
         Column(Modifier.weight(1f).padding(horizontal = 8.dp)) {
             Text(
                 trainer.name,
@@ -439,25 +434,6 @@ private fun RankText(trainer: LadderTrainer, modifier: Modifier = Modifier) {
         textAlign = TextAlign.End,
         modifier = modifier,
     )
-}
-
-/**
- * How many places the trainer won or lost since the previous reading: nothing without one, new for a trainer who
- * wasn't in it
- */
-@Composable
-private fun RankChange(trainer: LadderTrainer, ladder: TrainerLadder, modifier: Modifier = Modifier) {
-    if (ladder.comparedTo == null) return
-    val previous = trainer.previousRank
-    val change = previous?.let { it - trainer.rank }
-    val isDark = isDarkThemeEnabled()
-    val (text, color) = when {
-        change == null -> "new" to MaterialTheme.colorScheme.primary
-        change > 0 -> "+$change" to (if (isDark) Color(0xFF81C784) else Color(0xFF2E7D32))
-        change < 0 -> "-${abs(change)}" to MaterialTheme.colorScheme.error
-        else -> "=" to MaterialTheme.colorScheme.onSurfaceVariant
-    }
-    Text(text, style = MaterialTheme.typography.labelMedium, color = color, modifier = modifier)
 }
 
 private fun record(trainer: LadderTrainer) =
