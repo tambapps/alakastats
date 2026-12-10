@@ -44,17 +44,25 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 
+/** The sections of the navigation drawer, separated by a divider */
+internal enum class DrawerSection { MAIN, CHAMPIONS }
+
 /**
  * The parts of the app, reached from the navigation drawer
  */
-internal enum class TopLevelDestination(val label: String, val icon: DrawableResource, val route: AppRoute) {
+internal enum class TopLevelDestination(
+    val label: String,
+    val icon: DrawableResource,
+    val route: AppRoute,
+    val section: DrawerSection = DrawerSection.MAIN,
+) {
     TEAMS("Teams", Res.drawable.group, AppRoute.Home),
     SHOWDOWN_REPLAYS("Replays", Res.drawable.play_arrow, AppRoute.ShowdownReplays),
-    LADDER("Champions Ladder", Res.drawable.leaderboard, AppRoute.Ladder),
-    CHAMPIONS_USAGE("Champions Usage", Res.drawable.trending_up, AppRoute.ChampionsUsage),
     DAMAGE_CALC("Damage Calc", Res.drawable.calculate, AppRoute.DamageCalc),
     QUIZZES("Quizzes", Res.drawable.quiz, AppRoute.Quizzes),
-    POKEDEX("Pokédex", Res.drawable.pokedex, AppRoute.Pokedex);
+    POKEDEX("Pokédex", Res.drawable.pokedex, AppRoute.Pokedex),
+    LADDER("Champions Ladder", Res.drawable.leaderboard, AppRoute.Ladder, DrawerSection.CHAMPIONS),
+    CHAMPIONS_USAGE("Champions Usage", Res.drawable.trending_up, AppRoute.ChampionsUsage, DrawerSection.CHAMPIONS);
 
     companion object {
         /** The destination a screen is, null for a screen below one of them */
@@ -88,19 +96,21 @@ internal fun WithAppNavigationDrawer(backStack: List<NavKey>, navigator: AppNavi
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.padding(horizontal = 28.dp, vertical = 24.dp),
                 )
-                for (destination in TopLevelDestination.entries) {
-                    NavigationDrawerItem(
-                        selected = destination == current,
-                        onClick = {
-                            scope.launch { drawerState.close() }
-                            if (destination != current) navigator.navigateToTopLevel(destination.route)
-                        },
-                        icon = { DestinationIcon(destination) },
-                        label = { Text(destination.label) },
-                        modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding),
-                    )
+                for (section in DrawerSection.entries) {
+                    for (destination in TopLevelDestination.entries.filter { it.section == section }) {
+                        NavigationDrawerItem(
+                            selected = destination == current,
+                            onClick = {
+                                scope.launch { drawerState.close() }
+                                if (destination != current) navigator.navigateToTopLevel(destination.route)
+                            },
+                            icon = { DestinationIcon(destination) },
+                            label = { Text(destination.label) },
+                            modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding),
+                        )
+                    }
+                    HorizontalDivider(Modifier.padding(horizontal = 28.dp, vertical = 8.dp))
                 }
-                HorizontalDivider(Modifier.padding(horizontal = 28.dp, vertical = 8.dp))
                 // not a part of the app: opened above the current one, its back button going back to it
                 NavigationDrawerItem(
                     selected = false,
