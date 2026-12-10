@@ -28,6 +28,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -41,6 +42,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.LaunchedEffect
+import com.tambapps.pokemon.alakastats.domain.model.PokedexSpecies
+import com.tambapps.pokemon.alakastats.domain.model.usageIdOf
 import com.tambapps.pokemon.alakastats.ui.LocalSnackBar
 import com.tambapps.pokemon.alakastats.ui.SnackBar
 import com.tambapps.pokemon.alakastats.ui.navigation.AppRoute
@@ -140,6 +143,7 @@ private fun PokemonSheet(viewModel: PokedexViewModel, pokemon: PokemonName, isCo
         Spacer(Modifier.height(8.dp))
         if (isCompact) {
             CrossfadingArtwork(pokemon, Modifier.size(200.dp))
+            if (species != null) UsageButton(species)
             Spacer(Modifier.height(16.dp))
             PokemonStats(viewModel, Modifier.fillMaxWidth())
             if (species != null) {
@@ -157,8 +161,9 @@ private fun PokemonSheet(viewModel: PokedexViewModel, pokemon: PokemonName, isCo
                     horizontalArrangement = Arrangement.spacedBy(32.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Box(Modifier.weight(0.8f), contentAlignment = Alignment.Center) {
+                    Column(Modifier.weight(0.8f), horizontalAlignment = Alignment.CenterHorizontally) {
                         CrossfadingArtwork(pokemon, Modifier.size(280.dp))
+                        if (species != null) UsageButton(species)
                     }
                     PokemonStats(viewModel, Modifier.weight(1.2f))
                     if (species != null) AbilitiesSection(species, Modifier.width(320.dp))
@@ -178,6 +183,18 @@ private fun CrossfadingArtwork(pokemon: PokemonName, modifier: Modifier = Modifi
     Crossfade(pokemon, modifier, animationSpec = tween(ARTWORK_CROSSFADE_MILLIS)) {
         // facing the stats, on its right on desktop
         PokemonArtwork(it, Modifier.fillMaxSize(), FacingDirection.RIGHT)
+    }
+}
+
+/** Opens how the Pokémon is played on Champions' ladder */
+@Composable
+private fun UsageButton(species: PokedexSpecies) {
+    val navigator = LocalAppNavigator.current
+    OutlinedButton(
+        onClick = { navigator.push(AppRoute.ChampionsUsagePokemon(usageIdOf(species))) },
+        modifier = Modifier.padding(top = 8.dp),
+    ) {
+        Text("See the Champions usage")
     }
 }
 

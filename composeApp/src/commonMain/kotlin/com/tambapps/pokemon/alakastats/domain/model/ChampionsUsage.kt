@@ -63,5 +63,16 @@ data class UsageMatchup(val name: String, val times: Int?)
 
 private val NOT_IN_USAGE_ID = Regex("[^a-z0-9]+")
 
+// MetaRoll names Pokémon without them, e.g. Farfetchd
+private val APOSTROPHES = Regex("['’]")
+
+// the Pokémon MetaRoll only has under the name of one of their cosmetic forms
+private val USAGE_ID_BY_SPECIES_ID = mapOf("maushold" to "maushold-four")
+
 /** The id of a Pokémon in MetaRoll's API: its name, with a hyphen in place of what isn't a letter or a digit */
-fun usageIdOf(name: String): String = name.lowercase().replace(NOT_IN_USAGE_ID, "-").trim('-')
+fun usageIdOf(name: String): String =
+    name.lowercase().replace(APOSTROPHES, "").replace(NOT_IN_USAGE_ID, "-").trim('-')
+
+/** The id in MetaRoll's API of a Pokémon of the Pokédex. A Mega's is the one of the Pokémon mega evolving */
+fun usageIdOf(species: PokedexSpecies): String =
+    USAGE_ID_BY_SPECIES_ID[species.id] ?: usageIdOf(species.megaOf?.value ?: species.name.en)

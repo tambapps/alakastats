@@ -1,6 +1,7 @@
 package com.tambapps.pokemon.alakastats.ui.screen.championsusage
 
 import com.tambapps.pokemon.PokemonName
+import com.tambapps.pokemon.alakastats.domain.model.usageIdOf
 import com.tambapps.pokemon.alakastats.infrastructure.repository.LocalPokedexRepository
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
@@ -47,6 +48,21 @@ class UsageNamesTest {
         assertEquals("tatsugiri", droopy.species?.id)
         assertEquals("Tatsugiri Droopy", droopy.displayName)
         assertEquals(PokemonName("Tatsugiri-Droopy"), droopy.imageName)
+    }
+
+    @Test
+    fun theUsageOfAPokemonOfThePokedexIsFound() = runTest {
+        val pokedex = LocalPokedexRepository(Json { ignoreUnknownKeys = true }).getPokedex().getOrNull()!!
+        fun usageId(name: String) = usageIdOf(assertNotNull(pokedex.species(PokemonName(name)), name))
+        assertEquals("rillaboom", usageId("Rillaboom"))
+        assertEquals("tauros-paldea-aqua", usageId("Tauros-Paldea-Aqua"))
+        assertEquals("mr-mime", usageId("Mr. Mime"))
+        assertEquals("sirfetchd", usageId("Sirfetch’d"))
+        assertEquals("maushold-four", usageId("Maushold"))
+        // a Mega's is the one of the Pokémon mega evolving
+        assertEquals("charizard", usageId("Charizard-Mega-Y"))
+        assertEquals("meowstic-f", usageId("Meowstic-F-Mega"))
+        assertEquals("floette-eternal", usageId("Floette-Mega"))
     }
 
     @Test
