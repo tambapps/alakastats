@@ -166,7 +166,7 @@ private fun HoldersControls(viewModel: PokedexAbilityViewModel) {
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             itemVerticalAlignment = Alignment.CenterVertically,
         ) {
-            TypeFilterChip(viewModel.type, onTypeChange = { viewModel.type = it }, types = viewModel.types)
+            TypeFilterChip(viewModel.type, onTypeChange = { viewModel.type = it }, enabledTypes = viewModel.types)
             // the Megas are always listed for an ability of Megas
             if (!holders.isMegaAbility && holders.megas.isNotEmpty()) {
                 ToggleChip("Include Megas", viewModel.includeMegas) { viewModel.includeMegas = it }

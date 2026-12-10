@@ -57,7 +57,7 @@ class PokedexViewModel(
             .sortedBy(moveSort)
     }
 
-    /** The types of the moves of the Pokémon shown, for the type filter to only propose them */
+    /** The types of the moves of the Pokémon shown, for the type filter to disable the others */
     val moveTypes: Set<PokeType> by derivedStateOf { species?.moves.orEmpty().mapTo(HashSet()) { it.type } }
 
     private var pokedex: Pokedex? = null

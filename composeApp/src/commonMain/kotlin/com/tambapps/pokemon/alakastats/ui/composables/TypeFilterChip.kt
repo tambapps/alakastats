@@ -18,15 +18,19 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.tambapps.pokemon.PokeType
 import org.jetbrains.compose.resources.painterResource
 
+// Material's opacity of what's disabled
+private const val DISABLED_ALPHA = 0.38f
+
 /**
- * A chip filtering by a type, picked from a menu of the types, null for all of them
+ * A chip filtering by a type, picked from a menu of the types, by name, null for all of them
  *
- * @param types the types the menu proposes, by name
+ * @param enabledTypes the types which can be picked, the menu showing the others as disabled
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -34,7 +38,7 @@ fun TypeFilterChip(
     type: PokeType?,
     onTypeChange: (PokeType?) -> Unit,
     modifier: Modifier = Modifier,
-    types: Collection<PokeType> = PokeType.entries,
+    enabledTypes: Collection<PokeType> = PokeType.entries,
 ) {
     var expanded by remember { mutableStateOf(false) }
     // the box anchors the menu under the chip
@@ -54,9 +58,12 @@ fun TypeFilterChip(
                 },
             )
             HorizontalDivider()
-            types.sortedBy { it.displayName }.forEach { entry ->
+            PokeType.entries.sortedBy { it.displayName }.forEach { entry ->
+                val enabled = entry in enabledTypes
                 DropdownMenuItem(
-                    text = { TypeBadge(entry) },
+                    // the badge has its own colors: the disabled ones of the menu don't apply to it
+                    text = { TypeBadge(entry, if (enabled) Modifier else Modifier.alpha(DISABLED_ALPHA)) },
+                    enabled = enabled,
                     trailingIcon = if (entry == type) {
                         { Icon(painterResource(Res.drawable.check), contentDescription = "Selected", Modifier.size(18.dp)) }
                     } else null,

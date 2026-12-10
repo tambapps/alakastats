@@ -144,7 +144,7 @@ internal fun MovepoolSection(viewModel: PokedexViewModel, species: PokedexSpecie
                         leadingIcon = { DamageClassImage(category, Modifier.size(18.dp)) },
                     )
                 }
-                TypeFilterChip(viewModel.moveType, onTypeChange = { viewModel.moveType = it }, types = viewModel.moveTypes)
+                TypeFilterChip(viewModel.moveType, onTypeChange = { viewModel.moveType = it }, enabledTypes = viewModel.moveTypes)
                 val sort = viewModel.moveSort
                 SortChip(
                     criteria = PokedexMoveSortCriterion.entries,

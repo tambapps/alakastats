@@ -41,7 +41,7 @@ class PokedexAbilityViewModel(
         listed.filter { type == null || type in it.types }.sortedBy(sort)
     }
 
-    /** The types of the Pokémon having the ability, for the type filter to only propose them */
+    /** The types of the Pokémon having the ability, for the type filter to disable the others */
     val types: Set<PokeType> by derivedStateOf {
         holders?.let { (it.pokemons + it.megas).flatMapTo(HashSet()) { pokemon -> pokemon.types } }.orEmpty()
     }
