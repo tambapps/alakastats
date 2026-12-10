@@ -66,12 +66,10 @@ import com.tambapps.pokemon.alakastats.ui.LocalSnackBar
 import com.tambapps.pokemon.alakastats.ui.composables.MyCard
 import com.tambapps.pokemon.alakastats.ui.composables.PokemonTeamPreview
 import com.tambapps.pokemon.alakastats.ui.composables.elevatedCardGradientColors
-import com.tambapps.pokemon.alakastats.infrastructure.sync.TeamSyncService
 import com.tambapps.pokemon.alakastats.ui.screen.cloudsync.CloudSyncViewModel
 import com.tambapps.pokemon.alakastats.ui.screen.cloudsync.SyncStatusDialog
 import com.tambapps.pokemon.alakastats.ui.theme.LocalIsCompact
 import org.jetbrains.compose.resources.painterResource
-import org.koin.compose.koinInject
 
 @Composable
 fun HomeScreen() {
@@ -478,25 +476,6 @@ internal fun PrivacyPolicyLink(modifier: Modifier = Modifier) {
             "Privacy policy",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f),
-        )
-    }
-}
-
-/**
- * Only shown on the platforms supporting the cloud sync
- */
-@Composable
-internal fun CloudSyncButton(modifier: Modifier = Modifier) {
-    val syncService = koinInject<TeamSyncService>()
-    if (!syncService.isAvailable) return
-    val navigator = LocalAppNavigator.current
-    val status by syncService.status.collectAsState()
-    val needsReconnection = (status as? SyncStatus.Failed)?.needsReconnection == true
-    TextButton(onClick = { navigator.push(AppRoute.CloudSync) }, modifier = modifier) {
-        Text(
-            "Sync",
-            style = buttonTextStyle,
-            color = if (needsReconnection) MaterialTheme.colorScheme.error else Color.Unspecified,
         )
     }
 }
