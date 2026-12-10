@@ -188,7 +188,7 @@ private fun Credits() = Section(
         withLink(LinkAnnotation.Url(METAROLL_URL)) {
             withStyle(linkStyle) { append("MetaRoll") }
         }
-        append(" whose API provides the Pokémon Champions ladder. MetaRoll is an independent fan project, its data isn't official\n")
+        append(" whose API provides the Pokémon Champions ladder and usage. MetaRoll is an independent fan project, its data isn't official\n")
 
         append("• myself to have designed the whole app from scratch")
     }

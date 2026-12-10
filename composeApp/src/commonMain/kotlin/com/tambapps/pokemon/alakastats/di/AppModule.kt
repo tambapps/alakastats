@@ -95,6 +95,12 @@ import com.tambapps.pokemon.alakastats.ui.screen.ladder.LadderViewModel
 import com.tambapps.pokemon.alakastats.domain.repository.TrainerLadderRepository
 import com.tambapps.pokemon.alakastats.infrastructure.repository.MetaRollTrainerLadderRepository
 import com.tambapps.pokemon.alakastats.infrastructure.repository.storage.createTrainerLadderKStore
+import com.tambapps.pokemon.alakastats.domain.repository.ChampionsUsageRepository
+import com.tambapps.pokemon.alakastats.infrastructure.repository.MetaRollChampionsUsageRepository
+import com.tambapps.pokemon.alakastats.infrastructure.repository.storage.createPokemonUsageKStore
+import com.tambapps.pokemon.alakastats.infrastructure.repository.storage.createUsageRankingKStore
+import com.tambapps.pokemon.alakastats.ui.screen.championsusage.ChampionsUsageViewModel
+import com.tambapps.pokemon.alakastats.ui.screen.championsusage.PokemonUsageViewModel
 import com.tambapps.pokemon.alakastats.infrastructure.service.TeamlyticsSerializer
 import com.tambapps.pokemon.alakastats.ui.screen.teamlytics.detail.PokemonDetailViewModel
 import com.tambapps.pokemon.alakastats.ui.screen.teamlytics.detail.TeamPokemonStateState
@@ -167,6 +173,9 @@ val appModules = listOf(module {
     single<TrainerLadderRepository> {
         MetaRollTrainerLadderRepository(get(), get(), store = { format -> createTrainerLadderKStore(format.id) })
     }
+    single<ChampionsUsageRepository> {
+        MetaRollChampionsUsageRepository(get(), get(), rankingStore = ::createUsageRankingKStore, pokemonStore = ::createPokemonUsageKStore)
+    }
 
     // need to name them as they have both the same signature after generic type erasure
     single<KStorage<Uuid, TeamlyticsEntity>>(named("teamsStorage")) { createTeamlyticsKStorage() }
@@ -225,6 +234,8 @@ val appModules = listOf(module {
     factoryOf(::SpeedInteractionsHomeSetupViewModel)
     factoryOf(::ShowdownReplaysViewModel)
     factory { LadderViewModel(get()) }
+    factory { ChampionsUsageViewModel(get(), get()) }
+    factory { (id: String) -> PokemonUsageViewModel(id, get(), get()) }
 
     factory { (natures: List<Nature>, direction: QuizDirection) ->
         NatureQuizViewModel(natures, direction)

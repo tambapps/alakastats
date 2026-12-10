@@ -38,6 +38,11 @@ data class LoadTrainerLadderError(
     override val cause: Throwable? = null
 ) : DomainError
 
+data class LoadChampionsUsageError(
+    override val message: String,
+    override val cause: Throwable? = null
+) : DomainError
+
 data class LoadTeamError(
     override val message: String,
     override val cause: Throwable?

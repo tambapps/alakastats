@@ -1,6 +1,5 @@
 package com.tambapps.pokemon.alakastats.domain.model
 
-import kotlin.time.Duration
 import kotlin.time.Instant
 
 /**
@@ -48,17 +47,3 @@ data class LadderTrainer(
     val countryIso: String?,
     val language: String?,
 )
-
-/**
- * A ladder as stored on the device
- *
- * @property fetchedAt when it was downloaded
- * @property maxAge how long the API asks to keep it before downloading it again
- */
-data class CachedTrainerLadder(
-    val ladder: TrainerLadder,
-    val fetchedAt: Instant,
-    val maxAge: Duration,
-) {
-    fun isFresh(now: Instant) = now - fetchedAt < maxAge
-}

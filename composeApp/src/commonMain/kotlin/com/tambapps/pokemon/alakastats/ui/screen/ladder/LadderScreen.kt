@@ -19,44 +19,35 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Surface
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.LinkAnnotation
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.withLink
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import com.tambapps.pokemon.alakastats.domain.model.LadderFormat
 import com.tambapps.pokemon.alakastats.domain.model.LadderTrainer
-import com.tambapps.pokemon.alakastats.domain.model.TrainerLadder
-import com.tambapps.pokemon.alakastats.infrastructure.repository.METAROLL_URL
 import com.tambapps.pokemon.alakastats.ui.composables.ClearTextButton
 import com.tambapps.pokemon.alakastats.ui.composables.DropdownField
 import com.tambapps.pokemon.alakastats.ui.composables.LazyColumnWithScrollbar
+import com.tambapps.pokemon.alakastats.ui.composables.MetaRollError
+import com.tambapps.pokemon.alakastats.ui.composables.MetaRollLoading
+import com.tambapps.pokemon.alakastats.ui.composables.MetaRollSubtitle
+import com.tambapps.pokemon.alakastats.ui.composables.PoweredByMetaRoll
 import com.tambapps.pokemon.alakastats.ui.composables.ScrollToTopButton
+import com.tambapps.pokemon.alakastats.ui.composables.formatTenths
 import com.tambapps.pokemon.alakastats.PlatformType
 import com.tambapps.pokemon.alakastats.platform
 import com.tambapps.pokemon.alakastats.ui.service.LocalPokemonImageService
 import com.tambapps.pokemon.alakastats.ui.theme.LocalIsCompact
-import com.tambapps.pokemon.alakastats.ui.theme.isDarkThemeEnabled
 import org.koin.compose.viewmodel.koinViewModel
 import kotlin.math.roundToLong
-import kotlin.time.Clock
-import kotlin.time.Instant
 
 // the rows don't stretch on wide screens
 private val MAX_CONTENT_WIDTH = 900.dp
@@ -90,7 +81,7 @@ private fun LadderList(listState: LazyListState) {
     val viewModel = koinViewModel<LadderViewModel>()
     val isCompact = LocalIsCompact.current
     val contentModifier = Modifier.widthIn(max = MAX_CONTENT_WIDTH).fillMaxWidth()
-    val ladder = viewModel.ladder?.ladder
+    val ladder = viewModel.ladder
     val trainers = viewModel.shownTrainers
     LazyColumnWithScrollbar(
         modifier = Modifier.fillMaxSize()
@@ -105,7 +96,7 @@ private fun LadderList(listState: LazyListState) {
         item {
             Column(Modifier.fillMaxWidth().padding(bottom = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text("Champions Ladder", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-                LadderSubtitle(ladder)
+                if (ladder != null) MetaRollSubtitle(ladder.season, ladder.capturedAt)
                 PoweredByMetaRoll()
             }
         }
@@ -114,10 +105,12 @@ private fun LadderList(listState: LazyListState) {
             item { CutoffsBanner(viewModel.cutoffs, contentModifier.padding(bottom = 12.dp)) }
         }
         viewModel.error?.let { error ->
-            item { LadderError(error, hasLadder = ladder != null, onRetry = viewModel::retry, modifier = contentModifier) }
+            item {
+                MetaRollError(error, shownInstead = if (ladder != null) "the ladder" else null, onRetry = viewModel::retry, modifier = contentModifier)
+            }
         }
         when {
-            ladder == null -> if (viewModel.isFetching) item { LadderLoading(contentModifier) }
+            ladder == null -> if (viewModel.isFetching) item { MetaRollLoading(contentModifier) }
             trainers.isEmpty() -> item {
                 Text(
                     "No trainer matches the filters",
@@ -148,40 +141,6 @@ private fun LadderList(listState: LazyListState) {
             }
         }
     }
-}
-
-/** e.g. Season M-9 · Updated 25 min ago */
-@Composable
-private fun LadderSubtitle(ladder: TrainerLadder?) {
-    if (ladder == null) return
-    val parts = listOfNotNull(
-        ladder.season?.let { "Season $it" },
-        "Updated ${timeAgo(ladder.capturedAt, Clock.System.now())}",
-    )
-    Text(
-        parts.joinToString(" · "),
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        textAlign = TextAlign.Center,
-    )
-}
-
-/** MetaRoll asks to be named as the source, with a link to its site */
-@Composable
-private fun PoweredByMetaRoll() {
-    val linkColor = if (isDarkThemeEnabled()) Color(0xFF90CAF9) else Color(0xFF1565C0)
-    Text(
-        buildAnnotatedString {
-            append("Powered by ")
-            withLink(LinkAnnotation.Url(METAROLL_URL)) {
-                withStyle(SpanStyle(color = linkColor, textDecoration = TextDecoration.Underline)) {
-                    append("metaroll.app")
-                }
-            }
-        },
-        style = MaterialTheme.typography.labelMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
 }
 
 @Composable
@@ -287,27 +246,6 @@ private fun ChampionsCutoffLine() {
             modifier = Modifier.padding(horizontal = 8.dp),
         )
         HorizontalDivider(Modifier.weight(1f), thickness = 2.dp, color = color)
-    }
-}
-
-@Composable
-private fun LadderLoading(modifier: Modifier) {
-    Box(modifier.padding(vertical = 32.dp), contentAlignment = Alignment.Center) {
-        CircularProgressIndicator()
-    }
-}
-
-/** @param hasLadder whether the one kept on the device is shown */
-@Composable
-private fun LadderError(error: String, hasLadder: Boolean, onRetry: () -> Unit, modifier: Modifier) {
-    Row(modifier.padding(bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            if (hasLadder) "$error. Showing the ladder downloaded before." else error,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.error,
-            modifier = Modifier.weight(1f),
-        )
-        TextButton(onClick = onRetry) { Text("Retry") }
     }
 }
 
@@ -445,13 +383,6 @@ internal fun formatRating(rating: Double): String {
     return "${thousandths / 1000}.${(thousandths % 1000).toString().padStart(3, '0')}"
 }
 
-/** With at most one decimal, e.g. 80.9, 68 */
-internal fun formatTenths(value: Double): String {
-    val tenths = (value * 10).roundToLong()
-    val decimal = tenths % 10
-    return if (decimal == 0L) "${tenths / 10}" else "${tenths / 10}.$decimal"
-}
-
 /**
  * A country's flag as an emoji, its code in regional indicator symbols, null for a code that isn't a country's
  *
@@ -467,17 +398,5 @@ internal fun flagEmoji(iso: String): String? {
             append((0xD800 + (codePoint shr 10)).toChar())
             append((0xDC00 + (codePoint and 0x3FF)).toChar())
         }
-    }
-}
-
-/** e.g. 25 min ago */
-internal fun timeAgo(instant: Instant, now: Instant): String {
-    val elapsed = now - instant
-    return when {
-        elapsed.inWholeMinutes < 1 -> "just now"
-        elapsed.inWholeHours < 1 -> "${elapsed.inWholeMinutes} min ago"
-        elapsed.inWholeDays < 1 -> "${elapsed.inWholeHours} h ago"
-        elapsed.inWholeDays == 1L -> "1 day ago"
-        else -> "${elapsed.inWholeDays} days ago"
     }
 }

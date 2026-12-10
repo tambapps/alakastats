@@ -2,6 +2,7 @@ package com.tambapps.pokemon.alakastats.ui.navigation
 
 import androidx.navigation3.runtime.NavKey
 import com.tambapps.pokemon.PokemonName
+import com.tambapps.pokemon.alakastats.domain.model.usageIdOf
 import com.tambapps.pokemon.alakastats.ui.screen.teamlytics.TeamlyticsTab
 import io.ktor.http.decodeURLPart
 import io.ktor.http.encodeURLParameter
@@ -13,6 +14,7 @@ private const val POKEDEX_PATH = "pokedex"
 private const val POKEDEX_POKEMON_PATH = "pokemon"
 private const val POKEDEX_MOVES_PATH = "moves"
 private const val POKEDEX_ABILITIES_PATH = "abilities"
+private const val USAGE_PATH = "usage"
 private const val TEAMS_PATH = "teams"
 private const val TEAM_POKEMON_PATH = "pokemon"
 private const val NEW_TEAM_PATH = "new"
@@ -33,6 +35,7 @@ private val BACK_STACK_BY_PATH: Map<String, List<AppRoute>> = mapOf(
     "$POKEDEX_PATH/speed-tiers" to listOf(AppRoute.Home, AppRoute.Pokedex, AppRoute.SpeedTiers),
     "replays" to listOf(AppRoute.Home, AppRoute.ShowdownReplays),
     "ladder" to listOf(AppRoute.Home, AppRoute.Ladder),
+    USAGE_PATH to listOf(AppRoute.Home, AppRoute.ChampionsUsage),
     // where the home screen's Create button leads. Not a team id: they're UUIDs
     "$TEAMS_PATH/$NEW_TEAM_PATH" to listOf(AppRoute.Home, AppRoute.EditTeam()),
     "about" to listOf(AppRoute.Home, AppRoute.About),
@@ -75,6 +78,13 @@ internal object WebRoutes {
                 val ability = runCatching { segments[2].decodeURLPart() }.getOrNull() ?: return listOf(AppRoute.Home)
                 listOf(AppRoute.Home, AppRoute.Pokedex, AppRoute.PokedexAbilities, AppRoute.PokedexAbility(ability))
             }
+            // a Pokémon's usage is above the ranking
+            segments.size == 2 && segments[0] == USAGE_PATH ->
+                listOfNotNull(
+                    AppRoute.Home,
+                    AppRoute.ChampionsUsage,
+                    usageIdOf(segments[1]).takeIf { it.isNotEmpty() }?.let { AppRoute.ChampionsUsagePokemon(it) },
+                )
             segments.size in 2..3 && segments[0] == TEAMS_PATH -> teamBackStackOf(segments[1], segments.getOrNull(2), query)
             segments.size == 4 && segments[0] == TEAMS_PATH -> teamScreenBackStackOf(segments[1], segments[2], segments[3])
             else -> listOf(AppRoute.Home)
@@ -127,6 +137,7 @@ internal object WebRoutes {
         is AppRoute.PokedexAbility -> "$POKEDEX_PATH/$POKEDEX_ABILITIES_PATH/${route.ability.encodeURLPathPart()}"
         // ids aren't always URL safe, e.g. king's-shield
         is AppRoute.PokedexMove -> "$POKEDEX_PATH/$POKEDEX_MOVES_PATH/${route.move.encodeURLPathPart()}"
+        is AppRoute.ChampionsUsagePokemon -> "$USAGE_PATH/${route.id}"
         is AppRoute.Teamlytics -> {
             val teamPath = "$TEAMS_PATH/${route.teamId}"
             val query = route.replayRef?.let { "?$REPLAY_REF_PARAM=${it.encodeURLParameter()}" }.orEmpty()

@@ -82,7 +82,7 @@ class MetaRollTrainerLadderRepositoryTest {
 
     @Test
     fun theTrainersAreSortedByRankWithWhatTheAppShows() = runTest {
-        val ladder = repository().fetch(LadderFormat.DOUBLES).getOrNull()!!.ladder
+        val ladder = repository().fetch(LadderFormat.DOUBLES).getOrNull()!!.value
         assertEquals("M-9", ladder.season)
         assertEquals(Instant.parse("2026-12-08T22:31:11Z"), ladder.capturedAt)
         assertEquals(listOf("Aemeth", "yura"), ladder.trainers.map { it.name })
@@ -114,7 +114,7 @@ class MetaRollTrainerLadderRepositoryTest {
         // as when the app is opened again
         val cached = repository().cached(LadderFormat.DOUBLES)!!
         assertEquals(clock.now, cached.fetchedAt)
-        assertEquals(listOf("a", "b"), cached.ladder.trainers.map { it.id })
+        assertEquals(listOf("a", "b"), cached.value.trainers.map { it.id })
         assertNull(repository().cached(LadderFormat.SINGLES))
     }
 

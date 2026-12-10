@@ -62,6 +62,20 @@ class WebRoutesTest {
     }
 
     @Test
+    fun theUsageIsAboveTheHomeScreen() {
+        assertEquals(listOf(AppRoute.Home, AppRoute.ChampionsUsage), WebRoutes.backStackOf("usage"))
+    }
+
+    @Test
+    fun theUsageOfAPokemonIsAboveTheRanking() {
+        val indeedee = listOf(AppRoute.Home, AppRoute.ChampionsUsage, AppRoute.ChampionsUsagePokemon("indeedee-f"))
+        assertEquals(indeedee, WebRoutes.backStackOf("usage/indeedee-f"))
+        assertEquals("usage/indeedee-f", WebRoutes.pathOf(indeedee))
+        assertEquals(indeedee, WebRoutes.backStackOf("usage/Indeedee-F/"))
+        assertEquals(listOf(AppRoute.Home), WebRoutes.backStackOf("usage/indeedee-f/more"))
+    }
+
+    @Test
     fun theShowdownReplaysAreAboveTheHomeScreen() {
         assertEquals(listOf(AppRoute.Home, AppRoute.ShowdownReplays), WebRoutes.backStackOf("replays"))
     }
@@ -99,7 +113,7 @@ class WebRoutesTest {
 
     @Test
     fun eachFixedPathIsTheOneOfItsBackStack() {
-        for (path in listOf("", "replays", "ladder", "about", "cloud-sync", "damage-calc", "quizzes", "quizzes/natures", "quizzes/speed-stat", "quizzes/speed-interactions")) {
+        for (path in listOf("", "replays", "ladder", "usage", "about", "cloud-sync", "damage-calc", "quizzes", "quizzes/natures", "quizzes/speed-stat", "quizzes/speed-interactions")) {
             assertEquals(path, WebRoutes.pathOf(WebRoutes.backStackOf(path)))
         }
     }

@@ -9,6 +9,7 @@ import alakastats.composeapp.generated.resources.menu
 import alakastats.composeapp.generated.resources.play_arrow
 import alakastats.composeapp.generated.resources.pokedex
 import alakastats.composeapp.generated.resources.quiz
+import alakastats.composeapp.generated.resources.trending_up
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -50,6 +51,7 @@ internal enum class TopLevelDestination(val label: String, val icon: DrawableRes
     TEAMS("Teams", Res.drawable.group, AppRoute.Home),
     SHOWDOWN_REPLAYS("Replays", Res.drawable.play_arrow, AppRoute.ShowdownReplays),
     LADDER("Champions Ladder", Res.drawable.leaderboard, AppRoute.Ladder),
+    CHAMPIONS_USAGE("Champions Usage", Res.drawable.trending_up, AppRoute.ChampionsUsage),
     DAMAGE_CALC("Damage Calc", Res.drawable.calculate, AppRoute.DamageCalc),
     QUIZZES("Quizzes", Res.drawable.quiz, AppRoute.Quizzes),
     POKEDEX("Pokédex", Res.drawable.pokedex, AppRoute.Pokedex);

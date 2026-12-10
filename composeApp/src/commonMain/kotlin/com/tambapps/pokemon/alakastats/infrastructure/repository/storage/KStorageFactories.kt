@@ -1,9 +1,11 @@
 package com.tambapps.pokemon.alakastats.infrastructure.repository.storage
 
 import com.tambapps.pokemon.alakastats.infrastructure.preferences.AppPreferences
+import com.tambapps.pokemon.alakastats.infrastructure.repository.storage.entity.PokemonUsageCacheEntity
 import com.tambapps.pokemon.alakastats.infrastructure.repository.storage.entity.ShowdownReplaySummaryEntity
 import com.tambapps.pokemon.alakastats.infrastructure.repository.storage.entity.TeamSetEntity
 import com.tambapps.pokemon.alakastats.infrastructure.repository.storage.entity.TrainerLadderCacheEntity
+import com.tambapps.pokemon.alakastats.infrastructure.repository.storage.entity.UsageRankingCacheEntity
 import com.tambapps.pokemon.alakastats.infrastructure.repository.storage.entity.TeamlyticsEntity
 import com.tambapps.pokemon.alakastats.infrastructure.repository.storage.entity.TeamlyticsPreviewEntity
 import com.tambapps.pokemon.alakastats.infrastructure.sync.SyncState
@@ -32,5 +34,10 @@ expect fun createShowdownReplayDayKStore(formatId: String, day: Long): KStore<Li
 
 /** @param formatId the id of a ladder's format, e.g. doubles */
 expect fun createTrainerLadderKStore(formatId: String): KStore<TrainerLadderCacheEntity>
+
+expect fun createUsageRankingKStore(): KStore<UsageRankingCacheEntity>
+
+/** @param id the id of a Pokémon in MetaRoll's API */
+expect fun createPokemonUsageKStore(id: String): KStore<PokemonUsageCacheEntity>
 
 expect suspend fun downloadToFile(fileName: String, extension: String, bytes: ByteArray): Boolean

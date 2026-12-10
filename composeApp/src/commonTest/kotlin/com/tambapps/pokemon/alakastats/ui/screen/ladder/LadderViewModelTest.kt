@@ -3,7 +3,7 @@ package com.tambapps.pokemon.alakastats.ui.screen.ladder
 import arrow.core.Either
 import arrow.core.right
 import com.tambapps.pokemon.alakastats.domain.error.LoadTrainerLadderError
-import com.tambapps.pokemon.alakastats.domain.model.CachedTrainerLadder
+import com.tambapps.pokemon.alakastats.domain.model.Cached
 import com.tambapps.pokemon.alakastats.domain.model.LadderFormat
 import com.tambapps.pokemon.alakastats.domain.model.LadderTrainer
 import com.tambapps.pokemon.alakastats.domain.model.TrainerLadder
@@ -30,14 +30,14 @@ class LadderViewModelTest {
         wins = 10, losses = 5, draws = 0, games = 15, winRate = 66.7, country = country, countryIso = null, language = null,
     )
 
-    private class FakeRepository(private val ladder: CachedTrainerLadder) : TrainerLadderRepository {
+    private class FakeRepository(private val ladder: Cached<TrainerLadder>) : TrainerLadderRepository {
         override suspend fun cached(format: LadderFormat) = ladder
-        override suspend fun fetch(format: LadderFormat): Either<LoadTrainerLadderError, CachedTrainerLadder> = ladder.right()
+        override suspend fun fetch(format: LadderFormat): Either<LoadTrainerLadderError, Cached<TrainerLadder>> = ladder.right()
     }
 
     private fun viewModel(trainers: List<LadderTrainer>) = LadderViewModel(
         FakeRepository(
-            CachedTrainerLadder(
+            Cached(
                 TrainerLadder(LadderFormat.DOUBLES, "M-9", now, trainers),
                 fetchedAt = now,
                 maxAge = 5.minutes,

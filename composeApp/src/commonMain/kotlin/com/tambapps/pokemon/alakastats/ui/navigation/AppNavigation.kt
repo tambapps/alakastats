@@ -27,6 +27,8 @@ import com.tambapps.pokemon.alakastats.ui.screen.damagecalc.DamageCalcScreen
 import com.tambapps.pokemon.alakastats.ui.screen.editteam.EditTeamScreen
 import com.tambapps.pokemon.alakastats.ui.screen.home.HomeScreen
 import com.tambapps.pokemon.alakastats.ui.screen.showdownreplays.ShowdownReplaysScreen
+import com.tambapps.pokemon.alakastats.ui.screen.championsusage.ChampionsUsageScreen
+import com.tambapps.pokemon.alakastats.ui.screen.championsusage.PokemonUsageScreen
 import com.tambapps.pokemon.alakastats.ui.screen.ladder.LadderScreen
 import com.tambapps.pokemon.alakastats.ui.screen.manualreplay.ManualReplayScreen
 import com.tambapps.pokemon.alakastats.ui.screen.pokedex.PokedexHomeScreen
@@ -74,6 +76,14 @@ sealed interface AppRoute : NavKey {
     /** The top trainers of Pokémon Champions' ladders */
     @Serializable
     data object Ladder : AppRoute
+
+    /** The most used Pokémon of Pokémon Champions' doubles ladder */
+    @Serializable
+    data object ChampionsUsage : AppRoute
+
+    /** How a Pokémon is played on Pokémon Champions' doubles ladder. @param id its id in MetaRoll's API */
+    @Serializable
+    data class ChampionsUsagePokemon(val id: String) : AppRoute
 
     /** The Pokédex's home screen, leading to its parts */
     @Serializable
@@ -238,6 +248,8 @@ fun AppNavDisplay(startRoutes: List<AppRoute>, backStackEffect: @Composable (Nav
                     entry<AppRoute.Home> { HomeScreen() }
                     entry<AppRoute.ShowdownReplays> { ShowdownReplaysScreen() }
                     entry<AppRoute.Ladder> { LadderScreen() }
+                    entry<AppRoute.ChampionsUsage> { ChampionsUsageScreen() }
+                    entry<AppRoute.ChampionsUsagePokemon> { PokemonUsageScreen(it.id) }
                     // the same content whatever the form: changing it keeps the screen, its view model and its animations
                     entry<AppRoute.Pokedex> { PokedexHomeScreen() }
                     // the same sheet whatever the form: changing it keeps the screen, its view model and its animations

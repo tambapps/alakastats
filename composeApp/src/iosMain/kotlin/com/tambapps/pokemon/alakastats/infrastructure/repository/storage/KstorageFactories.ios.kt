@@ -3,7 +3,9 @@ package com.tambapps.pokemon.alakastats.infrastructure.repository.storage
 import com.tambapps.pokemon.alakastats.infrastructure.datafiles.DataFilesState
 import com.tambapps.pokemon.alakastats.infrastructure.repository.storage.entity.ShowdownReplaySummaryEntity
 import com.tambapps.pokemon.alakastats.infrastructure.repository.storage.entity.TeamSetEntity
+import com.tambapps.pokemon.alakastats.infrastructure.repository.storage.entity.PokemonUsageCacheEntity
 import com.tambapps.pokemon.alakastats.infrastructure.repository.storage.entity.TrainerLadderCacheEntity
+import com.tambapps.pokemon.alakastats.infrastructure.repository.storage.entity.UsageRankingCacheEntity
 import com.tambapps.pokemon.alakastats.infrastructure.repository.storage.entity.TeamlyticsEntity
 import com.tambapps.pokemon.alakastats.infrastructure.repository.storage.entity.TeamlyticsPreviewEntity
 import com.tambapps.pokemon.alakastats.infrastructure.preferences.AppPreferences
@@ -49,6 +51,12 @@ actual fun createShowdownReplayDayKStore(formatId: String, day: Long): KStore<Li
 
 actual fun createTrainerLadderKStore(formatId: String): KStore<TrainerLadderCacheEntity> =
     storeOf(file = Path(getRepositoryDir("trainer-ladders"), "$formatId.kstore"), enableCache = false, version = 0)
+
+actual fun createUsageRankingKStore(): KStore<UsageRankingCacheEntity> =
+    storeOf(file = Path(getRepositoryDir("champions-usage"), "ranking.kstore"), enableCache = false, version = 0)
+
+actual fun createPokemonUsageKStore(id: String): KStore<PokemonUsageCacheEntity> =
+    storeOf(file = Path(getRepositoryDir("champions-usage/pokemon"), "$id.kstore"), enableCache = false, version = 0)
 
 fun createDataFilesStateKStore(): KStore<DataFilesState> =
     storeOf(file = Path(getRepositoryDir("data-files"), "state.kstore"), enableCache = false, version = 0)

@@ -6,9 +6,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.tambapps.pokemon.alakastats.domain.model.CachedTrainerLadder
 import com.tambapps.pokemon.alakastats.domain.model.LadderFormat
 import com.tambapps.pokemon.alakastats.domain.model.LadderTrainer
+import com.tambapps.pokemon.alakastats.domain.model.TrainerLadder
 import com.tambapps.pokemon.alakastats.domain.repository.TrainerLadderRepository
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.isActive
@@ -44,7 +44,7 @@ class LadderViewModel(
         private set
 
     /** Null until loaded, or when it couldn't be downloaded and none was kept */
-    var ladder by mutableStateOf<CachedTrainerLadder?>(null)
+    var ladder by mutableStateOf<TrainerLadder?>(null)
         private set
 
     /** Whether the ladder is being downloaded */
@@ -63,7 +63,7 @@ class LadderViewModel(
 
     /** The countries of the ladder's trainers, the most represented first */
     val countries by derivedStateOf {
-        ladder?.ladder?.trainers.orEmpty()
+        ladder?.trainers.orEmpty()
             .filter { it.country != null }
             .groupBy { it.country!! }
             .map { (name, trainers) -> LadderCountry(name, trainers.firstNotNullOfOrNull { it.countryIso }, trainers.size) }
@@ -72,14 +72,14 @@ class LadderViewModel(
 
     /** Of the whole ladder, whatever the filters, for the places it has */
     val cutoffs: List<LadderCutoff> by derivedStateOf {
-        val ratingByRank = ladder?.ladder?.trainers.orEmpty().associate { it.rank to it.rating }
+        val ratingByRank = ladder?.trainers.orEmpty().associate { it.rank to it.rating }
         CUTOFF_RANKS.mapNotNull { rank -> ratingByRank[rank]?.let { LadderCutoff(rank, it) } }
     }
 
     val shownTrainers: List<LadderTrainer> by derivedStateOf {
         val query = query.trim()
         val country = country
-        ladder?.ladder?.trainers.orEmpty().filter { trainer ->
+        ladder?.trainers.orEmpty().filter { trainer ->
             (country == null || trainer.country == country) &&
                 (query.isEmpty() || trainer.name.contains(query, ignoreCase = true))
         }
@@ -108,13 +108,13 @@ class LadderViewModel(
         isFetching = false
         loadJob = viewModelScope.launch {
             val cached = repository.cached(format)
-            ladder = cached
+            ladder = cached?.value
             if (cached != null && cached.isFresh(clock.now())) return@launch
             isFetching = true
             try {
                 repository.fetch(format).fold(
                     ifLeft = { error = it.message },
-                    ifRight = { ladder = it },
+                    ifRight = { ladder = it.value },
                 )
             } finally {
                 // a cancelled load leaves it to the one replacing it

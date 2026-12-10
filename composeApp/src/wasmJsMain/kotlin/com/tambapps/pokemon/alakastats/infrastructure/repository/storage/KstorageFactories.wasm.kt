@@ -2,7 +2,9 @@ package com.tambapps.pokemon.alakastats.infrastructure.repository.storage
 
 import com.tambapps.pokemon.alakastats.infrastructure.repository.storage.entity.ShowdownReplaySummaryEntity
 import com.tambapps.pokemon.alakastats.infrastructure.repository.storage.entity.TeamSetEntity
+import com.tambapps.pokemon.alakastats.infrastructure.repository.storage.entity.PokemonUsageCacheEntity
 import com.tambapps.pokemon.alakastats.infrastructure.repository.storage.entity.TrainerLadderCacheEntity
+import com.tambapps.pokemon.alakastats.infrastructure.repository.storage.entity.UsageRankingCacheEntity
 import com.tambapps.pokemon.alakastats.infrastructure.repository.storage.entity.TeamlyticsEntity
 import com.tambapps.pokemon.alakastats.infrastructure.repository.storage.entity.TeamlyticsPreviewEntity
 import com.tambapps.pokemon.alakastats.infrastructure.preferences.AppPreferences
@@ -37,6 +39,12 @@ actual fun createShowdownReplayDayKStore(formatId: String, day: Long): KStore<Li
 
 actual fun createTrainerLadderKStore(formatId: String): KStore<TrainerLadderCacheEntity> =
     indexedDbStoreOf("repositories/trainer-ladders/$formatId.kstore")
+
+actual fun createUsageRankingKStore(): KStore<UsageRankingCacheEntity> =
+    indexedDbStoreOf("repositories/champions-usage/ranking.kstore")
+
+actual fun createPokemonUsageKStore(id: String): KStore<PokemonUsageCacheEntity> =
+    indexedDbStoreOf("repositories/champions-usage/pokemon/$id.kstore")
 
 actual suspend fun downloadToFile(fileName: String, extension: String, bytes: ByteArray): Boolean {
     FileKit.download(bytes, "$fileName.$extension")
