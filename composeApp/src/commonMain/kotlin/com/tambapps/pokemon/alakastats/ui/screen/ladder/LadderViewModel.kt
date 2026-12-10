@@ -11,15 +11,20 @@ import com.tambapps.pokemon.alakastats.domain.model.LadderTrainer
 import com.tambapps.pokemon.alakastats.domain.model.TrainerLadder
 import com.tambapps.pokemon.alakastats.domain.repository.TrainerLadderRepository
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.milliseconds
 
 /** The rank MetaRoll calls the Champions rank cutoff: the game shows the top 300 */
 const val CHAMPIONS_CUTOFF_RANK = 300
 
 /** The places the cutoffs are given for, the Champions one included */
 private val CUTOFF_RANKS = listOf(100, CHAMPIONS_CUTOFF_RANK, 500, 1000)
+
+private val MIN_REFRESH = 500.milliseconds
 
 /** The rating needed to hold a place: the one of the trainer at it */
 data class LadderCutoff(val rank: Int, val rating: Double)
@@ -49,6 +54,10 @@ class LadderViewModel(
 
     /** Whether the ladder is being downloaded */
     var isFetching by mutableStateOf(false)
+        private set
+
+    /** Whether the user asked for a [refresh] that isn't over */
+    var isRefreshing by mutableStateOf(false)
         private set
 
     /** Why the last download failed, null if it didn't */
@@ -100,26 +109,47 @@ class LadderViewModel(
     /** After a failed download */
     fun retry() = load()
 
+    /**
+     * At the user's request: the ladder stays shown meanwhile. As otherwise, it's only downloaded again once older than
+     * what the API asks to keep it for
+     */
+    fun refresh() {
+        if (isRefreshing) return
+        isRefreshing = true
+        // one already loading isn't loaded twice
+        val job = loadJob?.takeIf { it.isActive } ?: viewModelScope.launch { update(format) }.also { loadJob = it }
+        viewModelScope.launch {
+            // even when there's nothing to download, for the indicator not to just blink
+            delay(MIN_REFRESH)
+            job.join()
+            isRefreshing = false
+        }
+    }
+
     private fun load() {
         loadJob?.cancel()
         val format = format
         ladder = null
-        error = null
         isFetching = false
-        loadJob = viewModelScope.launch {
-            val cached = repository.cached(format)
-            ladder = cached?.value
-            if (cached != null && cached.isFresh(clock.now())) return@launch
-            isFetching = true
-            try {
-                repository.fetch(format).fold(
-                    ifLeft = { error = it.message },
-                    ifRight = { ladder = it.value },
-                )
-            } finally {
-                // a cancelled load leaves it to the one replacing it
-                if (isActive) isFetching = false
-            }
+        loadJob = viewModelScope.launch { update(format) }
+    }
+
+    private suspend fun update(format: LadderFormat) {
+        error = null
+        val cached = repository.cached(format)
+        if (cached != null) {
+            ladder = cached.value
+            if (cached.isFresh(clock.now())) return
+        }
+        isFetching = true
+        try {
+            repository.fetch(format).fold(
+                ifLeft = { error = it.message },
+                ifRight = { ladder = it.value },
+            )
+        } finally {
+            // a cancelled load leaves it to the one replacing it
+            if (currentCoroutineContext().isActive) isFetching = false
         }
     }
 }

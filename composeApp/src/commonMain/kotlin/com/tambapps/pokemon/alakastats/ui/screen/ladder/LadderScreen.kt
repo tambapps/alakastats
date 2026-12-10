@@ -40,6 +40,7 @@ import com.tambapps.pokemon.alakastats.ui.composables.MetaRollError
 import com.tambapps.pokemon.alakastats.ui.composables.MetaRollLoading
 import com.tambapps.pokemon.alakastats.ui.composables.MetaRollSubtitle
 import com.tambapps.pokemon.alakastats.ui.composables.PoweredByMetaRoll
+import com.tambapps.pokemon.alakastats.ui.composables.PullToRefresh
 import com.tambapps.pokemon.alakastats.ui.composables.ScrollToTopButton
 import com.tambapps.pokemon.alakastats.ui.composables.formatTenths
 import com.tambapps.pokemon.alakastats.PlatformType
@@ -68,17 +69,19 @@ private val WIN_RATE_WIDTH = 72.dp
  */
 @Composable
 fun LadderScreen() {
+    val viewModel = koinViewModel<LadderViewModel>()
     val listState = rememberLazyListState()
     Box(Modifier.fillMaxSize()) {
-        LadderList(listState)
+        PullToRefresh(viewModel.isRefreshing, onRefresh = viewModel::refresh, modifier = Modifier.fillMaxSize()) {
+            LadderList(viewModel, listState)
+        }
         ScrollToTopButton(listState, Modifier.align(Alignment.BottomEnd))
     }
 }
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun LadderList(listState: LazyListState) {
-    val viewModel = koinViewModel<LadderViewModel>()
+private fun LadderList(viewModel: LadderViewModel, listState: LazyListState) {
     val isCompact = LocalIsCompact.current
     val contentModifier = Modifier.widthIn(max = MAX_CONTENT_WIDTH).fillMaxWidth()
     val ladder = viewModel.ladder
@@ -110,7 +113,8 @@ private fun LadderList(listState: LazyListState) {
             }
         }
         when {
-            ladder == null -> if (viewModel.isFetching) item { MetaRollLoading(contentModifier) }
+            // a refresh has its own indicator
+            ladder == null -> if (viewModel.isFetching && !viewModel.isRefreshing) item { MetaRollLoading(contentModifier) }
             trainers.isEmpty() -> item {
                 Text(
                     "No trainer matches the filters",
