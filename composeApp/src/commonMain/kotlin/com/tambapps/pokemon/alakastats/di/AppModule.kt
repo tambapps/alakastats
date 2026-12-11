@@ -102,6 +102,7 @@ import com.tambapps.pokemon.alakastats.infrastructure.repository.storage.createU
 import com.tambapps.pokemon.alakastats.ui.screen.championsusage.ChampionsUsageViewModel
 import com.tambapps.pokemon.alakastats.ui.screen.championsusage.PokemonUsageViewModel
 import com.tambapps.pokemon.alakastats.infrastructure.service.TeamlyticsSerializer
+import com.tambapps.pokemon.alakastats.infrastructure.util.fetchErrorsAsExceptions
 import com.tambapps.pokemon.alakastats.ui.screen.teamlytics.detail.PokemonDetailViewModel
 import com.tambapps.pokemon.alakastats.ui.screen.teamlytics.detail.TeamPokemonStateState
 import com.tambapps.pokemon.alakastats.ui.screen.teamlytics.detail.tabs.overview.PokemonDetailOverviewModel
@@ -130,6 +131,7 @@ val appModules = listOf(module {
     single { Json { ignoreUnknownKeys = true } }
     single<HttpClient> {
         HttpClient {
+            fetchErrorsAsExceptions()
             install(ContentNegotiation) {
                 json(get<Json>())
             }

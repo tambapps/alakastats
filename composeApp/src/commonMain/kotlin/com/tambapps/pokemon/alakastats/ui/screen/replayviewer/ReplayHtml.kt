@@ -94,6 +94,13 @@ ${SHOWDOWN_STYLES.joinToString("\n") { """<link rel="stylesheet" href="$SHOWDOWN
 ${SHOWDOWN_SCRIPTS.joinToString("\n") { """<script src="$SHOWDOWN_CLIENT/$it"></script>""" }}
 <script>
   $HTML_BRIDGE_JS
+  // Showdown is down: without its scripts there is nothing to play, nor its styles to rely on
+  if (typeof Battle === 'undefined' || typeof jQuery === 'undefined') {
+    document.body.style.cssText = 'background: ${if (dark) "#222" else "#fff"}; color: ${if (dark) "#ddd" else "#222"};'
+      + ' font-family: sans-serif; text-align: center; padding: 32px 16px;';
+    document.body.textContent = "Couldn't load the replay: Pokémon Showdown couldn't be reached";
+    throw new Error("Showdown's scripts didn't load");
+  }
   var battle = new Battle({
     ${'$'}frame: $('.battle'),
     ${'$'}logFrame: $('.battle-log'),
