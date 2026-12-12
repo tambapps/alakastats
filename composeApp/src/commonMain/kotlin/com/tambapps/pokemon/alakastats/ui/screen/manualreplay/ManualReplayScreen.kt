@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -17,6 +18,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -37,6 +39,7 @@ import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -97,19 +100,41 @@ fun ManualReplayScreen(teamId: Uuid, replayReference: String?) {
         }
         is ManualReplayLoadState.Loaded -> {
             val viewModel = koinViewModel<ManualReplayViewModel> { parametersOf(state.team, state.formatData) }
-            ManualReplayForm(viewModel, state.replayToEdit)
+            val navigator = LocalAppNavigator.current
+            val resultEventBus = LocalResultEventBus.current
+            ManualReplayForm(viewModel, state.replayToEdit) { replay ->
+                resultEventBus.sendResult(replay)
+                navigator.pop()
+            }
         }
     }
 }
 
+/**
+ * The form of a manual replay
+ *
+ * @param replayToEdit the replay the form starts from, null for an empty one
+ * @param onDone what to do with the replay once complete
+ * @param sidePanel shown next to the form on a wide screen, as a last tab on a narrow one, e.g. what was read on a video
+ */
 @Composable
-private fun ManualReplayForm(viewModel: ManualReplayViewModel, replayToEdit: ReplayAnalytics?) {
+internal fun ManualReplayForm(
+    viewModel: ManualReplayViewModel,
+    replayToEdit: ReplayAnalytics?,
+    title: String = if (replayToEdit != null) "Edit Replay" else "Add Replay Manually",
+    sidePanelTitle: String = "",
+    sidePanel: (@Composable (Modifier) -> Unit)? = null,
+    onDone: (ReplayAnalytics) -> Unit,
+) {
     val navigator = LocalAppNavigator.current
-    val resultEventBus = LocalResultEventBus.current
     val snackBar = LocalSnackBar.current
     val scope = rememberCoroutineScope()
     val pages = ManualReplayPage.entries
-    val pagerState = rememberPagerState(pageCount = { pages.size })
+    val isCompact = LocalIsCompact.current
+    // the side panel is a last tab on a narrow screen
+    val panelTab = sidePanel != null && isCompact
+    val tabTitles = pages.map { it.title } + if (panelTab) listOf(sidePanelTitle) else emptyList()
+    val pagerState = rememberPagerState(pageCount = { tabTitles.size })
     LaunchedEffect(Unit) {
         if (replayToEdit != null) {
             viewModel.prepareEdition(replayToEdit)
@@ -125,47 +150,56 @@ private fun ManualReplayForm(viewModel: ManualReplayViewModel, replayToEdit: Rep
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(if (replayToEdit != null) "Edit Replay" else "Add Replay Manually") },
+                title = { Text(title) },
                 navigationIcon = { BackIconButton(onClick = onLeave) }
             )
         }
     ) { scaffoldPadding ->
         Box(modifier = Modifier.fillMaxSize().keyboardAwarePadding(scaffoldPadding)) {
-            FabLayout(
-                fab = {
-                    DoneButton(enabled = viewModel.canBuildReplayAnalytics) {
-                        val error = viewModel.validationError
-                        if (error == null) {
-                            resultEventBus.sendResult(viewModel.buildReplayAnalytics())
-                            navigator.pop()
-                        } else {
-                            // bring the user where the missing information is asked
-                            scope.launch { pagerState.animateScrollToPage(error.page.ordinal) }
-                            snackBar.show(error.message, SnackBar.Severity.ERROR)
+            Row(Modifier.fillMaxSize()) {
+                // the Done FAB at the bottom of the form, not of the side panel
+                Box(Modifier.weight(1f)) {
+                    FabLayout(
+                        fab = {
+                            DoneButton(enabled = viewModel.canBuildReplayAnalytics) {
+                                val error = viewModel.validationError
+                                if (error == null) {
+                                    onDone(viewModel.buildReplayAnalytics())
+                                } else {
+                                    // bring the user where the missing information is asked
+                                    scope.launch { pagerState.animateScrollToPage(error.page.ordinal) }
+                                    snackBar.show(error.message, SnackBar.Severity.ERROR)
+                                }
+                            }
                         }
-                    }
-                }
-            ) {
-                Column(Modifier.fillMaxSize()) {
-                    SecondaryTabRow(selectedTabIndex = pagerState.currentPage) {
-                        pages.forEachIndexed { index, page ->
-                            Tab(
-                                selected = pagerState.currentPage == index,
-                                onClick = { scope.launch { pagerState.animateScrollToPage(index) } },
-                                text = { Text(page.title) }
-                            )
-                        }
-                    }
-                    HorizontalPager(state = pagerState, modifier = Modifier.weight(1f)) { page ->
-                        // so that no page starts stuck to the tabs
-                        Box(Modifier.fillMaxSize().padding(top = 16.dp)) {
-                            when (pages[page]) {
-                                ManualReplayPage.YOU -> YouPage(viewModel)
-                                ManualReplayPage.OPPONENT -> OpponentPage(viewModel)
-                                ManualReplayPage.NOTES -> NotesPage(viewModel)
+                    ) {
+                        Column(Modifier.fillMaxSize()) {
+                            SecondaryTabRow(selectedTabIndex = pagerState.currentPage) {
+                                tabTitles.forEachIndexed { index, tabTitle ->
+                                    Tab(
+                                        selected = pagerState.currentPage == index,
+                                        onClick = { scope.launch { pagerState.animateScrollToPage(index) } },
+                                        text = { Text(tabTitle) }
+                                    )
+                                }
+                            }
+                            HorizontalPager(state = pagerState, modifier = Modifier.weight(1f)) { page ->
+                                // so that no page starts stuck to the tabs
+                                Box(Modifier.fillMaxSize().padding(top = 16.dp)) {
+                                    when (pages.getOrNull(page)) {
+                                        ManualReplayPage.YOU -> YouPage(viewModel)
+                                        ManualReplayPage.OPPONENT -> OpponentPage(viewModel)
+                                        ManualReplayPage.NOTES -> NotesPage(viewModel)
+                                        null -> sidePanel?.invoke(Modifier.fillMaxSize())
+                                    }
+                                }
                             }
                         }
                     }
+                }
+                if (sidePanel != null && !panelTab) {
+                    VerticalDivider()
+                    sidePanel(Modifier.width(SIDE_PANEL_WIDTH).fillMaxHeight())
                 }
             }
             // on the other side of the Done FAB, which completes the replay
@@ -222,6 +256,8 @@ internal fun <T> ManualPokemonGrid(
 }
 
 private const val MOBILE_POKEMONS_PER_LINE = 3
+
+private val SIDE_PANEL_WIDTH = 340.dp
 
 @Composable
 private fun OpponentPokepasteDialog(viewModel: ManualReplayViewModel) {

@@ -16,6 +16,7 @@ import com.tambapps.pokemon.alakastats.ui.screen.home.HomeViewModel
 import com.tambapps.pokemon.alakastats.ui.screen.editteam.EditTeamViewModel
 import com.tambapps.pokemon.alakastats.ui.screen.manualreplay.ManualReplayLoaderViewModel
 import com.tambapps.pokemon.alakastats.ui.screen.manualreplay.ManualReplayViewModel
+import com.tambapps.pokemon.alakastats.ui.screen.videoimport.VideoImportSession
 import com.tambapps.pokemon.alakastats.ui.screen.pokedex.PokedexViewModel
 import com.tambapps.pokemon.alakastats.ui.screen.pokedex.PokedexPokemonListViewModel
 import com.tambapps.pokemon.alakastats.ui.screen.pokedex.SpeedTiersViewModel
@@ -216,6 +217,8 @@ val appModules = listOf(module {
     singleOf(::ManageTeamlyticsListUseCase)
     singleOf(::ManageTeamlyticsUseCase)
     singleOf(::TeamlyticsSerializer)
+    // reading a video goes on while the user goes elsewhere in the app. Only the iOS app has a video recorder
+    single { VideoImportSession(getOrNull(), get(), get(), get()) }
 
     // the file picker only exists on some platforms
     factory { HomeViewModel(get(), get(), get(), getOrNull()) }

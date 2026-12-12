@@ -2,7 +2,14 @@ package com.tambapps.pokemon.alakastats.ui.screen.manualreplay
 
 import com.tambapps.pokemon.PokemonName
 import com.tambapps.pokemon.alakastats.domain.model.Format
+import com.tambapps.pokemon.alakastats.domain.model.GameOutcome
+import com.tambapps.pokemon.alakastats.domain.model.MANUAL_OPPONENT_NAME
 import com.tambapps.pokemon.alakastats.domain.model.Teamlytics
+import com.tambapps.pokemon.alakastats.domain.model.getGameOutcome
+import com.tambapps.pokemon.alakastats.domain.recorder.VideoBattleNames
+import com.tambapps.pokemon.alakastats.domain.recorder.toReplay
+import com.tambapps.pokemon.alakastats.domain.recorder.videoBattle
+import com.tambapps.pokemon.alakastats.domain.recorder.videoTeam
 import com.tambapps.pokemon.alakastats.domain.model.TeamlyticsData
 import com.tambapps.pokemon.alakastats.domain.model.UserName
 import com.tambapps.pokemon.alakastats.domain.model.isShowdownReplayUrl
@@ -157,6 +164,60 @@ class ManualReplayViewModelTest {
         assertEquals("Enter the pokepaste content, not the URL", viewModel.pokepasteError)
         assertTrue(requestedUrls.isEmpty())
         assertFalse(viewModel.isLoadingPokepaste)
+    }
+
+    @Test
+    fun theOpponentHasTheNameEntered() {
+        val viewModel = viewModel()
+        viewModel.updateOpponentName(" hyden ")
+        viewModel.updateWon(false)
+        val replay = viewModel.buildReplayAnalytics()
+        assertEquals(UserName("hyden"), replay.player2.name)
+        assertEquals(UserName("hyden"), replay.winner)
+        assertEquals(GameOutcome.LOOSE, team.getGameOutcome(replay))
+
+        // not the name of the team's player, which would make both win
+        viewModel.updateOpponentName("ME")
+        assertEquals(MANUAL_OPPONENT_NAME, viewModel.buildReplayAnalytics().player2.name)
+    }
+
+    @Test
+    fun aReplayReadFromAVideoKeepsWhatWasReadOnIt() {
+        val team = videoTeam()
+        val read = videoBattle(opponentName = "hyden").toReplay(team, VideoBattleNames(), "manual_video_abc_12", 42).replay
+        val viewModel = ManualReplayViewModel(team, null, pokepasteParser, httpClient)
+        viewModel.prepareEdition(read)
+
+        assertEquals("hyden", viewModel.opponentName)
+        assertEquals(true, viewModel.won)
+        assertFalse(viewModel.hasChanges)
+        val replay = viewModel.buildReplayAnalytics()
+        assertEquals(read.reference, replay.reference)
+        assertEquals(read.uploadTime, replay.uploadTime)
+        assertEquals(read.winner, replay.winner)
+        assertEquals(read.notes, replay.notes)
+        assertEquals(read.player1.selection, replay.player1.selection)
+        assertEquals(read.player1.megaEvolution, replay.player1.megaEvolution)
+        assertEquals(read.player1.movesUsage, replay.player1.movesUsage)
+        assertEquals(read.player2.name, replay.player2.name)
+        assertEquals(read.player2.selection, replay.player2.selection)
+        assertEquals(read.player2.megaEvolution, replay.player2.megaEvolution)
+        assertEquals(read.player2.movesUsage, replay.player2.movesUsage)
+        assertEquals(read.player2.fainted, replay.player2.fainted)
+
+        // a Pokémon no longer brought has no moves used
+        viewModel.toggleSelected(viewModel.youSelection.first())
+        assertNull(viewModel.buildReplayAnalytics().player1.movesUsage[PokemonName("pawmot")])
+    }
+
+    @Test
+    fun aReplayWhoseWinnerIsntKnownAsksIt() {
+        val team = videoTeam()
+        val read = videoBattle(winner = null).toReplay(team, VideoBattleNames(), "ref", 0).replay
+        val viewModel = ManualReplayViewModel(team, null, pokepasteParser, httpClient)
+        viewModel.prepareEdition(read)
+        assertNull(viewModel.won)
+        assertEquals(ManualReplayPage.YOU, viewModel.validationError?.page)
     }
 
     @Test

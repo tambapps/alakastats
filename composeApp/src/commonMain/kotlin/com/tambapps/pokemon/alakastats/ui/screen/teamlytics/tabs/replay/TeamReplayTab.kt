@@ -86,7 +86,11 @@ import com.tambapps.pokemon.alakastats.ui.screen.teamlytics.tabs.TeamlyticsFilte
 import com.tambapps.pokemon.alakastats.ui.service.FacingDirection
 import com.tambapps.pokemon.alakastats.ui.service.PokemonArtwork
 import com.tambapps.pokemon.alakastats.ui.service.TeraTypeImage
+import com.tambapps.pokemon.alakastats.ui.screen.videoimport.VideoBattlesSaved
+import com.tambapps.pokemon.alakastats.ui.screen.videoimport.VideoImportStatusCard
+import com.tambapps.pokemon.alakastats.ui.screen.videoimport.canImportVideos
 import com.tambapps.pokemon.alakastats.ui.theme.LocalIsCompact
+import com.tambapps.pokemon.alakastats.ui.theme.fabPadding
 import com.tambapps.pokemon.alakastats.ui.theme.warningColors
 import com.tambapps.pokemon.alakastats.util.copyToClipboard
 import com.tambapps.pokemon.alakastats.util.titlecase
@@ -103,6 +107,8 @@ fun TeamReplayTab(viewModel: TeamReplayViewModel) {
     val snackBar = LocalSnackBar.current
     // what the manual replay screen sends when coming back from it
     ResultEffect<ReplayAnalytics> { viewModel.saveManualReplay(snackBar, it) }
+    // what the video import screen saved in the team
+    ResultEffect<VideoBattlesSaved> { if (viewModel.team.id in it.teamIds) viewModel.reloadTeam() }
     FabLayout(
         fab = {
             AddReplayButton(viewModel)
@@ -117,6 +123,12 @@ fun TeamReplayTab(viewModel: TeamReplayViewModel) {
             TeamReplayTabDesktop(viewModel, scrollState)
         }
         ScrollToTopIfNeeded(viewModel, scrollState)
+        if (canImportVideos) {
+            // on the other side of the add FAB, the import going on while the user is elsewhere
+            Box(Modifier.fillMaxSize().padding(fabPadding), contentAlignment = Alignment.BottomStart) {
+                VideoImportStatusCard(viewModel.team.id)
+            }
+        }
         val replayRefToShow = viewModel.useCase.replayRefToShow
         LaunchedEffect(replayRefToShow, viewModel.isGroupBySeriesLoaded) {
             if (replayRefToShow != null && viewModel.isGroupBySeriesLoaded) {
@@ -196,6 +208,17 @@ private fun AddReplayDialog(viewModel: TeamReplayViewModel) {
         },
         confirmButton = {
             val snackBar = LocalSnackBar.current
+            if (canImportVideos) {
+                TextButton(
+                    onClick = {
+                        viewModel.hideAddReplayDialog()
+                        navigator.push(AppRoute.VideoImport(viewModel.team.id))
+                    },
+                    modifier = Modifier.padding(top = 4.dp)
+                ) {
+                    Text("From a Video")
+                }
+            }
             TextButton(
                 onClick = {
                     viewModel.hideAddReplayDialog()

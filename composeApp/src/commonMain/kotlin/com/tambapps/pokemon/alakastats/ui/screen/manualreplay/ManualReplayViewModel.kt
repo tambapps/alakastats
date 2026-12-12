@@ -15,7 +15,10 @@ import com.tambapps.pokemon.Pokemon
 import com.tambapps.pokemon.PokemonName
 import com.tambapps.pokemon.alakastats.domain.model.FormatData
 import com.tambapps.pokemon.alakastats.domain.model.GameOutcome
+import com.tambapps.pokemon.alakastats.domain.model.MANUAL_OPPONENT_NAME
 import com.tambapps.pokemon.alakastats.domain.model.MANUAL_REFERENCE_PREFIX
+import com.tambapps.pokemon.alakastats.domain.model.MANUAL_REPLAY_VERSION
+import com.tambapps.pokemon.alakastats.domain.model.manualYouName
 import com.tambapps.pokemon.alakastats.domain.model.MegaEvolution
 import com.tambapps.pokemon.alakastats.domain.model.Player
 import com.tambapps.pokemon.alakastats.domain.model.PopularTeam
@@ -42,8 +45,6 @@ import kotlin.uuid.Uuid
 internal const val MAX_OPPONENT_POKEMONS = 6
 internal const val MAX_SELECTION = 4
 internal const val LEAD_SIZE = 2
-private const val VERSION = "1.0"
-private val OPPONENT_NAME = UserName("opponent")
 
 enum class ManualReplayPage(val title: String) {
     YOU("You"),
@@ -84,9 +85,13 @@ class ManualReplayViewModel(
     var link by mutableStateOf("")
         private set
 
+    /** Empty when not known */
+    var opponentName by mutableStateOf("")
+        private set
+
     val isEditing get() = editedReplay != null
 
-    private val youName = team.sdNames.firstOrNull() ?: UserName("you")
+    private val youName = team.manualYouName
 
     // the replay being edited, if we're not creating a new one
     private var editedReplay: ReplayAnalytics? = null
@@ -100,6 +105,7 @@ class ManualReplayViewModel(
         won,
         notes,
         link,
+        opponentName,
     )
 
     // the empty form, or the replay being edited once restored
@@ -115,9 +121,15 @@ class ManualReplayViewModel(
         }
         editedReplay = replay
         val (youPlayer, opponentPlayer) = team.getPlayers(replay)
-        won = team.getGameOutcome(replay) == GameOutcome.WIN
+        // e.g. a replay read from a video whose winner wasn't found
+        won = when (team.getGameOutcome(replay)) {
+            GameOutcome.WIN -> true
+            GameOutcome.LOOSE -> false
+            GameOutcome.UNKNOWN -> null
+        }
         notes = replay.notes.orEmpty()
         link = replay.url.orEmpty()
+        opponentName = opponentPlayer.name.takeUnless { it.matches(MANUAL_OPPONENT_NAME) }?.value.orEmpty()
 
         opponentPokemonStates.addAll(
             opponentPlayer.teamPreview.pokemons.map { OpponentPokemonState(it.name) }
@@ -203,6 +215,16 @@ class ManualReplayViewModel(
     fun updateLink(link: String) {
         this.link = link
     }
+
+    fun updateOpponentName(opponentName: String) {
+        this.opponentName = opponentName
+    }
+
+    // the team's player keeps their name, the opponent being the other one
+    private val opponentUserName
+        get() = opponentName.trim().takeIf { it.isNotEmpty() }?.let(::UserName)
+            ?.takeUnless { it.matches(youName) }
+            ?: MANUAL_OPPONENT_NAME
 
     fun showSelectPokemonDialog() {
         showSelectPokemonDialog = true
@@ -393,10 +415,10 @@ class ManualReplayViewModel(
         uploadTime = editedReplay?.uploadTime ?: Clock.System.now().epochSeconds,
         format = team.format.id,
         rating = null,
-        version = VERSION,
+        version = MANUAL_REPLAY_VERSION,
         winner = when (won) {
             true -> youName
-            false -> OPPONENT_NAME
+            false -> opponentUserName
             null -> null
         },
         url = link.trim().takeIf { it.isNotEmpty() },
@@ -409,16 +431,18 @@ class ManualReplayViewModel(
         name = youName,
         teamPreviewPokemons = youPokemonStates.map { TeamPreviewPokemon(it.name, it.pokemon.level) },
         selection = youSelection.map { it.name },
-        megaEvolution = megaEvolutionOf(youPokemonStates)
+        megaEvolution = megaEvolutionOf(youPokemonStates),
+        edited = editedReplay?.let { team.getPlayers(it).first },
     )
 
     private fun opponentPlayer() = emptyPlayer(
-        name = OPPONENT_NAME,
+        name = opponentUserName,
         teamPreviewPokemons = opponentPokemonStates.map {
             TeamPreviewPokemon(it.name, team.format.pokemonLevel)
         },
         selection = opponentSelection.map { it.name },
-        megaEvolution = megaEvolutionOf(opponentPokemonStates)
+        megaEvolution = megaEvolutionOf(opponentPokemonStates),
+        edited = editedReplay?.let { team.getPlayers(it).second },
     )
 
     private fun megaEvolutionOf(playerStates: List<ManualPokemonState>) =
@@ -426,12 +450,16 @@ class ManualReplayViewModel(
             pokemonState.megaStone?.let { MegaEvolution(pokemonState.name, it) }
         }
 
-    // only what was entered on this screen is known, everything else is left empty
+    /**
+     * Only what was entered on this screen is known, everything else is left empty. But the moves used and the Pokémon
+     * that fainted of the [edited] player, e.g. read from a video, are kept for the Pokémon still brought
+     */
     private fun emptyPlayer(
         name: UserName,
         teamPreviewPokemons: List<TeamPreviewPokemon>,
         selection: List<PokemonName> = emptyList(),
-        megaEvolution: MegaEvolution? = null
+        megaEvolution: MegaEvolution? = null,
+        edited: Player? = null,
     ) = Player(
         name = name,
         teamPreview = TeamPreview(teamPreviewPokemons),
@@ -441,7 +469,8 @@ class ManualReplayViewModel(
         terastallization = null,
         megaEvolution = megaEvolution,
         ots = null,
-        movesUsage = emptyMap()
+        movesUsage = edited?.movesUsage.orEmpty().filterKeys { pokemon -> selection.any { it.baseMatches(pokemon) } },
+        fainted = edited?.fainted.orEmpty().filter { pokemon -> selection.any { it.baseMatches(pokemon) } },
     )
 }
 

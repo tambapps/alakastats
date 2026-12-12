@@ -52,6 +52,8 @@ import com.tambapps.pokemon.alakastats.ui.screen.quizzes.SpeedStatQuizSetupScree
 import com.tambapps.pokemon.alakastats.ui.screen.teamlytics.TeamlyticsScreen
 import com.tambapps.pokemon.alakastats.ui.screen.teamlytics.TeamlyticsTab
 import com.tambapps.pokemon.alakastats.ui.screen.teamlytics.detail.PokemonDetailsScreen
+import com.tambapps.pokemon.alakastats.ui.screen.videoimport.VideoBattleReviewScreen
+import com.tambapps.pokemon.alakastats.ui.screen.videoimport.VideoImportScreen
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
@@ -138,6 +140,14 @@ sealed interface AppRoute : NavKey {
     /** @param replayReference the manual replay to edit, null to create one */
     @Serializable
     data class ManualReplay(val teamId: Uuid, val replayReference: String? = null) : AppRoute
+
+    /** @param teamId the team it was opened from, null from the navigation drawer */
+    @Serializable
+    data class VideoImport(val teamId: Uuid? = null) : AppRoute
+
+    /** @param index the battle of the video being imported */
+    @Serializable
+    data class VideoImportBattle(val index: Int) : AppRoute
 
     @Serializable
     data object Quizzes : AppRoute
@@ -272,6 +282,8 @@ fun AppNavDisplay(startRoutes: List<AppRoute>, backStackEffect: @Composable (Nav
                     entry<AppRoute.EditTeam> { EditTeamScreen(it.teamId, it.redirectToTeamlytics) }
                     entry<AppRoute.PokemonDetails> { PokemonDetailsScreen(it.teamId, PokemonName(it.pokemonName)) }
                     entry<AppRoute.ManualReplay> { ManualReplayScreen(it.teamId, it.replayReference) }
+                    entry<AppRoute.VideoImport> { VideoImportScreen(it.teamId) }
+                    entry<AppRoute.VideoImportBattle> { VideoBattleReviewScreen(it.index) }
                     entry<AppRoute.Quizzes> { QuizzesHomeScreen() }
                     entry<AppRoute.NatureQuizSetup> { NatureQuizSetupScreen() }
                     entry<AppRoute.NatureQuiz> { NatureQuizScreen(it.natures, it.direction) }

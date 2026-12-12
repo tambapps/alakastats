@@ -129,6 +129,8 @@ class TeamlyticsViewModel(
         }
     }
 
+    override suspend fun reload() = refreshTeam()
+
     private fun loadTeam() {
         scope.launch {
             val teamlyticsResult = useCase.get(teamId)

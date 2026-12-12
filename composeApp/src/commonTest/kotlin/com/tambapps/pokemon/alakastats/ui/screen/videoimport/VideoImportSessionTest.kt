@@ -1,0 +1,183 @@
+package com.tambapps.pokemon.alakastats.ui.screen.videoimport
+
+import arrow.core.Either
+import arrow.core.left
+import arrow.core.right
+import com.tambapps.pokemon.alakastats.domain.error.GetPokemonDataError
+import com.tambapps.pokemon.alakastats.domain.error.GetTeamlyticsError
+import com.tambapps.pokemon.alakastats.domain.error.TeamlyticsNotFound
+import com.tambapps.pokemon.alakastats.domain.model.Pokedex
+import com.tambapps.pokemon.alakastats.domain.model.Teamlytics
+import com.tambapps.pokemon.alakastats.domain.model.TeamlyticsPreview
+import com.tambapps.pokemon.alakastats.domain.recorder.VideoBattle
+import com.tambapps.pokemon.alakastats.domain.recorder.VideoReadProgress
+import com.tambapps.pokemon.alakastats.domain.recorder.preview
+import com.tambapps.pokemon.alakastats.domain.recorder.videoBattle
+import com.tambapps.pokemon.alakastats.domain.recorder.videoTeam
+import com.tambapps.pokemon.alakastats.domain.repository.PokedexRepository
+import com.tambapps.pokemon.alakastats.domain.repository.TeamlyticsRepository
+import com.tambapps.pokemon.alakastats.domain.usecase.AddReplaysToTeamUseCase
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlin.uuid.Uuid
+
+class VideoImportSessionTest {
+
+    private class MemoryRepository(vararg teams: Teamlytics) : TeamlyticsRepository {
+        val teams = teams.associateBy { it.id }.toMutableMap()
+
+        override suspend fun list() = teams.values.toList()
+        override suspend fun get(id: Uuid): Either<GetTeamlyticsError, Teamlytics> =
+            teams[id]?.right() ?: TeamlyticsNotFound(id).left()
+        override suspend fun listPreviews(): List<TeamlyticsPreview> = teams.values.map { it.preview() }
+        override suspend fun save(teamlytics: Teamlytics, base: Teamlytics?): Either<GetTeamlyticsError, Teamlytics> {
+            teams[teamlytics.id] = teamlytics
+            return teamlytics.right()
+        }
+        override suspend fun delete(teamlytics: Teamlytics) { teams.remove(teamlytics.id) }
+        override suspend fun delete(id: Uuid) { teams.remove(id) }
+    }
+
+    // the ids being the names, an empty Pokédex is enough
+    private val pokedexRepository = object : PokedexRepository {
+        override suspend fun getPokedex(): Either<GetPokemonDataError, Pokedex> =
+            Pokedex("gen9championsvgc2026regmc", emptyList(), emptyList(), emptyList(), emptyList(), emptyList()).right()
+    }
+
+    private val team = videoTeam()
+    private val otherTeam = videoTeam(paste = "Garchomp @ Choice Scarf\nAbility: Rough Skin\n- Earthquake")
+
+    // its coroutines are run by runCurrent, advanceUntilIdle leaving those of the background scope
+    private fun TestScope.session(repository: MemoryRepository) =
+        VideoImportSession(null, pokedexRepository, repository, AddReplaysToTeamUseCase(repository), scope = backgroundScope)
+
+    private fun VideoImportSession.read(vararg battles: VideoBattle) =
+        start("battles.mp4", videoSize = { 1000 }, preferredTeamId = null) { _, onProgress ->
+            onProgress(VideoReadProgress(600.0, 600.0))
+            battles.toList()
+        }
+
+    @Test
+    fun theBattlesReadAreInTheTeamsTheyWerePlayedWith() = runTest {
+        val repository = MemoryRepository(team, otherTeam)
+        val session = session(repository)
+        session.read(videoBattle(), videoBattle(warnings = listOf("1 lead of the opponent found instead of 2"), startSeconds = 500.0))
+        runCurrent()
+
+        val read = assertIs<VideoImportState.Read>(session.state.value)
+        assertEquals("battles.mp4", read.videoName)
+        val (first, second) = read.battles
+        assertEquals(team.id, first.team?.id)
+        assertTrue(first.checked)
+        assertTrue(first.isReady)
+        // read again, a battle has the same reference
+        assertTrue(first.replay!!.reference.startsWith("manual_video_"))
+        assertFalse(second.isReady)
+        assertEquals(2, read.toSave.size)
+
+        val result = session.save()
+        assertEquals(2, result.saved)
+        assertEquals(setOf(team.id), result.teamIds)
+        assertEquals(2, repository.teams.getValue(team.id).replays.size)
+        val saved = assertIs<VideoImportState.Read>(session.state.value)
+        assertTrue(saved.battles.all { it.saved })
+        assertTrue(saved.toSave.isEmpty())
+    }
+
+    @Test
+    fun aBattleOfNoTeamIsLeftOutUntilOneIsChosen() = runTest {
+        val repository = MemoryRepository(otherTeam)
+        val session = session(repository)
+        session.read(videoBattle())
+        runCurrent()
+
+        val battle = assertIs<VideoImportState.Read>(session.state.value).battles.single()
+        assertNull(battle.team)
+        assertFalse(battle.checked)
+        assertEquals("Choose the team this battle was played with", battle.missing)
+
+        session.setTeam(0, otherTeam.id)
+        val chosen = assertIs<VideoImportState.Read>(session.state.value).battles.single()
+        assertEquals(otherTeam.id, chosen.team?.id)
+        assertTrue(chosen.checked)
+    }
+
+    @Test
+    fun aReviewedBattleIsReady() = runTest {
+        val session = session(MemoryRepository(team))
+        session.read(videoBattle(winner = null))
+        runCurrent()
+
+        val battle = assertIs<VideoImportState.Read>(session.state.value).battles.single()
+        assertEquals("Tell whether you won or lost", battle.missing)
+        // saving it is refused until the user tells it
+        assertEquals(0, session.save().saved)
+
+        session.updateReplay(0, battle.replay!!.copy(winner = battle.replay.player1.name))
+        val reviewed = assertIs<VideoImportState.Read>(session.state.value).battles.single()
+        assertTrue(reviewed.reviewed)
+        assertTrue(reviewed.isReady)
+        assertEquals(1, session.save().saved)
+    }
+
+    @Test
+    fun aBattleAlreadyInItsTeamIsntAddedTwice() = runTest {
+        val repository = MemoryRepository(team)
+        val first = session(repository)
+        first.read(videoBattle())
+        runCurrent()
+        first.save()
+
+        val second = session(repository)
+        second.read(videoBattle())
+        runCurrent()
+        val result = second.save()
+        assertEquals(0, result.saved)
+        assertEquals(1, result.alreadyThere)
+        assertEquals(1, repository.teams.getValue(team.id).replays.size)
+    }
+
+    @Test
+    fun cancellingStopsTheReading() = runTest {
+        val session = session(MemoryRepository(team))
+        val neverDone = CompletableDeferred<List<VideoBattle>>()
+        session.start("battles.mp4", videoSize = { 1000 }, preferredTeamId = null) { _, _ -> neverDone.await() }
+        runCurrent()
+        assertIs<VideoImportState.Reading>(session.state.value)
+
+        session.cancel()
+        runCurrent()
+        assertEquals(VideoImportState.Idle, session.state.value)
+    }
+
+    @Test
+    fun aVideoThatCantBeReadIsTold() = runTest {
+        val session = session(MemoryRepository(team))
+        session.start("battles.mp4", videoSize = { 1000 }, preferredTeamId = null) { _, _ -> error("no video track") }
+        runCurrent()
+        assertEquals(VideoImportState.Failed("battles.mp4", "no video track"), session.state.value)
+    }
+
+    @Test
+    fun theProgressIsTold() = runTest {
+        val session = session(MemoryRepository(team))
+        val progressTold = CompletableDeferred<Unit>()
+        val neverDone = CompletableDeferred<List<VideoBattle>>()
+        session.start("battles.mp4", videoSize = { 1000 }, preferredTeamId = null) { _, onProgress ->
+            onProgress(VideoReadProgress(150.0, 600.0))
+            progressTold.complete(Unit)
+            neverDone.await()
+        }
+        progressTold.await()
+        val reading = assertIs<VideoImportState.Reading>(session.state.value)
+        assertEquals(0.25, reading.progress?.fraction)
+    }
+}

@@ -28,4 +28,7 @@ interface ManageTeamReplaysUseCase: ManageReplayFiltersUseCase, ConsultTeamlytic
     /** Changes the team's Showdown names, e.g. to add a player's of the unidentified replays */
     suspend fun setSdNames(names: List<UserName>): Either<DomainError, Unit>
 
+    /** Loads the team again, changed from outside of it, e.g. by replays imported from a video */
+    suspend fun reload() {}
+
 }

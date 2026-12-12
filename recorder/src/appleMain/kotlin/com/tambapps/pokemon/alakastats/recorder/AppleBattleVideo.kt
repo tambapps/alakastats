@@ -11,11 +11,14 @@ import kotlinx.cinterop.get
 import kotlinx.cinterop.readBytes
 import kotlinx.cinterop.reinterpret
 import kotlinx.cinterop.useContents
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.withContext
 import platform.AVFoundation.AVAssetImageGenerator
@@ -102,6 +105,11 @@ class AppleBattleVideo(path: String, private val workers: Int = 6) : BattleVideo
                 val frames = mutableListOf<Deferred<FrameText>>()
                 var nextT = 0.0
                 while (true) {
+                    // cancelled, e.g. the user stopped it
+                    if (!isActive) {
+                        reader.cancelReading()
+                        ensureActive()
+                    }
                     val sample = output.copyNextSampleBuffer() ?: break
                     val t = CMTimeGetSeconds(CMSampleBufferGetPresentationTimeStamp(sample))
                     val pixels = CMSampleBufferGetImageBuffer(sample)
@@ -111,7 +119,13 @@ class AppleBattleVideo(path: String, private val workers: Int = 6) : BattleVideo
                     }
                     while (nextT <= t) nextT += intervalSeconds
                     onProgress(t)
-                    slots.acquire()
+                    try {
+                        slots.acquire()
+                    } catch (e: CancellationException) {
+                        CFRelease(sample)
+                        reader.cancelReading()
+                        throw e
+                    }
                     frames += async {
                         try {
                             FrameText(t, readText(pixels))

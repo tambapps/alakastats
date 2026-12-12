@@ -67,6 +67,11 @@ class TeamReplayViewModel(
 
     val hasNoReplaysToShow get() = team.replays.isEmpty() && !isLoading
 
+    /** The team changed from outside of it, e.g. by replays imported from a video */
+    fun reloadTeam() {
+        scope.launch { useCase.reload() }
+    }
+
     // only the display order: nothing is saved nor synced, and the stats stay the same
     var sort by mutableStateOf(ReplaySort())
         private set

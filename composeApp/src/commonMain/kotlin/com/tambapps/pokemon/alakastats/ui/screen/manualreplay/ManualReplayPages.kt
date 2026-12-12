@@ -101,6 +101,14 @@ internal fun NotesPage(viewModel: ManualReplayViewModel) {
     ) {
         PageHeader("Write down anything worth remembering about this game.")
         OutlinedTextField(
+            value = viewModel.opponentName,
+            onValueChange = viewModel::updateOpponentName,
+            modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+            label = { Text("Opponent's name (optional)") },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+        )
+        OutlinedTextField(
             value = viewModel.link,
             onValueChange = viewModel::updateLink,
             modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),

@@ -109,6 +109,14 @@ enum class GameOutcome {
 // manually entered replays have no showdown replay to refer to, so their reference is generated
 const val MANUAL_REFERENCE_PREFIX = "manual_"
 
+const val MANUAL_REPLAY_VERSION = "1.0"
+
+/** The name of the opponent of a manual replay, when it isn't known */
+val MANUAL_OPPONENT_NAME = UserName("opponent")
+
+/** The name of the team's player in its manual replays */
+val Teamlytics.manualYouName get() = sdNames.firstOrNull() ?: UserName("you")
+
 /**
  * Whether the link is a showdown replay, that the app can fetch and show. Any other link (e.g. a YouTube video of a
  * manual replay) is only opened
