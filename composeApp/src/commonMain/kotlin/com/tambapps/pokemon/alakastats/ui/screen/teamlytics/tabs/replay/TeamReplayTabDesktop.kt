@@ -223,6 +223,7 @@ private fun HeadRow(
             ViewReplayButton(team, replay, replayUrl)
         }
         Spacer(Modifier.width(20.dp))
+        MovesUsedButton(team, replay, Modifier.padding(end = 20.dp))
 
         if (viewModel != null) {
             val isMenuExpandedState = remember { mutableStateOf(false) }

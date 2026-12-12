@@ -187,6 +187,7 @@ fun ReplayCompact(
             } else if (replay.url != null) {
                 ViewReplayButton(team, replay, replay.url, modifier = Modifier.align(Alignment.CenterHorizontally))
             }
+            MovesUsedButton(team, replay, Modifier.align(Alignment.CenterHorizontally).padding(top = 8.dp))
             Spacer(Modifier.height(8.dp))
 
             if (isUnidentified && viewModel != null) {
