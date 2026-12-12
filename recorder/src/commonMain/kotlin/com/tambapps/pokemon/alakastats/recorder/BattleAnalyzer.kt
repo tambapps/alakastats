@@ -1,0 +1,330 @@
+package com.tambapps.pokemon.alakastats.recorder
+
+import com.tambapps.pokemon.alakastats.recorder.BattleEvent.Kind
+import kotlin.math.abs
+
+/**
+ * Finds the battles in the text of a video, the game being in French, and makes their sheets
+ *
+ * A battle goes from its team preview to the menu shown after it ("Continuer de combattre")
+ */
+class BattleAnalyzer(private val dex: RecorderDex) {
+
+    private class PreviewRow(val species: RecorderDex.Entry, val item: RecorderDex.Entry?, val line: TextLine)
+
+    private class Preview(
+        val t: Double,
+        val rows: List<PreviewRow>,
+        val playerName: String?,
+        val opponentName: String?,
+        val format: String?,
+    )
+
+    private class Segment(val start: Double) {
+        val previews = mutableListOf<Preview>()
+        val frames = mutableListOf<FrameText>()
+        var end = start
+    }
+
+    suspend fun analyze(frames: List<FrameText>, video: BattleVideo): List<RecordedBattle> =
+        segments(frames).map { battle(it, video) }
+
+    // segmentation
+
+    private fun segments(frames: List<FrameText>): List<Segment> {
+        val segments = mutableListOf<Segment>()
+        var current: Segment? = null
+        for (frame in frames) {
+            val preview = preview(frame)
+            if (preview != null) {
+                if (current != null && current.frames.isNotEmpty()) {
+                    segments.add(current) // a new preview without the menu of the previous battle
+                    current = null
+                }
+                val segment = current ?: Segment(frame.t).also { current = it }
+                segment.previews.add(preview)
+                segment.end = frame.t
+            } else if (isEndMenu(frame)) {
+                if (current != null && current.frames.isNotEmpty()) {
+                    current.end = frame.t
+                    segments.add(current)
+                    current = null
+                }
+            } else if (current != null) {
+                current.frames.add(frame)
+                current.end = frame.t
+            }
+        }
+        current?.takeIf { it.frames.isNotEmpty() }?.let(segments::add)
+        return segments
+    }
+
+    /** the team preview has the 6 Pokémon of the player and their items in a column on the left */
+    private fun preview(frame: FrameText): Preview? {
+        val left = frame.lines.filter { it.midX < 0.34 && it.y > 0.12 && it.y < 0.85 }
+        val speciesLines = mutableListOf<Pair<TextLine, RecorderDex.Entry>>()
+        val itemLines = mutableListOf<Pair<TextLine, RecorderDex.Entry>>()
+        for (line in left) {
+            val item = dex.item(line.text, minScore = 0.85)
+            if (item != null) {
+                itemLines.add(line to item)
+            } else {
+                dex.species(line.text)?.let { speciesLines.add(line to it) }
+            }
+        }
+        if (speciesLines.size < 4 || itemLines.size < 3) return null
+        val rows = speciesLines.sortedBy { it.first.y }.map { (line, species) ->
+            val item = itemLines.firstOrNull { it.first.y > line.y && it.first.y - line.y < 0.08 }?.second
+            PreviewRow(species, item, line)
+        }
+        val header = frame.lines.filter { it.y > 0.06 && it.y < 0.14 }
+        return Preview(
+            t = frame.t,
+            rows = rows,
+            playerName = header.firstOrNull { it.midX < 0.3 }?.text,
+            opponentName = header.firstOrNull { it.midX > 0.75 }?.text,
+            format = frame.lines.firstOrNull { it.y < 0.07 && fold(it.text).contains("combat") }?.text,
+        )
+    }
+
+    private fun isEndMenu(frame: FrameText) = frame.lines.any {
+        val text = fold(it.text)
+        text.contains("continuer de combattre") || text.contains("arreter de combattre")
+    }
+
+    // battle
+
+    private suspend fun battle(segment: Segment, video: BattleVideo): RecordedBattle {
+        val warnings = mutableListOf<String>()
+        // the last of the most complete previews: the selection is final at the end of the preview
+        val best = segment.previews.maxWith(compareBy<Preview> { it.rows.size }.thenBy { it.t })
+        if (best.rows.size < 6) warnings.add("only ${best.rows.size} of the 6 Pokémon of the player were read")
+
+        val events = events(segment.frames, best.playerName)
+
+        // the selection: the Pokémon with a white band in the preview, and those seen in battle
+        val picked = best.rows.map { video.whiteShare(best.t, selectionBand(it)) > 0.12 }.toMutableList()
+        for (id in seen(events, segment.frames)) {
+            val row = best.rows.indexOfFirst { it.species.id == id }
+            if (row < 0 || picked[row]) continue
+            picked[row] = true
+            warnings.add("${best.rows[row].species.name} seen in battle but not found selected in the preview")
+        }
+        // the leads: the first Pokémon sent out
+        val leads = sentOutFirst(events, Side.PLAYER)
+        if (leads.size < 2) warnings.add("${leads.size} leads of the player found instead of 2")
+        val team = best.rows.mapIndexed { index, row ->
+            TeamMember(
+                speciesId = row.species.id, species = row.species.name,
+                itemId = row.item?.id, item = row.item?.name,
+                picked = picked[index], lead = row.species.id in leads,
+            )
+        }
+        val picks = leads + team.filter { it.picked && it.speciesId !in leads }.map { it.speciesId }
+        if (picks.size != 4) warnings.add("${picks.size} Pokémon of the player found selected instead of 4")
+
+        val opponentLeads = sentOutFirst(events, Side.OPPONENT).takeIf { it.size == 2 }
+            ?: firstActive(segment.frames, opponent = true)
+        if (opponentLeads.size < 2) warnings.add("${opponentLeads.size} leads of the opponent found instead of 2")
+        val revealed = revealed(events, opponentLeads, segment.frames)
+        if (revealed.size > 4) warnings.add("${revealed.size} Pokémon of the opponent seen, more than 4: some are misread")
+
+        val (winner, winnerSource) = winner(events, segment.frames, best.playerName, best.opponentName)
+        if (winner == null) warnings.add("winner not found")
+
+        return RecordedBattle(
+            startSeconds = segment.start,
+            endSeconds = segment.end,
+            format = best.format,
+            player = PlayerSide(best.playerName, team, picks, leads),
+            opponent = OpponentSide(
+                name = best.opponentName,
+                revealed = revealed,
+                leads = opponentLeads,
+                previewImages = best.rows.mapNotNull { video.cropPng(best.t, opponentCell(it)) },
+            ),
+            winner = winner,
+            winnerSource = winnerSource,
+            events = events,
+            warnings = warnings,
+        )
+    }
+
+    /** left of the name of a Pokémon brought: a white band with its number, none for the others */
+    private fun selectionBand(row: PreviewRow) = Box(x = 0.035, y = row.line.y - 0.005, w = 0.045, h = 0.08)
+
+    /** the Pokémon of the opponent on the same row, in the column on the right */
+    private fun opponentCell(row: PreviewRow) = Box(x = 0.808, y = row.line.y - 0.025, w = 0.16, h = 0.115)
+
+    /** the Pokémon of the first message sending out Pokémon of the side: "Pohmarmotte et Farfaduvet ! Go !" */
+    private fun sentOutFirst(events: List<BattleEvent>, side: Side): List<String> {
+        val first = events.firstOrNull { it.kind == Kind.SWITCH_IN && it.side == side } ?: return emptyList()
+        return events.filter { it.kind == Kind.SWITCH_IN && it.side == side && it.text == first.text }
+            .mapNotNull { it.speciesId }
+    }
+
+    /** the ids of the Pokémon of the player seen in battle, in the order they were first seen */
+    private fun seen(events: List<BattleEvent>, frames: List<FrameText>): List<String> {
+        val seen = events.filter { it.side == Side.PLAYER }.mapNotNull { e -> e.speciesId?.let { e.seconds to it } } +
+            frames.flatMap { frame -> activeNames(frame, opponent = false).map { frame.t to it.id } }
+        return seen.sortedBy { it.first }.map { it.second }.distinct()
+    }
+
+    // field
+
+    /** the names on the HP bars: the opponent's at the top right, the player's at the bottom left */
+    private fun activeNames(frame: FrameText, opponent: Boolean) = frame.lines
+        .filter { if (opponent) it.y < 0.13 && it.x > 0.7 else it.y > 0.84 && it.midX < 0.55 }
+        .mapNotNull { dex.species(it.text, minScore = 0.85) }
+
+    /** the Pokémon on the HP bars in the first seconds they are shown */
+    private fun firstActive(frames: List<FrameText>, opponent: Boolean): List<String> {
+        val first = frames.indexOfFirst { activeNames(it, opponent).isNotEmpty() }
+        if (first < 0) return emptyList()
+        return frames.drop(first).takeWhile { it.t - frames[first].t < 5 }
+            .flatMap { activeNames(it, opponent) }.map { it.id }.distinct().take(2)
+    }
+
+    // messages
+
+    private companion object {
+        val OPPONENT_MOVE = Regex("""^(?:le |la |l' ?)(.+?) ennemie? utilise (.+?) ?!$""")
+        val OPPONENT_FAINT = Regex("""^(?:le |la |l' ?)(.+?) ennemie? est k\.? ?o\.? ?!$""")
+        val OPPONENT_MEGA = Regex("""^(?:le |la |l' ?)(.+?) ennemie? mega-evolue""")
+        val PLAYER_MEGA = Regex("""^(.+?) mega-evolue""")
+        val PLAYER_FAINT = Regex("""^(.+?) est k\.? ?o\.? ?!$""")
+        val PLAYER_MOVE = Regex("""^(.+?) utilise (.+?) ?!$""")
+        val SEND_OUT = Regex("""^(.+?) envoie (.+?)(?: et (.+?))? ?!$""")
+        val LOST = Regex("""^(.+?) a perdu ?!$""")
+        val GO = Regex("""^(.+?) ?! go ?!$""")
+        val POPUP = Regex("""^(.+?) de (.+)$""")
+        val ARTICLES = listOf("le ", "la ", "l'")
+    }
+
+    private fun events(frames: List<FrameText>, playerName: String?): List<BattleEvent> {
+        val events = mutableListOf<BattleEvent>()
+        fun add(frame: FrameText, kind: Kind, side: Side?, species: RecorderDex.Entry?, detail: String?, text: String) {
+            // a message stays on screen for several frames
+            if (events.any {
+                    it.kind == kind && it.side == side && it.speciesId == species?.id && it.detail == detail &&
+                        frame.t - it.seconds < 8
+                }) return
+            events.add(BattleEvent(frame.t, kind, side, species?.id, detail, text))
+        }
+        val player = playerName?.let(::fold)
+
+        for (frame in frames) {
+            for (line in frame.lines) {
+                val text = fold(line.text)
+                OPPONENT_MOVE.matchEntire(text)?.let { m ->
+                    species(m.groupValues[1])?.let { add(frame, Kind.MOVE, Side.OPPONENT, it, dex.move(m.groupValues[2])?.id, line.text) }
+                } ?: OPPONENT_FAINT.matchEntire(text)?.let { m ->
+                    species(m.groupValues[1])?.let { add(frame, Kind.FAINT, Side.OPPONENT, it, null, line.text) }
+                } ?: OPPONENT_MEGA.find(text)?.let { m ->
+                    species(m.groupValues[1])?.let { add(frame, Kind.MEGA, Side.OPPONENT, it, null, line.text) }
+                } ?: PLAYER_MEGA.find(text)?.let { m ->
+                    species(m.groupValues[1])?.let { add(frame, Kind.MEGA, Side.PLAYER, it, null, line.text) }
+                } ?: PLAYER_FAINT.matchEntire(text)?.let { m ->
+                    species(m.groupValues[1])?.let { add(frame, Kind.FAINT, Side.PLAYER, it, null, line.text) }
+                } ?: SEND_OUT.matchEntire(text)?.let { m ->
+                    val side = if (m.groupValues[1] == player) Side.PLAYER else Side.OPPONENT
+                    listOf(m.groupValues[2], m.groupValues[3]).mapNotNull(::species)
+                        .forEach { add(frame, Kind.SWITCH_IN, side, it, null, line.text) }
+                } ?: GO.matchEntire(text)?.let { m ->
+                    // "Pohmarmotte et Farfaduvet ! Go !"
+                    m.groupValues[1].split(" et ").mapNotNull(::species)
+                        .forEach { add(frame, Kind.SWITCH_IN, Side.PLAYER, it, null, line.text) }
+                } ?: PLAYER_MOVE.matchEntire(text)?.let { m ->
+                    species(m.groupValues[1])?.let { add(frame, Kind.MOVE, Side.PLAYER, it, dex.move(m.groupValues[2])?.id, line.text) }
+                } ?: LOST.matchEntire(text)?.let { m ->
+                    add(frame, Kind.LOST, null, null, m.groupValues[1], line.text)
+                } ?: popup(line, frame)?.let { (kind, detail, owner) ->
+                    add(frame, kind, if (line.midX > 0.5) Side.OPPONENT else Side.PLAYER, owner, detail, line.text)
+                }
+            }
+        }
+        return events
+    }
+
+    /** a species named in a message, maybe with a title: "Métalosse le Compétiteur", "Paragruel l'Endormi" */
+    private fun species(text: String): RecorderDex.Entry? {
+        if (text.isBlank()) return null
+        val name = text.removePrefix("mega-")
+        dex.species(name)?.let { return it }
+        val words = name.split(" ")
+        for (count in words.size - 1 downTo 1) {
+            dex.species(words.take(count).joinToString(" "), minScore = 0.85)?.let { return it }
+        }
+        return null
+    }
+
+    /** the ability or item shown in a banner: "Intimidation de Drattak", on one line or two */
+    private fun popup(line: TextLine, frame: FrameText): Triple<Kind, String, RecorderDex.Entry>? {
+        fun read(what: String, owner: String): Triple<Kind, String, RecorderDex.Entry>? {
+            val pokemon = dex.species(owner, minScore = 0.85) ?: return null
+            dex.ability(what, minScore = 0.85)?.let { return Triple(Kind.ABILITY, it.id, pokemon) }
+            dex.item(what, minScore = 0.85)?.let { return Triple(Kind.ITEM, it.id, pokemon) }
+            return null
+        }
+        val text = fold(line.text)
+        POPUP.matchEntire(text)?.let { m -> read(m.groupValues[1], m.groupValues[2])?.let { return it } }
+        // the name of the ability, and "de Drattak" just below
+        val below = frame.lines.firstOrNull { abs(it.midX - line.midX) < 0.06 && it.y > line.y && it.y - line.y < 0.07 }
+            ?: return null
+        val owner = fold(below.text)
+        if (!owner.startsWith("de ")) return null
+        return read(text, owner.removePrefix("de "))
+    }
+
+    private fun revealed(events: List<BattleEvent>, leads: List<String>, frames: List<FrameText>): List<RevealedPokemon> {
+        val start = frames.firstOrNull()?.t ?: 0.0
+        val seen = leads.map { start to it } +
+            frames.flatMap { frame -> activeNames(frame, opponent = true).map { frame.t to it.id } } +
+            events.filter { it.side == Side.OPPONENT }.mapNotNull { e -> e.speciesId?.let { e.seconds to it } }
+        val firstSeen = linkedMapOf<String, Double>()
+        for ((seconds, id) in seen.sortedBy { it.first }) firstSeen.getOrPut(id) { seconds }
+
+        return firstSeen.mapNotNull { (id, seconds) ->
+            val entry = dex.species.firstOrNull { it.id == id } ?: return@mapNotNull null
+            val own = events.filter { it.side == Side.OPPONENT && it.speciesId == id }
+            RevealedPokemon(
+                speciesId = id,
+                species = entry.name,
+                firstSeenSeconds = seconds,
+                abilityIds = own.filter { it.kind == Kind.ABILITY }.mapNotNull { it.detail }.distinct(),
+                itemIds = own.filter { it.kind == Kind.ITEM }.mapNotNull { it.detail }.distinct(),
+                megaEvolved = own.any { it.kind == Kind.MEGA },
+                fainted = own.any { it.kind == Kind.FAINT },
+            )
+        }
+    }
+
+    private fun winner(
+        events: List<BattleEvent>,
+        frames: List<FrameText>,
+        playerName: String?,
+        opponentName: String?,
+    ): Pair<Side?, String?> {
+        val lost = events.lastOrNull { it.kind == Kind.LOST }
+        if (lost?.detail != null) {
+            // "Le Dresseur a perdu !"
+            val loser = ARTICLES.fold(lost.detail) { name, article -> name.removePrefix(article) }
+            if (playerName != null && similarity(fold(playerName), loser) > 0.8) return Side.OPPONENT to "message: ${lost.text}"
+            if (opponentName != null && similarity(fold(opponentName), loser) > 0.8) return Side.PLAYER to "message: ${lost.text}"
+        }
+        // the result screen: VICTOIRE on the side of the winner, the player being on the left
+        for (frame in frames.asReversed()) {
+            for (line in frame.lines) {
+                val text = fold(line.text)
+                val playerSide = line.midX < 0.5
+                if (similarity(text, "victoire") >= 0.7) {
+                    return (if (playerSide) Side.PLAYER else Side.OPPONENT) to "result screen"
+                }
+                if (similarity(text, "defaite") >= 0.7) {
+                    return (if (playerSide) Side.OPPONENT else Side.PLAYER) to "result screen"
+                }
+            }
+        }
+        return null to null
+    }
+}

@@ -134,6 +134,8 @@ kotlin {
             implementation(libs.swmansion.wheelPicker)
         }
         iosMain.dependencies {
+            // reading battle videos: only on iOS for now, so the other platforms don't ship it
+            implementation(project(":recorder"))
             implementation(libs.kstore.file)
             implementation(libs.ktor.client.darwin)
         }

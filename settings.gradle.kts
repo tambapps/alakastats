@@ -34,6 +34,7 @@ dependencyResolutionManagement {
 
 include(":composeApp")
 include(":androidApp")
+include(":recorder")
 
 // -PisolatedBuild: builds in build-isolated/ instead of build/, to run a build (e.g. the tests) next to a continuous one
 // (e.g. the web dev server) without both writing the same files. To use with its own project cache:
