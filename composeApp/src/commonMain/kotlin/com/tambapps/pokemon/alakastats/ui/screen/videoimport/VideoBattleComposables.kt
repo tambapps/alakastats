@@ -43,7 +43,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.tambapps.pokemon.PokemonName
 import com.tambapps.pokemon.PokemonNormalizer
+import com.tambapps.pokemon.alakastats.domain.model.MegaEvolution
 import com.tambapps.pokemon.alakastats.domain.model.ReplayAnalytics
+import com.tambapps.pokemon.util.MegaUtils.toMega
 import com.tambapps.pokemon.alakastats.domain.recorder.formatVideoTime
 import com.tambapps.pokemon.alakastats.ui.composables.LOOSE_COLOR
 import com.tambapps.pokemon.alakastats.ui.composables.WIN_COLOR
@@ -154,11 +156,14 @@ private fun SectionTitle(text: String) {
 }
 
 @Composable
-private fun Sprites(pokemons: List<PokemonName>, leads: Int = 0) {
+private fun Sprites(pokemons: List<PokemonName>, leads: Int = 0, megaEvolution: MegaEvolution? = null) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         pokemons.forEachIndexed { index, pokemon ->
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                PokemonSprite(pokemon, Modifier.size(56.dp))
+                // the one that mega evolved shown as its Mega
+                val shown = megaEvolution?.takeIf { it.pokemon.baseMatches(pokemon) }
+                    ?.let { it.pokemon.toMega(it.item) } ?: pokemon
+                PokemonSprite(shown, Modifier.size(56.dp))
                 if (index < leads) Text("Lead", style = MaterialTheme.typography.labelSmall)
             }
         }
@@ -198,10 +203,7 @@ internal fun VideoBattleDetails(battle: ImportedVideoBattle, modifier: Modifier 
         val replay = battle.replay
         if (replay != null) {
             SectionTitle("You brought")
-            Sprites(replay.player1.selection, leads = 2)
-            replay.player1.megaEvolution?.let {
-                Text("Mega evolved: ${it.pokemon.pretty}", style = MaterialTheme.typography.bodySmall)
-            }
+            Sprites(replay.player1.selection, leads = 2, megaEvolution = replay.player1.megaEvolution)
         }
         if (battle.battle.opponentPreviewImages.isNotEmpty()) {
             SectionTitle("Opponent's team preview")
@@ -226,7 +228,7 @@ internal fun VideoBattleDetails(battle: ImportedVideoBattle, modifier: Modifier 
         }
         if (replay != null) {
             SectionTitle("Opponent's Pokémon seen in battle")
-            Sprites(replay.player2.selection, leads = 2)
+            Sprites(replay.player2.selection, leads = 2, megaEvolution = replay.player2.megaEvolution)
         }
         val revealed = battle.battle.opponentRevealed.filter { it.abilityIds.isNotEmpty() || it.itemIds.isNotEmpty() }
         if (revealed.isNotEmpty()) {
