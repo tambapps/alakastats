@@ -17,9 +17,22 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.tambapps.pokemon.alakastats.DeviceType
+import com.tambapps.pokemon.alakastats.platform
+import com.tambapps.pokemon.alakastats.ui.theme.LocalIsCompact
 
 internal val defaultScrollbarThickness = 8.dp
-// allows to define scrollbars for wasm
+
+/**
+ * Whether scrollbars are shown: on a desktop, i.e. the web app on a computer or the iOS app run on a Mac, used with a
+ * mouse or a trackpad. The scrollbars themselves are drawn by each platform (wasmJs and iOS), Android not having them
+ */
+internal val showsScrollbars get() = platform.deviceType == DeviceType.Desktop
+
+/** Whether a vertical list shows its scrollbar: on a desktop, unless the layout is compact */
+internal val showsVerticalScrollbar @Composable get() = showsScrollbars && !LocalIsCompact.current
+
+// allows to define scrollbars for wasm and iOS
 @Composable
 expect fun ScrollableRow(
     modifier: Modifier,

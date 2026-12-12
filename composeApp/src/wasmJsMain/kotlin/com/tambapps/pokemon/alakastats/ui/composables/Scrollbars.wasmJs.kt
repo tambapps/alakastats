@@ -30,10 +30,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
-import com.tambapps.pokemon.alakastats.DeviceType
-import com.tambapps.pokemon.alakastats.PlatformType
-import com.tambapps.pokemon.alakastats.platform
-import com.tambapps.pokemon.alakastats.ui.theme.LocalIsCompact
 import com.tambapps.pokemon.alakastats.ui.theme.isDarkThemeEnabled
 
 @Composable
@@ -43,7 +39,7 @@ actual fun ScrollableRow(
     scrollbarThickness: Dp,
     content: @Composable RowScope.() -> Unit
 ) {
-    if (platform.type != PlatformType.Web || platform.deviceType != DeviceType.Desktop) {
+    if (!showsScrollbars) {
         Row(modifier.horizontalScroll(scrollState), content = content)
     } else {
         // defined scrollbar for desktop Web
@@ -75,7 +71,7 @@ actual fun LazyColumnWithScrollbar(
     contentPadding: PaddingValues,
     content: LazyListScope.() -> Unit
 ) {
-    if (LocalIsCompact.current) {
+    if (!showsVerticalScrollbar) {
         LazyColumn(
             modifier = modifier,
             state = state,
@@ -120,7 +116,7 @@ actual fun LazyVerticalGridWithScrollbar(
     contentPadding: PaddingValues,
     content: LazyGridScope.() -> Unit
 ) {
-    if (LocalIsCompact.current) {
+    if (!showsVerticalScrollbar) {
         LazyVerticalGrid(
             columns = columns,
             modifier = modifier,
