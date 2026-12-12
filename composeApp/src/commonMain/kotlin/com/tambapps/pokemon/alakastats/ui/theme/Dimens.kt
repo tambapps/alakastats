@@ -22,7 +22,8 @@ fun ProvideIsCompact(
     content: @Composable () -> Unit
 ) {
     BoxWithConstraints {
-        val isCompact = maxWidth / maxHeight < 1.5f || platform.type != PlatformType.Web
+        // a wide screen is a desktop one, e.g. the iOS app run on a Mac, but not a phone in landscape
+        val isCompact = maxWidth / maxHeight < 1.5f || (platform.type != PlatformType.Web && maxHeight < 600.dp)
         CompositionLocalProvider(LocalIsCompact provides isCompact) {
             content()
         }
