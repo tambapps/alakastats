@@ -6,7 +6,6 @@ import alakastats.composeapp.generated.resources.group
 import alakastats.composeapp.generated.resources.info
 import alakastats.composeapp.generated.resources.leaderboard
 import alakastats.composeapp.generated.resources.menu
-import alakastats.composeapp.generated.resources.movie
 import alakastats.composeapp.generated.resources.play_arrow
 import alakastats.composeapp.generated.resources.pokedex
 import alakastats.composeapp.generated.resources.quiz
@@ -40,7 +39,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.NavKey
-import com.tambapps.pokemon.alakastats.ui.screen.videoimport.canImportVideos
 import com.tambapps.pokemon.alakastats.ui.theme.LocalIsCompact
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.DrawableResource
@@ -60,8 +58,6 @@ internal enum class TopLevelDestination(
 ) {
     TEAMS("Teams", Res.drawable.group, AppRoute.Home),
     SHOWDOWN_REPLAYS("Replays", Res.drawable.play_arrow, AppRoute.ShowdownReplays),
-    // only where battle videos can be read: the iOS app
-    VIDEO_IMPORT("Import from a Video", Res.drawable.movie, AppRoute.VideoImport()),
     DAMAGE_CALC("Damage Calc", Res.drawable.calculate, AppRoute.DamageCalc),
     QUIZZES("Quizzes", Res.drawable.quiz, AppRoute.Quizzes),
     POKEDEX("Pokédex", Res.drawable.pokedex, AppRoute.Pokedex),
@@ -82,7 +78,6 @@ internal enum class TopLevelDestination(
 internal fun WithAppNavigationDrawer(backStack: List<NavKey>, navigator: AppNavigator, content: @Composable () -> Unit) {
     val current = TopLevelDestination.of(backStack.lastOrNull())
     val destinations = TopLevelDestination.entries
-        .filter { it != TopLevelDestination.VIDEO_IMPORT || canImportVideos }
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
     // a screen without the drawer can't have it open
