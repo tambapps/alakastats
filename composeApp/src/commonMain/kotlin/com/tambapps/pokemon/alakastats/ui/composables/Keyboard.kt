@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.size
 import kotlin.math.roundToInt
 import androidx.compose.ui.text.input.ImeAction
+import com.tambapps.pokemon.alakastats.DeviceType
 import com.tambapps.pokemon.alakastats.PlatformType
 import com.tambapps.pokemon.alakastats.platform
 
@@ -82,7 +83,9 @@ fun doneKeyboardActions(canConfirm: Boolean, onConfirm: () -> Unit) = KeyboardAc
  */
 @Composable
 fun HideKeyboardButton(modifier: Modifier = Modifier, floating: Boolean = false) {
-    if (platform.type != PlatformType.Ios || WindowInsets.ime.getBottom(LocalDensity.current) == 0) return
+    // not for the iPad app on a Mac, typed on with the Mac's keyboard
+    if (platform.type != PlatformType.Ios || platform.deviceType == DeviceType.Desktop ||
+        WindowInsets.ime.getBottom(LocalDensity.current) == 0) return
     val focusManager = LocalFocusManager.current
     // a keyboard with a down arrow, as the iOS keyboards draw it
     val icon = @Composable {
