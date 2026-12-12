@@ -2,7 +2,9 @@ package com.tambapps.pokemon.alakastats.ui.screen.teamlytics.tabs.replay
 
 import alakastats.composeapp.generated.resources.Res
 import alakastats.composeapp.generated.resources.add
+import alakastats.composeapp.generated.resources.edit
 import alakastats.composeapp.generated.resources.mega
+import alakastats.composeapp.generated.resources.movie
 import alakastats.composeapp.generated.resources.notes
 import alakastats.composeapp.generated.resources.open_in_new
 import androidx.compose.foundation.Image
@@ -25,6 +27,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FloatingActionButton
@@ -95,6 +99,7 @@ import com.tambapps.pokemon.alakastats.ui.theme.warningColors
 import com.tambapps.pokemon.alakastats.util.copyToClipboard
 import com.tambapps.pokemon.alakastats.util.titlecase
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 
 // the filters bar, the header, the hint about outdated replays, the banner about unidentified replays and the selection
@@ -174,16 +179,21 @@ private fun AddReplayButton(viewModel: TeamReplayViewModel, modifier: Modifier =
     }
 }
 
+/**
+ * The Showdown replays' URLs first, the most common way of adding replays, then the other ways (in a section of their
+ * own, not to be mistaken for the dialog's actions), and the dialog's actions: Cancel and Add
+ */
 @Composable
 private fun AddReplayDialog(viewModel: TeamReplayViewModel) {
     val navigator = LocalAppNavigator.current
+    val snackBar = LocalSnackBar.current
     AlertDialog(
         onDismissRequest = { viewModel.hideAddReplayDialog() },
         title = { Text("Add Replay(s)") },
         text = {
             Column {
                 Text(
-                    text = "Enter replay URLs separated by comma (,) or spaces:",
+                    text = "Showdown replay URLs, separated by commas or spaces",
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.padding(bottom = 8.dp)
                 )
@@ -204,37 +214,29 @@ private fun AddReplayDialog(viewModel: TeamReplayViewModel) {
                         modifier = Modifier.padding(top = 4.dp)
                     )
                 }
+
+                OrDivider(Modifier.padding(vertical = 16.dp))
+                OtherWaysToAddReplays(
+                    onEnterManually = {
+                        viewModel.hideAddReplayDialog()
+                        navigator.push(AppRoute.ManualReplay(viewModel.team.id))
+                    },
+                    onFromAVideo = if (canImportVideos) {
+                        {
+                            viewModel.hideAddReplayDialog()
+                            navigator.push(AppRoute.VideoImport(viewModel.team.id))
+                        }
+                    } else null,
+                )
             }
         },
         confirmButton = {
-            val snackBar = LocalSnackBar.current
-            if (canImportVideos) {
-                TextButton(
-                    onClick = {
-                        viewModel.hideAddReplayDialog()
-                        navigator.push(AppRoute.VideoImport(viewModel.team.id))
-                    },
-                    modifier = Modifier.padding(top = 4.dp)
-                ) {
-                    Text("From a Video")
-                }
-            }
-            TextButton(
-                onClick = {
-                    viewModel.hideAddReplayDialog()
-                    navigator.push(AppRoute.ManualReplay(viewModel.team.id))
-                },
-                modifier = Modifier.padding(top = 4.dp)
-            ) {
-                Text("Enter Manually")
-            }
-
-            TextButton(
+            Button(
                 onClick = { viewModel.addReplays(snackBar) },
                 enabled = viewModel.replayUrlsText.isNotBlank() && viewModel.getValidationMessage()
                     ?.contains("No valid") != true
             ) {
-                Text("Add Replay(s)")
+                Text("Add")
             }
         },
         dismissButton = {
@@ -243,6 +245,59 @@ private fun AddReplayDialog(viewModel: TeamReplayViewModel) {
             }
         }
     )
+}
+
+/** ───── or ───── */
+@Composable
+private fun OrDivider(modifier: Modifier = Modifier) {
+    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        HorizontalDivider(Modifier.weight(1f))
+        Text(
+            "or",
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 12.dp),
+        )
+        HorizontalDivider(Modifier.weight(1f))
+    }
+}
+
+/**
+ * Entering a replay by hand and, where videos can be read (see [canImportVideos]), reading them from a video: side by
+ * side, one below the other on a compact screen where they wouldn't fit
+ *
+ * @param onFromAVideo null where videos can't be read
+ */
+@Composable
+private fun OtherWaysToAddReplays(onEnterManually: () -> Unit, onFromAVideo: (() -> Unit)?) {
+    val enterManually = @Composable { modifier: Modifier ->
+        OtherWayToAddReplays("Enter manually", Res.drawable.edit, onEnterManually, modifier)
+    }
+    val fromAVideo = onFromAVideo?.let {
+        @Composable { modifier: Modifier -> OtherWayToAddReplays("From a video", Res.drawable.movie, it, modifier) }
+    }
+    if (fromAVideo == null) {
+        enterManually(Modifier.fillMaxWidth())
+    } else if (LocalIsCompact.current) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            enterManually(Modifier.fillMaxWidth())
+            fromAVideo(Modifier.fillMaxWidth())
+        }
+    } else {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            enterManually(Modifier.weight(1f))
+            fromAVideo(Modifier.weight(1f))
+        }
+    }
+}
+
+@Composable
+private fun OtherWayToAddReplays(text: String, icon: DrawableResource, onClick: () -> Unit, modifier: Modifier) {
+    OutlinedButton(onClick = onClick, modifier = modifier) {
+        Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
+        Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+        Text(text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
 }
 
 @Composable
