@@ -62,30 +62,59 @@ fun PokemonStatsRadar(
     modifier: Modifier = Modifier,
 ) {
     val usesLegacySystem = remember(format, pokemon.evs) { format.usesLegacySystem(pokemon.evs) }
-    val finalStats = remember(pokemon, baseStats, usesLegacySystem) {
+    PokemonStatsRadar(
+        baseStats = baseStats,
+        nature = pokemon.nature,
+        investments = pokemon.evs,
+        ivs = pokemon.ivs,
+        level = pokemon.level,
+        usesLegacySystem = usesLegacySystem,
+        modifier = modifier,
+    )
+}
+
+/**
+ * The radar of a Pokémon's stats from what makes them, for when there is no Pokémon (e.g. a nature and a spread)
+ *
+ * @param investments the EVs, or the Stat Points when not [usesLegacySystem]
+ */
+@Composable
+fun PokemonStatsRadar(
+    baseStats: PokeStats,
+    nature: Nature?,
+    investments: PokeStats,
+    ivs: PokeStats,
+    level: Int,
+    usesLegacySystem: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val finalStats = remember(baseStats, nature, investments, ivs, level, usesLegacySystem) {
         PokeStats.compute(
             baseStats = baseStats,
-            evs = pokemon.evs,
-            ivs = pokemon.ivs,
-            nature = pokemon.nature ?: Nature.QUIRKY,
-            level = pokemon.level,
+            evs = investments,
+            ivs = ivs,
+            nature = nature ?: Nature.QUIRKY,
+            level = level,
             legacySystem = usesLegacySystem,
         )
     }
-    val noInvestmentStats = remember(pokemon, baseStats, usesLegacySystem) {
+    val noInvestmentStats = remember(baseStats, ivs, level, usesLegacySystem) {
         PokeStats.compute(
             baseStats = baseStats,
             evs = PokeStats.default(0),
-            ivs = pokemon.ivs,
+            ivs = ivs,
             nature = Nature.QUIRKY,
-            level = pokemon.level,
+            level = level,
             legacySystem = usesLegacySystem,
         )
     }
     val investmentUnit = if (usesLegacySystem) "EV" else "SP"
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         RadarCanvas(
-            pokemon = pokemon,
+            nature = nature,
+            investments = investments,
+            ivs = ivs,
+            level = level,
             finalStats = finalStats,
             noInvestmentStats = noInvestmentStats,
             usesLegacySystem = usesLegacySystem,
@@ -99,7 +128,10 @@ fun PokemonStatsRadar(
 
 @Composable
 private fun RadarCanvas(
-    pokemon: Pokemon,
+    nature: Nature?,
+    investments: PokeStats,
+    ivs: PokeStats,
+    level: Int,
     finalStats: PokeStats,
     noInvestmentStats: PokeStats,
     usesLegacySystem: Boolean,
@@ -111,7 +143,7 @@ private fun RadarCanvas(
     val statsColor = colors.primary
     val noInvestmentColor = colors.onSurfaceVariant
 
-    val maxStat = MAX_STAT_AT_LEVEL_50 * pokemon.level.coerceAtLeast(1) / 50f
+    val maxStat = MAX_STAT_AT_LEVEL_50 * level.coerceAtLeast(1) / 50f
     // animated so that the shape morphs when switching to the mega form
     val finalFractions = RADAR_STATS.map { stat ->
         animateFloatAsState((finalStats[stat] / maxStat).coerceIn(0f, 1f), label = "finalStat")
@@ -123,17 +155,17 @@ private fun RadarCanvas(
     val titleStyle = MaterialTheme.typography.titleSmall
     val detailStyle = MaterialTheme.typography.bodySmall.copy(color = colors.onSurfaceVariant)
     val defaultStatColor = colors.onSurface
-    val statColors = RADAR_STATS.map { stat -> natureStatColor(pokemon.nature, stat).takeOrElse(defaultStatColor) }
+    val statColors = RADAR_STATS.map { stat -> natureStatColor(nature, stat).takeOrElse(defaultStatColor) }
     val textMeasurer = rememberTextMeasurer()
-    val labels: List<List<TextLayoutResult>> = remember(pokemon, finalStats, usesLegacySystem, titleStyle, detailStyle, statColors) {
+    val labels: List<List<TextLayoutResult>> = remember(investments, ivs, finalStats, usesLegacySystem, titleStyle, detailStyle, statColors) {
         RADAR_STATS.mapIndexed { index, stat ->
             buildList {
                 add(textMeasurer.measure("${stat.shortName} ${finalStats[stat]}", titleStyle.copy(color = statColors[index])))
-                val investment = pokemon.evs[stat]
+                val investment = investments[stat]
                 val prefix = if (investment > 0) "+" else ""
                 add(textMeasurer.measure("$prefix$investment $investmentUnit", detailStyle))
-                if (usesLegacySystem && pokemon.ivs[stat] != MAX_IV) {
-                    add(textMeasurer.measure("${pokemon.ivs[stat]} IV", detailStyle))
+                if (usesLegacySystem && ivs[stat] != MAX_IV) {
+                    add(textMeasurer.measure("${ivs[stat]} IV", detailStyle))
                 }
             }
         }

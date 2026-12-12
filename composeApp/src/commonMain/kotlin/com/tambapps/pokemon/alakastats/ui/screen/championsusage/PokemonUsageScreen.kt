@@ -1,6 +1,7 @@
 package com.tambapps.pokemon.alakastats.ui.screen.championsusage
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -8,6 +9,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -16,14 +19,22 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeContentPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -34,9 +45,12 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.tambapps.pokemon.ItemName
+import com.tambapps.pokemon.Nature
 import com.tambapps.pokemon.PokeStats
+import com.tambapps.pokemon.alakastats.domain.model.PokedexSpecies
 import com.tambapps.pokemon.alakastats.domain.model.PokemonUsage
 import com.tambapps.pokemon.alakastats.domain.model.RankChange
+import com.tambapps.pokemon.alakastats.domain.model.SpreadShare
 import com.tambapps.pokemon.alakastats.domain.model.UsageMatchup
 import com.tambapps.pokemon.alakastats.domain.model.UsageShare
 import com.tambapps.pokemon.alakastats.domain.model.usageIdOf
@@ -44,7 +58,10 @@ import com.tambapps.pokemon.alakastats.ui.composables.BackIconButton
 import com.tambapps.pokemon.alakastats.ui.composables.MetaRollError
 import com.tambapps.pokemon.alakastats.ui.composables.MetaRollLoading
 import com.tambapps.pokemon.alakastats.ui.composables.MetaRollSubtitle
+import com.tambapps.pokemon.alakastats.ui.composables.MegaSwitch
 import com.tambapps.pokemon.alakastats.ui.composables.MyCard
+import com.tambapps.pokemon.alakastats.ui.composables.PokemonStatsRadar
+import com.tambapps.pokemon.alakastats.ui.composables.PokemonWheelPickerDialog
 import com.tambapps.pokemon.alakastats.ui.composables.PoweredByMetaRoll
 import com.tambapps.pokemon.alakastats.ui.composables.formatTenths
 import com.tambapps.pokemon.alakastats.ui.navigation.AppRoute
@@ -63,6 +80,13 @@ private val ICON_SIZE = 24.dp
 
 // the API gives up to 30 of them, the last ones rarely played
 private const val SHOWN_SPREADS = 6
+
+// Pokémon Champions' battles: level 50, every IV at its best
+private const val CHAMPIONS_LEVEL = 50
+private const val CHAMPIONS_IV = 31
+
+private val MEGA_CELL_WIDTH = 160.dp
+private val MEGA_SPRITE_SIZE = 112.dp
 
 /**
  * How a Pokémon is played on Pokémon Champions' doubles ladder, from MetaRoll
@@ -142,13 +166,59 @@ private fun UsageHeader(usage: PokemonUsage, name: UsagePokemonName, isCompact: 
 
 @Composable
 private fun UsageSections(usage: PokemonUsage, names: UsageNames, isCompact: Boolean, modifier: Modifier) {
+    // the stats card shows the nature and the spread picked, the most common ones at first
+    var selectedNature by remember(usage.id) { mutableIntStateOf(0) }
+    var selectedSpread by remember(usage.id) { mutableIntStateOf(0) }
+    // the Mega whose stats are shown, null when it isn't mega evolved
+    var selectedMega by remember(usage.id) { mutableStateOf<PokedexSpecies?>(null) }
+    var showsMegaDialog by remember(usage.id) { mutableStateOf(false) }
+    val species = names.pokemon(usage.name).species
+    val megas = species?.let { names.megasOf(it) }.orEmpty()
+    val stats = @Composable {
+        StatsCard(
+            usage,
+            selectedMega ?: species,
+            usage.natures.getOrNull(selectedNature),
+            usage.spreads.getOrNull(selectedSpread),
+            megaSwitch = if (megas.isEmpty()) null else ({
+                MegaSwitch(selectedMega != null, onCheckedChange = { checked ->
+                    when {
+                        !checked -> selectedMega = null
+                        // which one is picked in a dialog
+                        megas.size > 1 -> showsMegaDialog = true
+                        else -> selectedMega = megas.first()
+                    }
+                })
+            }),
+        )
+    }
+    if (showsMegaDialog) {
+        if (isCompact) {
+            PokemonWheelPickerDialog(
+                title = "Select Mega",
+                pokemons = megas.map { it.pokemonName },
+                initialIndex = megas.indexOf(usualMega(usage, megas)).coerceAtLeast(0),
+                onPicked = { selectedMega = megas[it] },
+                onDismissRequest = { showsMegaDialog = false },
+            )
+        } else {
+            MegaGridDialog(megas, onPicked = { selectedMega = it }, onDismissRequest = { showsMegaDialog = false })
+        }
+    }
+    val natures = @Composable { modifier: Modifier ->
+        NaturesCard(usage, selectedNature, onSelect = { selectedNature = it }, modifier)
+    }
+    val spreads = @Composable { modifier: Modifier ->
+        SpreadsCard(usage, selectedSpread, onSelect = { selectedSpread = it }, modifier)
+    }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(16.dp)) {
         if (isCompact) {
             MovesCard(usage, names)
             ItemsCard(usage)
             AbilitiesCard(usage, names)
-            NaturesCard(usage)
-            SpreadsCard(usage)
+            stats()
+            natures(Modifier.fillMaxWidth())
+            spreads(Modifier.fillMaxWidth())
             TeammatesCard(usage, names)
         } else {
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -159,9 +229,13 @@ private fun UsageSections(usage: PokemonUsage, names: UsageNames, isCompact: Boo
                 }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     ItemsCard(usage)
-                    NaturesCard(usage)
-                    SpreadsCard(usage)
+                    stats()
                 }
+            }
+            // side by side, right under the stats they pick, both as tall as the longest
+            Row(Modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                if (usage.natures.isNotEmpty()) natures(Modifier.weight(1f).fillMaxHeight())
+                if (usage.spreads.isNotEmpty()) spreads(Modifier.weight(1f).fillMaxHeight())
             }
         }
         MatchupsCard(usage, names, isCompact)
@@ -188,18 +262,113 @@ private fun AbilitiesCard(usage: PokemonUsage, names: UsageNames) = SharesCard("
 }
 
 @Composable
-private fun NaturesCard(usage: PokemonUsage) = SharesCard("Natures", usage.natures) { ShareRow(it.name, it.percent) }
+private fun NaturesCard(usage: PokemonUsage, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier) {
+    if (usage.natures.isEmpty()) return
+    UsageCard("Natures", modifier) {
+        usage.natures.forEachIndexed { index, nature ->
+            ShareRow(nature.name, nature.percent, onClick = { onSelect(index) }, selected = index == selected)
+        }
+    }
+}
 
 @Composable
-private fun SpreadsCard(usage: PokemonUsage) {
+private fun SpreadsCard(usage: PokemonUsage, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier) {
     if (usage.spreads.isEmpty()) return
-    UsageCard("Stat Points") {
-        for (spread in usage.spreads.take(SHOWN_SPREADS)) {
-            ShareRow(formatSpread(spread.statPoints), spread.percent)
+    UsageCard("Stat Points", modifier) {
+        usage.spreads.take(SHOWN_SPREADS).forEachIndexed { index, spread ->
+            ShareRow(formatSpread(spread.statPoints), spread.percent, onClick = { onSelect(index) }, selected = index == selected)
         }
         Caption("The game doesn't tell which nature goes with which spread")
     }
 }
+
+/**
+ * The stats of the nature and the spread picked in their cards
+ *
+ * @param species the form whose stats are shown: the Mega when it's mega evolved
+ * @param megaSwitch to mega evolve it, null when it can't
+ */
+@Composable
+private fun StatsCard(
+    usage: PokemonUsage,
+    species: PokedexSpecies?,
+    nature: UsageShare?,
+    spread: SpreadShare?,
+    megaSwitch: (@Composable () -> Unit)?,
+) {
+    if (species == null || (usage.natures.isEmpty() && usage.spreads.isEmpty())) return
+    val statPoints = spread?.statPoints ?: PokeStats.default(0)
+    UsageCard("Stats", action = megaSwitch) {
+        PokemonStatsRadar(
+            baseStats = species.baseStats,
+            nature = nature?.let { natureOf(it.name) },
+            investments = statPoints,
+            ivs = PokeStats.default(CHAMPIONS_IV),
+            level = CHAMPIONS_LEVEL,
+            usesLegacySystem = false,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Text(
+            listOfNotNull(
+                species.takeIf { it.isMega }?.displayName,
+                nature?.name,
+                spread?.let { formatSpread(it.statPoints) },
+            ).joinToString(" · "),
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.SemiBold,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+        )
+        Caption("Pick a nature and a spread to see their stats at level $CHAMPIONS_LEVEL")
+    }
+}
+
+/** The Megas side by side, on desktop instead of a wheel picker: a click on one picks it */
+@Composable
+private fun MegaGridDialog(megas: List<PokedexSpecies>, onPicked: (PokedexSpecies) -> Unit, onDismissRequest: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismissRequest,
+        title = { Text("Select Mega") },
+        text = {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                for (mega in megas) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier.width(MEGA_CELL_WIDTH)
+                            .clip(MaterialTheme.shapes.medium)
+                            .clickable {
+                                onPicked(mega)
+                                onDismissRequest()
+                            }
+                            .padding(8.dp),
+                    ) {
+                        PokemonSprite(mega.pokemonName, Modifier.size(MEGA_SPRITE_SIZE))
+                        Text(
+                            mega.displayName,
+                            style = MaterialTheme.typography.titleMedium,
+                            textAlign = TextAlign.Center,
+                            maxLines = 2,
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {},
+        dismissButton = {
+            TextButton(onClick = onDismissRequest) {
+                Text("Cancel")
+            }
+        },
+    )
+}
+
+/** The Mega played the most, out of the ones it has: the one whose Mega Stone is held the most, the first one if none is */
+private fun usualMega(usage: PokemonUsage, megas: List<PokedexSpecies>): PokedexSpecies? = megas.maxByOrNull { mega ->
+    val stone = mega.megaStone?.name?.en ?: return@maxByOrNull -1.0
+    usage.items.firstOrNull { it.name.equals(stone, ignoreCase = true) }?.percent ?: -1.0
+}
+
+private fun natureOf(name: String): Nature? = Nature.entries.firstOrNull { it.name.equals(name.trim(), ignoreCase = true) }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -318,12 +487,16 @@ private fun ShareRow(
     percent: Double?,
     icon: (@Composable () -> Unit)? = null,
     onClick: (() -> Unit)? = null,
+    selected: Boolean = false,
 ) {
     val barColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
     val fraction = ((percent ?: 0.0) / 100).coerceIn(0.0, 1.0).toFloat()
+    val shape = RoundedCornerShape(8.dp)
     Row(
         Modifier.fillMaxWidth()
-            .clip(RoundedCornerShape(8.dp))
+            // an outline rather than a fill: the fill is already the percentage's bar
+            .then(if (selected) Modifier.border(2.dp, MaterialTheme.colorScheme.primary, shape) else Modifier)
+            .clip(shape)
             .drawBehind { drawRect(barColor, size = Size(size.width * fraction, size.height)) }
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .padding(horizontal = 8.dp, vertical = 6.dp),
@@ -333,7 +506,7 @@ private fun ShareRow(
             Box(Modifier.size(ICON_SIZE), contentAlignment = Alignment.Center) { icon() }
             Spacer(Modifier.size(8.dp))
         }
-        RowText(name, Modifier.weight(1f))
+        RowText(name, Modifier.weight(1f), if (selected) FontWeight.SemiBold else null)
         if (percent != null) {
             Text(
                 formatPercent(percent),
@@ -346,20 +519,35 @@ private fun ShareRow(
 }
 
 @Composable
-private fun RowText(text: String, modifier: Modifier) {
-    Text(text, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = modifier)
+private fun RowText(text: String, modifier: Modifier, fontWeight: FontWeight? = null) {
+    Text(
+        text,
+        style = MaterialTheme.typography.bodyMedium,
+        fontWeight = fontWeight,
+        maxLines = 2,
+        overflow = TextOverflow.Ellipsis,
+        modifier = modifier,
+    )
 }
 
 @Composable
-private fun UsageCard(title: String, content: @Composable ColumnScope.() -> Unit) {
-    MyCard(modifier = Modifier.fillMaxWidth()) {
+private fun UsageCard(
+    title: String,
+    modifier: Modifier = Modifier.fillMaxWidth(),
+    action: (@Composable () -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    MyCard(modifier = modifier) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(
-                title,
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.padding(bottom = 4.dp),
-            )
+            Row(Modifier.fillMaxWidth().padding(bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    title,
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.weight(1f),
+                )
+                action?.invoke()
+            }
             content()
         }
     }

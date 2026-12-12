@@ -35,4 +35,8 @@ class UsageNames(private val pokedex: Pokedex?) {
     fun move(name: String): PokedexMove? = pokedex?.move(MoveName(name))
 
     fun ability(name: String): PokedexAbility? = pokedex?.ability(AbilityName(name))
+
+    /** The Megas a Pokémon mega evolves into (e.g. Charizard-Mega-X and Y), none for a Mega itself */
+    fun megasOf(species: PokedexSpecies): List<PokedexSpecies> =
+        pokedex?.formsOf(species)?.filter { it.isMega && it.megaOf?.value == species.id }.orEmpty()
 }
