@@ -248,9 +248,11 @@ class BattleAnalyzer(private val dex: RecorderDex, private val sprites: SpriteMa
                 position = texts.firstNotNullOfOrNull { POSITION.find(it)?.groupValues?.get(1)?.let(::integer) },
             )
         }
+        val rank = read.map { it.rank }.mode()
         val standing = Standing(
-            rank = read.map { it.rank }.mode(),
-            level = read.map { it.level }.mode(),
+            rank = rank,
+            // the Champion rank is a single one, without levels: a level read is the one of the rank before
+            level = read.map { it.level }.mode().takeIf { rank != CHAMPION },
             rating = read.map { it.rating }.mode(),
             position = read.map { it.position }.mode(),
         )
@@ -386,7 +388,8 @@ class BattleAnalyzer(private val dex: RecorderDex, private val sprites: SpriteMa
         // "Niveau 2", sometimes read "Wiveau 2"
         val LEVEL = Regex("""^.?iveau ?(\d+)$""")
         val POSITION = Regex("""classement ?: ?n ?° ?(\d[\d\s]*)""")
-        val RANKS = listOf("Poké Ball", "Super Ball", "Hyper Ball", "Master Ball")
+        const val CHAMPION = "Champion"
+        val RANKS = listOf("Poké Ball", "Super Ball", "Hyper Ball", "Master Ball", CHAMPION)
 
         /** where the opponent's name is on the "VS" screen: right of the middle, left of its rating */
         val VS_OPPONENT_NAME = Box(x = 0.5, y = 0.88, w = 0.3, h = 0.1)

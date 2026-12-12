@@ -3,7 +3,12 @@ package com.tambapps.pokemon.alakastats.ui.screen.teamlytics.tabs.replay
 import alakastats.composeapp.generated.resources.Res
 import alakastats.composeapp.generated.resources.add
 import alakastats.composeapp.generated.resources.edit
+import alakastats.composeapp.generated.resources.championtier
+import alakastats.composeapp.generated.resources.greatballtier
+import alakastats.composeapp.generated.resources.masterballtier
 import alakastats.composeapp.generated.resources.mega
+import alakastats.composeapp.generated.resources.pokeballtier
+import alakastats.composeapp.generated.resources.ultraballtier
 import alakastats.composeapp.generated.resources.movie
 import alakastats.composeapp.generated.resources.notes
 import alakastats.composeapp.generated.resources.open_in_new
@@ -13,6 +18,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -69,6 +76,7 @@ import com.tambapps.pokemon.alakastats.domain.model.GameOutcome
 import com.tambapps.pokemon.alakastats.domain.model.OpenTeamSheet
 import com.tambapps.pokemon.alakastats.domain.model.Player
 import com.tambapps.pokemon.alakastats.domain.model.RankedStanding
+import com.tambapps.pokemon.PokemonNormalizer
 import com.tambapps.pokemon.alakastats.ui.screen.ladder.formatRating
 import kotlin.math.abs
 import com.tambapps.pokemon.alakastats.domain.model.ReplayAnalytics
@@ -410,24 +418,62 @@ private fun EloChange(before: String, after: String, change: Double, absoluteCha
     }
 }
 
-/** In Pokémon Champions' ranked battles, e.g. Master Ball level 2 → Master Ball level 1 · #860 */
+/**
+ * In Pokémon Champions' ranked battles, the rank's logo with its level, e.g. [Master Ball] 2 → [Master Ball] 1 · #860.
+ * A rank without logo is written
+ */
 @Composable
 private fun RankedStandingText(player: Player) {
-    fun RankedStanding.rankAndLevel() = listOfNotNull(rank, level?.let { "level $it" }).joinToString(" ")
-    val ranks = listOfNotNull(player.standingBefore, player.standingAfter).map { it.rankAndLevel() }
-        .filter { it.isNotEmpty() }
-    val text = listOfNotNull(
-        ranks.joinToString(" → ").ifEmpty { null },
-        (player.standingAfter?.position ?: player.standingBefore?.position)?.let { "#$it" },
-    ).joinToString(" · ")
-    if (text.isEmpty()) return
-    Text(
-        text,
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        textAlign = TextAlign.Center,
+    val standings = listOfNotNull(player.standingBefore, player.standingAfter)
+        .filter { it.rank != null || it.level != null }
+    val position = player.standingAfter?.position ?: player.standingBefore?.position
+    if (standings.isEmpty() && position == null) return
+    val style = rankedStandingTextStyle
+    val color = MaterialTheme.colorScheme.onSurfaceVariant
+    FlowRow(
         modifier = Modifier.padding(top = 4.dp),
-    )
+        horizontalArrangement = Arrangement.Center,
+        itemVerticalAlignment = Alignment.CenterVertically,
+    ) {
+        standings.forEachIndexed { index, standing ->
+            if (index > 0) Text(" → ", style = style, color = color)
+            RankedStandingBadge(standing)
+        }
+        if (position != null) {
+            Text(if (standings.isEmpty()) "#$position" else " · #$position", style = style, color = color)
+        }
+    }
+}
+
+// big enough next to the rank's logo
+private val rankedStandingTextStyle @Composable get() = MaterialTheme.typography.titleMedium
+
+@Composable
+private fun RankedStandingBadge(standing: RankedStanding) {
+    val style = rankedStandingTextStyle
+    val color = MaterialTheme.colorScheme.onSurfaceVariant
+    val logo = standing.rank?.let(::rankLogo)
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        if (logo != null) {
+            Tooltip(standing.rank) {
+                Image(painterResource(logo), contentDescription = standing.rank, modifier = Modifier.size(48.dp))
+            }
+            // the Champion rank is a single one, without levels
+            standing.level?.takeIf { logo != Res.drawable.championtier }?.let { Text("$it", style = style, color = color) }
+        } else {
+            Text(listOfNotNull(standing.rank, standing.level?.let { "level $it" }).joinToString(" "), style = style, color = color)
+        }
+    }
+}
+
+/** The logo of a rank of Pokémon Champions, named in French as read on the videos, or in English */
+private fun rankLogo(rank: String): DrawableResource? = when (PokemonNormalizer.normalize(rank)) {
+    "poké-ball", "poke-ball" -> Res.drawable.pokeballtier
+    "super-ball", "great-ball" -> Res.drawable.greatballtier
+    "hyper-ball", "ultra-ball" -> Res.drawable.ultraballtier
+    "master-ball" -> Res.drawable.masterballtier
+    "champion" -> Res.drawable.championtier
+    else -> null
 }
 
 @Composable
