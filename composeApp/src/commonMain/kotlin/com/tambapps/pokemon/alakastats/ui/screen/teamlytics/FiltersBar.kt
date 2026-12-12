@@ -39,7 +39,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.text.style.TextAlign
+import com.tambapps.pokemon.alakastats.ui.service.PokemonSprite
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
@@ -272,7 +276,16 @@ internal fun SetPokemonFilterDialog(
         val pickOtherState = remember { mutableStateOf(false) }
         // added as a non-lead, the chip's "Lead" checkbox switching it
         val add = { name: PokemonName -> pokemons.add(PokemonFilter(name, asLead = false)) }
-        if (!pickOtherState.value && myPokemons != null && myPokemons.isNotEmpty()) {
+        if (!pickOtherState.value && myPokemons != null && myPokemons.isNotEmpty() && !LocalIsCompact.current) {
+            // the wheel picker only suits a touch screen: the team is shown in a grid on desktop
+            MyPokemonGridDialog(
+                myPokemons = myPokemons,
+                isSelected = { pName -> pokemons.any { it.name.matches(pName) } },
+                onAdd = { add(it) },
+                onDismissRequest = { showAddPokemonDialog = false },
+                onPickAnother = { pickOtherState.value = true },
+            )
+        } else if (!pickOtherState.value && myPokemons != null && myPokemons.isNotEmpty()) {
             AddMyPokemonNameDialog(
                 containsValidator = { pName -> pokemons.isNotEmpty() && pokemons.any { it.name.matches(pName) } },
                 onDismissRequest = { showAddPokemonDialog = false },
@@ -619,6 +632,76 @@ private fun AddMyPokemonNameDialog(
     )
 
 }
+
+/**
+ * Dialog showing [myPokemons] in a grid, on desktop: a click on one adds it. The ones already in the filter
+ * ([isSelected]) are greyed out and can't be clicked.
+ */
+@Composable
+private fun MyPokemonGridDialog(
+    myPokemons: List<PokemonName>,
+    isSelected: (PokemonName) -> Boolean,
+    onAdd: (PokemonName) -> Unit,
+    onDismissRequest: () -> Unit,
+    onPickAnother: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismissRequest,
+        title = { Text("Add Pokemon Filter") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                myPokemons.chunked(MY_POKEMON_GRID_COLUMNS).forEach { row ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        row.forEach { pokemonName ->
+                            MyPokemonGridCell(
+                                pokemonName = pokemonName,
+                                enabled = !isSelected(pokemonName),
+                                onClick = {
+                                    onAdd(pokemonName)
+                                    onDismissRequest()
+                                },
+                            )
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onPickAnother) {
+                Text("Pick Another")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismissRequest) {
+                Text("Cancel")
+            }
+        },
+    )
+}
+
+@Composable
+private fun MyPokemonGridCell(pokemonName: PokemonName, enabled: Boolean, onClick: () -> Unit) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier.width(MY_POKEMON_GRID_CELL_WIDTH)
+            .clip(MaterialTheme.shapes.medium)
+            .clickable(enabled = enabled, onClick = onClick)
+            .alpha(if (enabled) 1f else 0.38f)
+            .padding(8.dp),
+    ) {
+        PokemonSprite(pokemonName, Modifier.size(MY_POKEMON_GRID_SPRITE_SIZE))
+        Text(
+            pokemonName.pretty,
+            style = MaterialTheme.typography.titleMedium,
+            textAlign = TextAlign.Center,
+            maxLines = 2,
+        )
+    }
+}
+
+private const val MY_POKEMON_GRID_COLUMNS = 3
+private val MY_POKEMON_GRID_CELL_WIDTH = 160.dp
+private val MY_POKEMON_GRID_SPRITE_SIZE = 112.dp
 
 @Composable
 internal fun ShowdownNameDialog(
