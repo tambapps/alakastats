@@ -17,6 +17,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -48,7 +50,6 @@ import com.tambapps.pokemon.alakastats.ui.SnackBar
 import com.tambapps.pokemon.alakastats.ui.composables.BackIconButton
 import com.tambapps.pokemon.alakastats.ui.composables.rememberDiscardChangesGuard
 import com.tambapps.pokemon.alakastats.ui.composables.HideKeyboardButton
-import com.tambapps.pokemon.alakastats.ui.composables.doneKeyboardActions
 import com.tambapps.pokemon.alakastats.ui.composables.doneKeyboardOptions
 import com.tambapps.pokemon.alakastats.ui.composables.keyboardAwarePadding
 import com.tambapps.pokemon.alakastats.ui.composables.FormatSelector
@@ -293,22 +294,28 @@ private fun ShowdownNamesInput(viewModel: EditTeamViewModel) {
 
 @Composable
 private fun ShowdownNameDialog(viewModel: EditTeamViewModel) {
-    val newName = viewModel.newSdNameInput
+    // the field owns its text and cursor: given back as a value, the iPad app on a Mac put the cursor back at the start
+    // at each key in this dialog
+    val nameState = rememberTextFieldState()
+    val newName = nameState.text.toString()
     val isSdNameValid = isSdNameValid(newName)
+    val addName = {
+        viewModel.updateNewNameInput(newName)
+        viewModel.addShowdownName()
+    }
     AlertDialog(
         onDismissRequest = { viewModel.hideAddNameDialog() },
         title = { Text("Add Showdown Name") },
         text = {
             Column {
                 OutlinedTextField(
-                    value = newName,
-                    onValueChange = viewModel::updateNewNameInput,
+                    state = nameState,
                     label = { Text("Name") },
                     placeholder = { Text("Enter your Showdown name") },
                     modifier = Modifier.fillMaxWidth(),
-                    singleLine = true,
+                    lineLimits = TextFieldLineLimits.SingleLine,
                     keyboardOptions = doneKeyboardOptions,
-                    keyboardActions = doneKeyboardActions(isSdNameValid, viewModel::addShowdownName),
+                    onKeyboardAction = { performDefault -> if (isSdNameValid) addName() else performDefault() },
                     isError = !isSdNameValid && !newName.isEmpty(),
                     supportingText = {
                         when {
@@ -323,7 +330,7 @@ private fun ShowdownNameDialog(viewModel: EditTeamViewModel) {
         },
         confirmButton = {
             TextButton(
-                onClick = { viewModel.addShowdownName() },
+                onClick = addName,
                 enabled = isSdNameValid
             ) {
                 Text(
