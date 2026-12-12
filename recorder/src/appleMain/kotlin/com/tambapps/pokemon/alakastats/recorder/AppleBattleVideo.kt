@@ -160,6 +160,29 @@ class AppleBattleVideo(path: String, private val workers: Int = 6) : BattleVideo
         }
     }
 
+    // only on a part of a frame: read with French, the French text would be misread (e.g. "1.791.112", "！")
+    override suspend fun readJapanese(t: Double, box: Box): List<String> = withContext(Dispatchers.Default) {
+        crop(t, box)?.let { image ->
+            try {
+                autoreleasepool {
+                    val request = VNRecognizeTextRequest().apply {
+                        recognitionLevel = VNRequestTextRecognitionLevelAccurate
+                        recognitionLanguages = listOf("ja-JP")
+                        usesLanguageCorrection = false
+                    }
+                    VNImageRequestHandler(cGImage = image, options = emptyMap<Any?, Any?>())
+                        .performRequests(listOf(request), error = null)
+                    request.results.orEmpty().mapNotNull { result ->
+                        val observation = result as? VNRecognizedTextObservation ?: return@mapNotNull null
+                        (observation.topCandidates(1u).firstOrNull() as? VNRecognizedText)?.string
+                    }
+                }
+            } finally {
+                CGImageRelease(image)
+            }
+        }.orEmpty()
+    }
+
     fun close() {
         lastFrame?.let { CGImageRelease(it.second) }
         lastFrame = null

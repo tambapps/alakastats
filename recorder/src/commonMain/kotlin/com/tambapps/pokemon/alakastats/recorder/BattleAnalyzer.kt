@@ -100,7 +100,11 @@ class BattleAnalyzer(private val dex: RecorderDex) {
         val best = segment.previews.maxWith(compareBy<Preview> { it.rows.size }.thenBy { it.t })
         if (best.rows.size < 6) warnings.add("only ${best.rows.size} of the 6 Pokémon of the player were read")
 
-        val events = events(segment.frames, best.playerName)
+        // ranked battles: the "VS" screen tells the names too, e.g. when a stream's webcam hides the preview's
+        val vs = vsScreen(segment.frames)
+        val playerName = best.playerName ?: vs?.playerName
+        val opponentName = opponentName(best, vs, video)
+        val events = events(segment.frames, playerName)
 
         // the selection: the Pokémon with a white band in the preview, and those seen in battle
         val picked = best.rows.map { video.whiteShare(best.t, selectionBand(it)) > 0.12 }.toMutableList()
@@ -129,25 +133,139 @@ class BattleAnalyzer(private val dex: RecorderDex) {
         val revealed = revealed(events, opponentLeads, segment.frames)
         if (revealed.size > 4) warnings.add("${revealed.size} Pokémon of the opponent seen, more than 4: some are misread")
 
-        val (winner, winnerSource) = winner(events, segment.frames, best.playerName, best.opponentName)
+        val (winner, winnerSource) = winner(events, segment.frames, playerName, opponentName)
         if (winner == null) warnings.add("winner not found")
 
         return RecordedBattle(
             startSeconds = segment.start,
             endSeconds = segment.end,
             format = best.format,
-            player = PlayerSide(best.playerName, team, picks, leads),
+            player = PlayerSide(
+                name = playerName,
+                team = team,
+                picks = picks,
+                leads = leads,
+                standingBefore = vs?.player,
+                standingAfter = standingAfter(segment.frames),
+            ),
             opponent = OpponentSide(
-                name = best.opponentName,
+                name = opponentName,
                 revealed = revealed,
                 leads = opponentLeads,
                 previewImages = best.rows.mapNotNull { video.cropPng(best.t, opponentCell(it)) },
+                standingBefore = vs?.opponent,
             ),
             winner = winner,
             winnerSource = winnerSource,
             events = events,
             warnings = warnings,
+            endReason = endReason(segment.frames),
         )
+    }
+
+    // ranked battles
+
+    /**
+     * @property times of frames of the screen, spread over it
+     * @property opponentName null when not written in latin letters, e.g. in Japanese
+     */
+    private class VsScreen(
+        val times: List<Double>,
+        val playerName: String?,
+        val opponentName: String?,
+        val player: Standing?,
+        val opponent: Standing?,
+    )
+
+    /**
+     * The screen before a ranked battle: at the bottom, each player's rank, level and rating ("Rang Master Ball",
+     * "Niveau 2", "Cote : 1 875,016"), the player's on the left, and the players' names, on either side of the middle
+     */
+    private fun vsScreen(frames: List<FrameText>): VsScreen? {
+        val screen = frames.map { frame -> frame.t to frame.lines.filter { it.y > 0.8 } }
+            .filter { (_, lines) -> lines.count { RATING.containsMatchIn(fold(it.text)) } >= 2 }
+        if (screen.isEmpty()) return null
+        val bottom = screen.map { it.second }
+        fun name(midX: ClosedFloatingPointRange<Double>) = bottom.mapNotNull { lines ->
+            lines.firstOrNull {
+                it.midX in midX && it.y > 0.88 && !fold(it.text).startsWith("dresseur de rang")
+            }?.text
+        }.mode()
+        return VsScreen(
+            times = listOf(0, screen.size / 2, screen.size - 1).distinct().map { screen[it].first },
+            playerName = name(0.25..0.45),
+            opponentName = name(0.55..0.75),
+            player = standing(bottom.map { lines -> lines.filter { it.midX < 0.25 } }),
+            opponent = standing(bottom.map { lines -> lines.filter { it.midX > 0.75 } }),
+        )
+    }
+
+    /**
+     * The opponent's name: the one of the team preview, else the one of the "VS" screen of ranked battles, e.g. when
+     * the preview only tells "Dresseur". A name the "VS" screen has nothing for in latin letters is read in Japanese
+     * there, the preview's being then a misreading of it: what is read in latin letters is never replaced
+     */
+    private suspend fun opponentName(preview: Preview, vs: VsScreen?, video: BattleVideo): String? {
+        if (vs == null) return preview.opponentName
+        val previewName = preview.opponentName?.takeUnless { fold(it) == "dresseur" }
+        if (vs.opponentName != null) return previewName ?: vs.opponentName
+        // on a few frames, a dakuten being sometimes missed: e.g. ショルノ for ジョルノ
+        return vs.times.map { t ->
+            video.readJapanese(t, VS_OPPONENT_NAME).firstOrNull { line -> line.any(::isJapanese) }?.trim()
+        }.mode() ?: preview.opponentName
+    }
+
+    /** kana and kanji, e.g. ジョルノ: not what's misread from latin letters */
+    private fun isJapanese(c: Char) = c in '぀'..'ヿ' || c in '一'..'鿿' || c in 'ｦ'..'ﾟ'
+
+    /**
+     * The card shown to the player after a ranked battle: rank, level, position and rating. It first shows the ones
+     * before the battle and then changes them: the last frames have the new ones
+     */
+    private fun standingAfter(frames: List<FrameText>): Standing? {
+        val card = frames.filter { frame -> frame.lines.any { POSITION.containsMatchIn(fold(it.text)) } }
+            .takeLast(4)
+            .map { frame -> frame.lines.filter { it.y > 0.2 && it.y < 0.55 } }
+        return if (card.isEmpty()) null else standing(card)
+    }
+
+    /** the values read the most on the frames: one may be misread on a frame */
+    private fun standing(frames: List<List<TextLine>>): Standing? {
+        val read = frames.map { lines ->
+            val texts = lines.map { fold(it.text) }
+            Standing(
+                rank = texts.firstNotNullOfOrNull(::rank),
+                level = texts.firstNotNullOfOrNull { LEVEL.matchEntire(it)?.groupValues?.get(1)?.toIntOrNull() },
+                rating = texts.firstNotNullOfOrNull { RATING.find(it)?.groupValues?.get(1)?.let(::rating) },
+                position = texts.firstNotNullOfOrNull { POSITION.find(it)?.groupValues?.get(1)?.let(::integer) },
+            )
+        }
+        val standing = Standing(
+            rank = read.map { it.rank }.mode(),
+            level = read.map { it.level }.mode(),
+            rating = read.map { it.rating }.mode(),
+            position = read.map { it.position }.mode(),
+        )
+        return standing.takeIf { it.rank != null || it.level != null || it.rating != null || it.position != null }
+    }
+
+    /** "rang master ball", sometimes read "rang master balf/" in the card's stylized letters */
+    private fun rank(text: String): String? {
+        if (!text.startsWith("rang ")) return null
+        val name = text.removePrefix("rang ").trimEnd { !it.isLetter() }
+        return RANKS.maxBy { similarity(fold(it), name) }.takeIf { similarity(fold(it), name) >= 0.75 }
+    }
+
+    /** "1 875,016": spaces between the thousands, a comma before the decimals */
+    private fun rating(text: String) = text.filter { !it.isWhitespace() }.replace(',', '.').toDoubleOrNull()
+
+    private fun integer(text: String) = text.filter { !it.isWhitespace() }.toIntOrNull()
+
+    private fun <T> List<T?>.mode(): T? = filterNotNull().groupingBy { it }.eachCount().maxByOrNull { it.value }?.key
+
+    /** "Le combat se termine par un forfait." */
+    private fun endReason(frames: List<FrameText>): String? = frames.asReversed().firstNotNullOfOrNull { frame ->
+        frame.lines.firstNotNullOfOrNull { END.matchEntire(fold(it.text))?.groupValues?.get(1) }
     }
 
     /** left of the name of a Pokémon brought: a white band with its number, none for the others */
@@ -199,6 +317,16 @@ class BattleAnalyzer(private val dex: RecorderDex) {
         val GO = Regex("""^(.+?) ?! go ?!$""")
         val POPUP = Regex("""^(.+?) de (.+)$""")
         val ARTICLES = listOf("le ", "la ", "l'")
+        // ranked battles, on the folded text
+        val RATING = Regex("""cote ?: ?(\d[\d\s]*,\d+)""")
+        // "Niveau 2", sometimes read "Wiveau 2"
+        val LEVEL = Regex("""^.?iveau ?(\d+)$""")
+        val POSITION = Regex("""classement ?: ?n ?° ?(\d[\d\s]*)""")
+        val RANKS = listOf("Poké Ball", "Super Ball", "Hyper Ball", "Master Ball")
+
+        /** where the opponent's name is on the "VS" screen: right of the middle, left of its rating */
+        val VS_OPPONENT_NAME = Box(x = 0.5, y = 0.88, w = 0.3, h = 0.1)
+        val END = Regex("""^le combat se termine par (?:un |une |l' ?)?(.+?) ?\.?$""")
     }
 
     private fun events(frames: List<FrameText>, playerName: String?): List<BattleEvent> {

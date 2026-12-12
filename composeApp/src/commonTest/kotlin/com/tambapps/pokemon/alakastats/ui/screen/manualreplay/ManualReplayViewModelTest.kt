@@ -7,6 +7,7 @@ import com.tambapps.pokemon.alakastats.domain.model.MANUAL_OPPONENT_NAME
 import com.tambapps.pokemon.alakastats.domain.model.Teamlytics
 import com.tambapps.pokemon.alakastats.domain.model.getGameOutcome
 import com.tambapps.pokemon.alakastats.domain.recorder.VideoBattleNames
+import com.tambapps.pokemon.alakastats.domain.recorder.rankedVideoBattle
 import com.tambapps.pokemon.alakastats.domain.recorder.toReplay
 import com.tambapps.pokemon.alakastats.domain.recorder.videoBattle
 import com.tambapps.pokemon.alakastats.domain.recorder.videoTeam
@@ -208,6 +209,23 @@ class ManualReplayViewModelTest {
         // a Pokémon no longer brought has no moves used
         viewModel.toggleSelected(viewModel.youSelection.first())
         assertNull(viewModel.buildReplayAnalytics().player1.movesUsage[PokemonName("pawmot")])
+    }
+
+    @Test
+    fun aRankedReplayReadFromAVideoKeepsItsElo() {
+        val team = videoTeam()
+        val read = rankedVideoBattle().toReplay(team, VideoBattleNames(), "ref", 0).replay
+        val viewModel = ManualReplayViewModel(team, null, pokepasteParser, httpClient)
+        viewModel.prepareEdition(read)
+        val replay = viewModel.buildReplayAnalytics()
+        assertEquals(1875, replay.player1.beforeElo)
+        assertEquals(1888, replay.player1.afterElo)
+        assertEquals(1791, replay.player2.beforeElo)
+        assertEquals(read.player1.standingBefore, replay.player1.standingBefore)
+        assertEquals(read.player1.standingAfter, replay.player1.standingAfter)
+        assertEquals(read.player2.standingBefore, replay.player2.standingBefore)
+        assertEquals(read.endReason, replay.endReason)
+        assertEquals(read.notes, replay.notes)
     }
 
     @Test

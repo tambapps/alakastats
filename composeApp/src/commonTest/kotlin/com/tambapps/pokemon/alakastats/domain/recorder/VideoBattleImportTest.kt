@@ -4,6 +4,10 @@ import com.tambapps.pokemon.ItemName
 import com.tambapps.pokemon.MoveName
 import com.tambapps.pokemon.PokemonName
 import com.tambapps.pokemon.alakastats.domain.model.Format
+import com.tambapps.pokemon.alakastats.domain.model.GameEndReason
+import com.tambapps.pokemon.alakastats.domain.model.RankedStanding
+import com.tambapps.pokemon.alakastats.domain.transformer.toDomain
+import com.tambapps.pokemon.alakastats.domain.transformer.toEntity
 import com.tambapps.pokemon.alakastats.domain.model.MANUAL_OPPONENT_NAME
 import com.tambapps.pokemon.alakastats.domain.model.Teamlytics
 import com.tambapps.pokemon.alakastats.domain.model.TeamlyticsData
@@ -26,6 +30,10 @@ internal fun videoBattle(
     winner: VideoBattleSide? = VideoBattleSide.PLAYER,
     warnings: List<String> = emptyList(),
     startSeconds: Double = 12.0,
+    playerStandingBefore: VideoStanding? = null,
+    playerStandingAfter: VideoStanding? = null,
+    opponentStandingBefore: VideoStanding? = null,
+    endReason: String? = null,
 ) = VideoBattle(
     startSeconds = startSeconds,
     endSeconds = 468.0,
@@ -60,6 +68,19 @@ internal fun videoBattle(
         VideoBattleEvent(400.0, Kind.LOST, null, null, "le dresseur"),
     ),
     warnings = warnings,
+    playerStandingBefore = playerStandingBefore,
+    playerStandingAfter = playerStandingAfter,
+    opponentStandingBefore = opponentStandingBefore,
+    endReason = endReason,
+)
+
+/** a ranked battle won by forfeit, as read on a stream */
+internal fun rankedVideoBattle() = videoBattle(
+    opponentName = null,
+    playerStandingBefore = VideoStanding("Master Ball", 2, 1875.016),
+    playerStandingAfter = VideoStanding("Master Ball", 1, 1887.659, position = 860),
+    opponentStandingBefore = VideoStanding("Master Ball", 2, 1791.112),
+    endReason = "forfait",
 )
 
 internal val videoTeamPaste = """
@@ -193,6 +214,40 @@ class VideoBattleImportTest {
         assertEquals(listOf(PokemonName("salamence")), opponent.fainted)
         assertEquals(mapOf(MoveName("draco-meteor") to 1), opponent.movesUsage[PokemonName("salamence")])
         assertEquals("Read from a video, 0:12 – 7:48 (Combat privé)", replay.notes)
+    }
+
+    @Test
+    fun aRankedBattleHasTheRatingsAndTheRanks() {
+        val replay = rankedVideoBattle().toReplay(videoTeam(), names, "ref", 0).replay
+        assertEquals(RankedStanding("Master Ball", 2, 1875.016), replay.player1.standingBefore)
+        assertEquals(RankedStanding("Master Ball", 1, 1887.659, position = 860), replay.player1.standingAfter)
+        assertEquals(RankedStanding("Master Ball", 2, 1791.112), replay.player2.standingBefore)
+        assertNull(replay.player2.standingAfter)
+        // the ratings rounded, for what the app does with the Elo
+        assertEquals(1875, replay.player1.beforeElo)
+        assertEquals(1888, replay.player1.afterElo)
+        assertEquals(1791, replay.player2.beforeElo)
+        assertNull(replay.player2.afterElo)
+        assertEquals(GameEndReason.FORFEIT, replay.endReason)
+        assertEquals("Read from a video, 0:12 – 7:48 (Combat privé)", replay.notes)
+        // as saved
+        assertEquals(replay, replay.toEntity().toDomain())
+    }
+
+    @Test
+    fun anEndWithoutItsReasonInTheReplaysIsInTheNotes() {
+        val replay = videoBattle(endReason = "temps écoulé").toReplay(videoTeam(), names, "ref", 0).replay
+        assertNull(replay.endReason)
+        assertEquals("Read from a video, 0:12 – 7:48 (Combat privé)\nEnded by temps écoulé", replay.notes)
+    }
+
+    @Test
+    fun aPrivateBattleHasNoRating() {
+        val replay = videoBattle().toReplay(videoTeam(), names, "ref", 0).replay
+        assertNull(replay.player1.beforeElo)
+        assertNull(replay.player2.beforeElo)
+        assertNull(replay.player1.standingBefore)
+        assertNull(replay.endReason)
     }
 
     @Test

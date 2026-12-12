@@ -6,7 +6,9 @@ import com.tambapps.pokemon.PokemonName
 import com.tambapps.pokemon.alakastats.domain.model.MANUAL_OPPONENT_NAME
 import com.tambapps.pokemon.alakastats.domain.model.MANUAL_REFERENCE_PREFIX
 import com.tambapps.pokemon.alakastats.domain.model.MANUAL_REPLAY_VERSION
+import com.tambapps.pokemon.alakastats.domain.model.GameEndReason
 import com.tambapps.pokemon.alakastats.domain.model.MegaEvolution
+import com.tambapps.pokemon.alakastats.domain.model.RankedStanding
 import com.tambapps.pokemon.alakastats.domain.model.Player
 import com.tambapps.pokemon.alakastats.domain.model.Pokedex
 import com.tambapps.pokemon.alakastats.domain.model.ReplayAnalytics
@@ -189,6 +191,8 @@ fun VideoBattle.toReplay(
         megaEvolution = youMega,
         movesUsage = movesUsage(VideoBattleSide.PLAYER),
         fainted = fainted(VideoBattleSide.PLAYER),
+        standingBefore = playerStandingBefore?.toRankedStanding(),
+        standingAfter = playerStandingAfter?.toRankedStanding(),
     )
     val opponent = player(
         name = opponentUserName,
@@ -197,6 +201,8 @@ fun VideoBattle.toReplay(
         megaEvolution = opponentMega,
         movesUsage = movesUsage(VideoBattleSide.OPPONENT),
         fainted = fainted(VideoBattleSide.OPPONENT),
+        standingBefore = opponentStandingBefore?.toRankedStanding(),
+        standingAfter = null,
     )
     val replay = ReplayAnalytics(
         // the team's player first, as in the manual replays
@@ -216,13 +222,21 @@ fun VideoBattle.toReplay(
         notes = buildString {
             append("Read from a video, ${formatVideoTime(startSeconds)} – ${formatVideoTime(endSeconds)}")
             format?.let { append(" ($it)") }
+            // an end the replays have no reason for, the timer's message not being known yet
+            endReason?.takeIf { gameEndReason == null }?.let { append("\nEnded by $it") }
         },
+        endReason = gameEndReason,
     )
     return VideoBattleReplay(replay, warnings.distinct())
 }
 
 /** The name the game shows instead of the opponent's, sometimes */
 private const val ANONYMOUS_TRAINER = "Dresseur"
+
+private fun VideoStanding.toRankedStanding() = RankedStanding(rank, level, rating, position)
+
+/** "Le combat se termine par un forfait." */
+private val VideoBattle.gameEndReason get() = if (endReason == "forfait") GameEndReason.FORFEIT else null
 
 private fun player(
     name: UserName,
@@ -231,12 +245,17 @@ private fun player(
     megaEvolution: MegaEvolution?,
     movesUsage: Map<PokemonName, Map<MoveName, Int>>,
     fainted: List<PokemonName>,
+    standingBefore: RankedStanding?,
+    standingAfter: RankedStanding?,
 ) = Player(
     name = name,
     teamPreview = TeamPreview(teamPreview),
     selection = selection,
-    beforeElo = null,
-    afterElo = null,
+    // the Elo of the app's replays is an integer: e.g. 1875 for a rating of 1 875,016
+    beforeElo = standingBefore?.rating?.roundToInt(),
+    afterElo = standingAfter?.rating?.roundToInt(),
+    standingBefore = standingBefore,
+    standingAfter = standingAfter,
     terastallization = null,
     megaEvolution = megaEvolution,
     ots = null,

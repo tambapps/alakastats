@@ -10,6 +10,9 @@ package com.tambapps.pokemon.alakastats.domain.recorder
  * @property opponentRevealed the Pokémon of the opponent seen in battle, in the order they were first seen
  * @property opponentPreviewImages the 6 Pokémon of the opponent's team preview, as PNGs: the game doesn't name them
  * @property warnings what may be wrong in what was read
+ * @property playerStandingBefore in ranked battles, shown before the battle
+ * @property playerStandingAfter in ranked battles, shown after the battle, with the position
+ * @property endReason how the battle ended when the game tells it, e.g. "forfait"
  */
 class VideoBattle(
     val startSeconds: Double,
@@ -26,7 +29,20 @@ class VideoBattle(
     val winner: VideoBattleSide?,
     val events: List<VideoBattleEvent>,
     val warnings: List<String>,
+    val playerStandingBefore: VideoStanding? = null,
+    val playerStandingAfter: VideoStanding? = null,
+    val opponentStandingBefore: VideoStanding? = null,
+    val endReason: String? = null,
 )
+
+/**
+ * Where a player stands in ranked battles, e.g. Rang Master Ball, Niveau 2, Cote : 1 875,016
+ *
+ * @property rank e.g. "Master Ball"
+ * @property rating e.g. 1875.016
+ * @property position only told to the player after the battle
+ */
+data class VideoStanding(val rank: String?, val level: Int?, val rating: Double?, val position: Int? = null)
 
 /** A Pokémon of the player's team preview */
 data class VideoTeamMember(val speciesId: String, val itemId: String?)

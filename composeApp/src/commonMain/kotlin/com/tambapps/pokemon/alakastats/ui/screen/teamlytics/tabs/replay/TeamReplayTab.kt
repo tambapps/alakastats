@@ -68,6 +68,9 @@ import com.tambapps.pokemon.alakastats.domain.model.Format
 import com.tambapps.pokemon.alakastats.domain.model.GameOutcome
 import com.tambapps.pokemon.alakastats.domain.model.OpenTeamSheet
 import com.tambapps.pokemon.alakastats.domain.model.Player
+import com.tambapps.pokemon.alakastats.domain.model.RankedStanding
+import com.tambapps.pokemon.alakastats.ui.screen.ladder.formatRating
+import kotlin.math.abs
 import com.tambapps.pokemon.alakastats.domain.model.ReplayAnalytics
 import com.tambapps.pokemon.alakastats.domain.model.Teamlytics
 import com.tambapps.pokemon.alakastats.domain.model.isYouPlayer1
@@ -368,32 +371,63 @@ internal fun ColumnScope.PlayerNameEloText(player: Player, playerName: String) {
     Text(playerName, style = playerNameTextStyle)
     Spacer(Modifier.height(8.dp))
 
-    if (player.beforeElo != null && player.afterElo != null) {
+    // Pokémon Champions' ratings have decimals, the Elo being them rounded
+    val ratingBefore = player.standingBefore?.rating
+    val ratingAfter = player.standingAfter?.rating
+    if (ratingBefore != null && ratingAfter != null) {
+        EloChange(formatRating(ratingBefore), formatRating(ratingAfter), ratingAfter - ratingBefore, formatRating(abs(ratingAfter - ratingBefore)))
+    } else if (player.beforeElo != null && player.afterElo != null) {
         val change = player.afterElo - player.beforeElo
-        val outputColor = if (change > 0) WIN_COLOR else LOOSE_COLOR
-        // on one line, the change going below when there isn't the room
-        FlowRow(horizontalArrangement = Arrangement.Center) {
-            SelectionContainer(Modifier.alignByBaseline()) {
-                Text(
-                    buildAnnotatedString {
-                        append("${player.beforeElo} → ")
-                        withStyle(SpanStyle(color = outputColor)) { append(player.afterElo.toString()) }
-                    },
-                    style = playerNameTextStyle,
-                )
-            }
-            Text(
-                text = " (${if (change > 0) "+" else ""}$change)",
-                style = MaterialTheme.typography.bodyLarge,
-                color = outputColor,
-                modifier = Modifier.alignByBaseline(),
-            )
-        }
-    } else if (player.beforeElo != null) {
+        EloChange(player.beforeElo.toString(), player.afterElo.toString(), change.toDouble(), abs(change).toString())
+    } else if (ratingBefore != null || player.beforeElo != null) {
         SelectionContainer {
-            Text(player.beforeElo.toString(), style = playerNameTextStyle)
+            Text(ratingBefore?.let(::formatRating) ?: player.beforeElo.toString(), style = playerNameTextStyle)
         }
     }
+    RankedStandingText(player)
+}
+
+/** e.g. 1875 → 1888 (+13), the change going below when there isn't the room */
+@Composable
+private fun EloChange(before: String, after: String, change: Double, absoluteChange: String) {
+    val outputColor = if (change > 0) WIN_COLOR else LOOSE_COLOR
+    FlowRow(horizontalArrangement = Arrangement.Center) {
+        SelectionContainer(Modifier.alignByBaseline()) {
+            Text(
+                buildAnnotatedString {
+                    append("$before → ")
+                    withStyle(SpanStyle(color = outputColor)) { append(after) }
+                },
+                style = playerNameTextStyle,
+            )
+        }
+        Text(
+            text = " (${if (change > 0) "+" else if (change < 0) "-" else ""}$absoluteChange)",
+            style = MaterialTheme.typography.bodyLarge,
+            color = outputColor,
+            modifier = Modifier.alignByBaseline(),
+        )
+    }
+}
+
+/** In Pokémon Champions' ranked battles, e.g. Master Ball level 2 → Master Ball level 1 · #860 */
+@Composable
+private fun RankedStandingText(player: Player) {
+    fun RankedStanding.rankAndLevel() = listOfNotNull(rank, level?.let { "level $it" }).joinToString(" ")
+    val ranks = listOfNotNull(player.standingBefore, player.standingAfter).map { it.rankAndLevel() }
+        .filter { it.isNotEmpty() }
+    val text = listOfNotNull(
+        ranks.joinToString(" → ").ifEmpty { null },
+        (player.standingAfter?.position ?: player.standingBefore?.position)?.let { "#$it" },
+    ).joinToString(" · ")
+    if (text.isEmpty()) return
+    Text(
+        text,
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        textAlign = TextAlign.Center,
+        modifier = Modifier.padding(top = 4.dp),
+    )
 }
 
 @Composable

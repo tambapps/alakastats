@@ -38,4 +38,10 @@ interface BattleVideo {
 
     /** The box of the frame at [t] seconds, as a PNG */
     suspend fun cropPng(t: Double, box: Box): ByteArray?
+
+    /**
+     * The lines of text of the box of the frame at [t] seconds, read as Japanese: [transcribe] reads French, which
+     * leaves out the Japanese names. Nothing where the platform can't read Japanese
+     */
+    suspend fun readJapanese(t: Double, box: Box): List<String> = emptyList()
 }

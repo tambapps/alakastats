@@ -7,6 +7,7 @@ import com.tambapps.pokemon.alakastats.domain.recorder.VideoReadProgress
 import com.tambapps.pokemon.alakastats.domain.recorder.VideoRecorder
 import com.tambapps.pokemon.alakastats.domain.recorder.VideoRecorderNames
 import com.tambapps.pokemon.alakastats.domain.recorder.VideoRevealedPokemon
+import com.tambapps.pokemon.alakastats.domain.recorder.VideoStanding
 import com.tambapps.pokemon.alakastats.domain.recorder.VideoTeamMember
 import com.tambapps.pokemon.alakastats.recorder.AppleBattleVideo
 import com.tambapps.pokemon.alakastats.recorder.BattleAnalyzer
@@ -14,6 +15,7 @@ import com.tambapps.pokemon.alakastats.recorder.BattleEvent
 import com.tambapps.pokemon.alakastats.recorder.RecordedBattle
 import com.tambapps.pokemon.alakastats.recorder.RecorderDex
 import com.tambapps.pokemon.alakastats.recorder.Side
+import com.tambapps.pokemon.alakastats.recorder.Standing
 import io.github.vinceglb.filekit.PlatformFile
 import io.github.vinceglb.filekit.path
 import io.github.vinceglb.filekit.startAccessingSecurityScopedResource
@@ -82,4 +84,10 @@ private fun RecordedBattle.toVideoBattle() = VideoBattle(
     winner = winner?.toVideoSide(),
     events = events.map { VideoBattleEvent(it.seconds, it.kind.toVideoKind(), it.side?.toVideoSide(), it.speciesId, it.detail) },
     warnings = warnings,
+    playerStandingBefore = player.standingBefore?.toVideoStanding(),
+    playerStandingAfter = player.standingAfter?.toVideoStanding(),
+    opponentStandingBefore = opponent.standingBefore?.toVideoStanding(),
+    endReason = endReason,
 )
+
+private fun Standing.toVideoStanding() = VideoStanding(rank, level, rating, position)

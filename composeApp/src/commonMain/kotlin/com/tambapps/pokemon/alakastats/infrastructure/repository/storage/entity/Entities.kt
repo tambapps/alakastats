@@ -159,4 +159,14 @@ data class PlayerEntity(
     val ots: OpenTeamSheetEntity?,
     val movesUsage: Map<String, Map<String, Int>>,
     val fainted: List<String> = emptyList(),
+    val standingBefore: RankedStandingEntity? = null,
+    val standingAfter: RankedStandingEntity? = null,
+)
+
+@Serializable
+data class RankedStandingEntity(
+    val rank: String? = null,
+    val level: Int? = null,
+    val rating: Double? = null,
+    val position: Int? = null,
 )

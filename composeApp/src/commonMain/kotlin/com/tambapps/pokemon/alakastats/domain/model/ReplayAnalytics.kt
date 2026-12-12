@@ -280,6 +280,17 @@ value class UserName(val value: String) {
     fun startsWith(str: String) = value.startsWith(str, ignoreCase = true)
 }
 
+/**
+ * Where a player stands in Pokémon Champions' ranked battles, e.g. Rang Master Ball, Niveau 2, Cote : 1 875,016
+ *
+ * Its rating rounded is also the player's Elo, which the rest of the app knows
+ *
+ * @property rank e.g. "Master Ball"
+ * @property rating with its decimals, e.g. 1875.016
+ * @property position in the ranking, e.g. 860
+ */
+data class RankedStanding(val rank: String?, val level: Int?, val rating: Double?, val position: Int? = null)
+
 data class Player(
     val name: UserName,
     val teamPreview: TeamPreview,
@@ -292,6 +303,10 @@ data class Player(
     val movesUsage: Map<PokemonName, Map<MoveName, Int>>,
     // empty for the manual replays, and the ones loaded before it was known
     val fainted: List<PokemonName> = emptyList(),
+    /** in Pokémon Champions' ranked battles, e.g. read from a video: null for Showdown's replays */
+    val standingBefore: RankedStanding? = null,
+    /** after the battle, with the position: only told to the player who recorded it */
+    val standingAfter: RankedStanding? = null,
 ) {
     // sorted to always have the same order
     val lead get() = selection.take(2).sortedBy { it.baseNormalized.value }

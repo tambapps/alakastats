@@ -17,10 +17,27 @@ data class RecordedBattle(
     val events: List<BattleEvent>,
     /** what may be wrong in the sheet */
     val warnings: List<String>,
+    /** how the battle ended when the game tells it, e.g. "forfait" for "Le combat se termine par un forfait." */
+    val endReason: String? = null,
 )
 
 @Serializable
 enum class Side { PLAYER, OPPONENT }
+
+/**
+ * Where a player stands in ranked battles, e.g. Rang Master Ball, Niveau 2, Cote : 1 875,016
+ *
+ * @property rank e.g. "Master Ball"
+ * @property rating the "cote", e.g. 1875.016
+ * @property position the "classement", only told to the player after the battle
+ */
+@Serializable
+data class Standing(
+    val rank: String?,
+    val level: Int?,
+    val rating: Double?,
+    val position: Int? = null,
+)
 
 @Serializable
 data class PlayerSide(
@@ -29,6 +46,10 @@ data class PlayerSide(
     /** the ids of the species brought, the leads first */
     val picks: List<String>,
     val leads: List<String>,
+    /** in ranked battles, shown on the screen before the battle (the "VS" one) */
+    val standingBefore: Standing? = null,
+    /** in ranked battles, shown after the battle, with the position */
+    val standingAfter: Standing? = null,
 )
 
 @Serializable
@@ -51,6 +72,8 @@ data class OpponentSide(
     val leads: List<String>,
     /** the 6 Pokémon of the team preview, as PNGs: the game doesn't show their names */
     @Transient val previewImages: List<ByteArray> = emptyList(),
+    /** in ranked battles, shown on the screen before the battle (the "VS" one) */
+    val standingBefore: Standing? = null,
 )
 
 @Serializable

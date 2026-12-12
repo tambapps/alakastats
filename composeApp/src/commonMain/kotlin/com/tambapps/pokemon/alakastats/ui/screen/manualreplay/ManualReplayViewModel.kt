@@ -425,6 +425,8 @@ class ManualReplayViewModel(
         reference = editedReplay?.reference ?: (MANUAL_REFERENCE_PREFIX + Uuid.random()),
         nextBattleRef = null,
         notes = notes.takeIf { it.isNotBlank() },
+        // not on this screen: e.g. a forfeit read from a video
+        endReason = editedReplay?.endReason,
     )
 
     private fun youPlayer() = emptyPlayer(
@@ -451,8 +453,9 @@ class ManualReplayViewModel(
         }
 
     /**
-     * Only what was entered on this screen is known, everything else is left empty. But the moves used and the Pokémon
-     * that fainted of the [edited] player, e.g. read from a video, are kept for the Pokémon still brought
+     * Only what was entered on this screen is known, everything else is left empty. But what the [edited] player has
+     * that this screen doesn't show, e.g. read from a video, is kept: the Elo and the ranked standings, and the moves
+     * used and the Pokémon that fainted, for the Pokémon still brought
      */
     private fun emptyPlayer(
         name: UserName,
@@ -464,13 +467,15 @@ class ManualReplayViewModel(
         name = name,
         teamPreview = TeamPreview(teamPreviewPokemons),
         selection = selection,
-        beforeElo = null,
-        afterElo = null,
+        beforeElo = edited?.beforeElo,
+        afterElo = edited?.afterElo,
         terastallization = null,
         megaEvolution = megaEvolution,
         ots = null,
         movesUsage = edited?.movesUsage.orEmpty().filterKeys { pokemon -> selection.any { it.baseMatches(pokemon) } },
         fainted = edited?.fainted.orEmpty().filter { pokemon -> selection.any { it.baseMatches(pokemon) } },
+        standingBefore = edited?.standingBefore,
+        standingAfter = edited?.standingAfter,
     )
 }
 

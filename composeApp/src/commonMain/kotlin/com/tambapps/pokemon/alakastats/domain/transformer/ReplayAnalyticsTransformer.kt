@@ -18,6 +18,8 @@ import com.tambapps.pokemon.alakastats.domain.model.Terastallization
 import com.tambapps.pokemon.alakastats.domain.model.UserName
 import com.tambapps.pokemon.alakastats.infrastructure.repository.storage.entity.ReplayAnalyticsEntity
 import com.tambapps.pokemon.alakastats.infrastructure.repository.storage.entity.PlayerEntity
+import com.tambapps.pokemon.alakastats.domain.model.RankedStanding
+import com.tambapps.pokemon.alakastats.infrastructure.repository.storage.entity.RankedStandingEntity
 import com.tambapps.pokemon.alakastats.infrastructure.repository.storage.entity.TeamPreviewEntity
 import com.tambapps.pokemon.alakastats.infrastructure.repository.storage.entity.TeamPreviewPokemonEntity
 import com.tambapps.pokemon.alakastats.infrastructure.repository.storage.entity.OpenTeamSheetEntity
@@ -76,7 +78,13 @@ fun Player.toEntity() = PlayerEntity(
         pName.value to usages.mapKeys { (key, _) -> key.value }
     },
     fainted = fainted.map { it.value },
+    standingBefore = standingBefore?.toEntity(),
+    standingAfter = standingAfter?.toEntity(),
 )
+
+fun RankedStanding.toEntity() = RankedStandingEntity(rank, level, rating, position)
+
+fun RankedStandingEntity.toDomain() = RankedStanding(rank, level, rating, position)
 
 fun PlayerEntity.toDomain() = Player(
     name = UserName(name),
@@ -93,6 +101,8 @@ fun PlayerEntity.toDomain() = Player(
         }
     },
     fainted = fainted.map(::PokemonName),
+    standingBefore = standingBefore?.toDomain(),
+    standingAfter = standingAfter?.toDomain(),
 )
 
 fun TeamPreview.toEntity() = TeamPreviewEntity(

@@ -1,14 +1,6 @@
 package com.tambapps.pokemon.alakastats.recorder
 
 import kotlinx.coroutines.test.runTest
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.booleanOrNull
-import kotlinx.serialization.json.jsonArray
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
-import java.io.File
-import java.util.zip.GZIPInputStream
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -18,9 +10,7 @@ import kotlin.test.assertTrue
  */
 class BattleAnalyzerTest {
 
-    private val frames: List<FrameText> = javaClass.getResourceAsStream("/two-private-battles.transcript.json.gz")!!
-        .let { GZIPInputStream(it).readBytes().decodeToString() }
-        .let { Json.decodeFromString(it) }
+    private val frames = transcript("/two-private-battles.transcript.json.gz")
 
     /** the brought Pokémon of each battle have the white band, the battle 2 starting at 9:28 */
     private val video = object : BattleVideo {
@@ -52,6 +42,10 @@ class BattleAnalyzerTest {
 
         for (battle in battles) {
             assertEquals(emptyList(), battle.warnings)
+            // a private battle: no rank, no rating
+            assertEquals(null, battle.player.standingBefore)
+            assertEquals(null, battle.player.standingAfter)
+            assertEquals(null, battle.opponent.standingBefore)
             assertEquals("Combat privé", battle.format)
             assertEquals("Noslen", battle.player.name)
             assertEquals("Dresseur", battle.opponent.name)
@@ -67,6 +61,9 @@ class BattleAnalyzerTest {
             assertEquals(6, battle.opponent.previewImages.size)
         }
 
+        // the opponent forfeited the first one, at 9:00
+        assertEquals("forfait", first.endReason)
+        assertEquals(null, second.endReason)
         assertEquals(listOf("pawmot", "whimsicott"), first.player.leads)
         assertEquals(setOf("pawmot", "whimsicott", "incineroar", "metagross"), first.player.picks.toSet())
         assertEquals(listOf("salamence", "basculegion"), first.opponent.leads)
@@ -82,24 +79,5 @@ class BattleAnalyzerTest {
         assertEquals(listOf("sneasler", "gholdengo"), second.opponent.leads)
         assertEquals(setOf("sneasler", "gholdengo", "salamence", "basculegion"), second.opponent.revealed.map { it.speciesId }.toSet())
         assertTrue(second.opponent.revealed.all { it.fainted })
-    }
-
-    /** the French names of the Champions Pokédex of the app */
-    private fun championsDex(): RecorderDex {
-        val file = File("../composeApp/src/commonMain/composeResources/files/pokedex/champions.json")
-        val json = Json.parseToJsonElement(file.readText()).jsonObject
-        fun named(key: String, filter: (JsonObject) -> Boolean = { true }) = json.getValue(key).jsonArray
-            .map { it.jsonObject }
-            .filter(filter)
-            .mapNotNull { o ->
-                val name = o["nameFr"]?.jsonPrimitive?.content ?: return@mapNotNull null
-                RecorderDex.Named(o.getValue("id").jsonPrimitive.content, name)
-            }
-        return RecorderDex(
-            species = named("species") { it["isMega"]?.jsonPrimitive?.booleanOrNull != true },
-            items = named("items"),
-            abilities = named("abilities"),
-            moves = named("moves"),
-        )
     }
 }
