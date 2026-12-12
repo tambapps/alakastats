@@ -15,6 +15,10 @@ import com.tambapps.pokemon.alakastats.recorder.BattleEvent
 import com.tambapps.pokemon.alakastats.recorder.RecordedBattle
 import com.tambapps.pokemon.alakastats.recorder.RecorderDex
 import com.tambapps.pokemon.alakastats.recorder.Side
+import com.tambapps.pokemon.alakastats.recorder.SpriteMatcher
+import alakastats.composeapp.generated.resources.Res
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import com.tambapps.pokemon.alakastats.recorder.Standing
 import io.github.vinceglb.filekit.PlatformFile
 import io.github.vinceglb.filekit.path
@@ -23,6 +27,14 @@ import io.github.vinceglb.filekit.stopAccessingSecurityScopedResource
 
 /** Reads the video with AVFoundation and its text with Vision, see the recorder module */
 class IosVideoRecorder : VideoRecorder {
+
+    // made once: each sprite is prepared at several sizes
+    private var sprites: SpriteMatcher? = null
+
+    /** to recognize the opponent's team preview: the sprites of the Champions Pokédex (recorder_sprite_templates.py) */
+    private suspend fun sprites(): SpriteMatcher = sprites ?: withContext(Dispatchers.Default) {
+        SpriteMatcher(SpriteMatcher.templates(Res.readBytes("files/recorder/sprites.bin")))
+    }.also { sprites = it }
 
     override suspend fun read(
         video: PlatformFile,
@@ -37,7 +49,8 @@ class IosVideoRecorder : VideoRecorder {
                 val duration = battleVideo.durationSeconds
                 onProgress(VideoReadProgress(0.0, duration))
                 val frames = battleVideo.transcribe { seconds -> onProgress(VideoReadProgress(seconds, duration)) }
-                return BattleAnalyzer(names.toRecorderDex()).analyze(frames, battleVideo).map { it.toVideoBattle() }
+                return BattleAnalyzer(names.toRecorderDex(), sprites()).analyze(frames, battleVideo)
+                    .map { it.toVideoBattle() }
             } finally {
                 battleVideo.close()
             }
@@ -81,6 +94,7 @@ private fun RecordedBattle.toVideoBattle() = VideoBattle(
     },
     opponentLeads = opponent.leads,
     opponentPreviewImages = opponent.previewImages,
+    opponentPreview = opponent.preview,
     winner = winner?.toVideoSide(),
     events = events.map { VideoBattleEvent(it.seconds, it.kind.toVideoKind(), it.side?.toVideoSide(), it.speciesId, it.detail) },
     warnings = warnings,

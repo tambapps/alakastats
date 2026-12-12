@@ -24,6 +24,7 @@ class RankedBattleAnalyzerTest {
         override suspend fun whiteShare(t: Double, box: Box) = 0.0
         override suspend fun cropPng(t: Double, box: Box) = byteArrayOf(1)
         // as Vision reads it on the frames of the "VS" screen: the dakuten is missed on one
+        override suspend fun pixels(t: Double, box: Box) = teamPreviewSprite("stream", box)
         override suspend fun readJapanese(t: Double, box: Box): List<String> {
             japaneseReads.add(t)
             return listOf(if (japaneseReads.size == 2) "ショルノ" else "ジョルノ")
@@ -56,6 +57,22 @@ class RankedBattleAnalyzerTest {
         val battle = BattleAnalyzer(championsDex()).analyze(giorno, video).single()
         assertEquals("Giorno", battle.opponent.name)
         assertTrue(japaneseReads.isEmpty())
+    }
+
+    @Test
+    fun recognizesTheOpponentsTeamPreviewDespiteTheWebcam() = runTest {
+        val battle = BattleAnalyzer(championsDex(), championsSpriteMatcher).analyze(frames, video).single()
+        // the opponent's column isn't hidden, unlike the player's first row
+        assertEquals(
+            listOf("raichu", "pelipper", "dragonite", "sneasler", "rillaboom", "archaludon"),
+            battle.opponent.preview,
+        )
+        assertEquals(6, battle.opponent.previewImages.size)
+        // Dragonite, yellower in Pokémon Champions than the app's sprite, and not seen in battle, is only probable
+        assertEquals(
+            listOf("dragonite only probably in the opponent's team preview: check it"),
+            battle.warnings.filter { "team preview" in it },
+        )
     }
 
     @Test

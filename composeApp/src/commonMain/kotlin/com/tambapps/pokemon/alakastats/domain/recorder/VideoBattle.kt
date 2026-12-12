@@ -13,6 +13,8 @@ package com.tambapps.pokemon.alakastats.domain.recorder
  * @property playerStandingBefore in ranked battles, shown before the battle
  * @property playerStandingAfter in ranked battles, shown after the battle, with the position
  * @property endReason how the battle ended when the game tells it, e.g. "forfait"
+ * @property opponentPreview the species ids of the 6 Pokémon of the opponent's team preview, recognized from their
+ * sprites or deduced from those seen in battle: null for one not known
  */
 class VideoBattle(
     val startSeconds: Double,
@@ -33,6 +35,7 @@ class VideoBattle(
     val playerStandingAfter: VideoStanding? = null,
     val opponentStandingBefore: VideoStanding? = null,
     val endReason: String? = null,
+    val opponentPreview: List<String?> = emptyList(),
 )
 
 /**

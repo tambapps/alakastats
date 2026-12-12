@@ -29,11 +29,13 @@ class BattleAnalyzerTest {
             return if (brought[battle].any { similarity(fold(it), fold(name)) > 0.8 }) 0.24 else 0.03
         }
         override suspend fun cropPng(t: Double, box: Box) = byteArrayOf(1)
+        // the opponent kept the same team
+        override suspend fun pixels(t: Double, box: Box) = teamPreviewSprite("private", box)
     }
 
     @Test
     fun findsTheTwoBattlesAndTheirSheets() = runTest {
-        val battles = BattleAnalyzer(championsDex()).analyze(frames, video)
+        val battles = BattleAnalyzer(championsDex(), championsSpriteMatcher).analyze(frames, video)
 
         assertEquals(2, battles.size)
         val (first, second) = battles
@@ -79,5 +81,14 @@ class BattleAnalyzerTest {
         assertEquals(listOf("sneasler", "gholdengo"), second.opponent.leads)
         assertEquals(setOf("sneasler", "gholdengo", "salamence", "basculegion"), second.opponent.revealed.map { it.speciesId }.toSet())
         assertTrue(second.opponent.revealed.all { it.fainted })
+
+        for (battle in battles) {
+            assertEquals(
+                listOf("salamence", "gholdengo", "tsareena", "sneasler", "basculegion", "sylveon"),
+                battle.opponent.preview,
+            )
+            // Salamence, only probable on its sprite, darker and blurrier in the video, was seen in battle: it's sure
+            assertTrue(battle.warnings.none { "team preview" in it }, "${battle.warnings}")
+        }
     }
 }

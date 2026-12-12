@@ -160,6 +160,35 @@ class AppleBattleVideo(path: String, private val workers: Int = 6) : BattleVideo
         }
     }
 
+    override suspend fun pixels(t: Double, box: Box): Pixels? = withContext(Dispatchers.Default) {
+        crop(t, box)?.let { image ->
+            try {
+                pixels(image)
+            } finally {
+                CGImageRelease(image)
+            }
+        }
+    }
+
+    // a frame is opaque: its colors multiplied by the alpha are the colors themselves
+    private fun pixels(image: CGImageRef): Pixels? {
+        val width = CGImageGetWidth(image)
+        val height = CGImageGetHeight(image)
+        val colorSpace = CGColorSpaceCreateDeviceRGB()
+        val context = CGBitmapContextCreate(
+            data = null, width = width, height = height, bitsPerComponent = 8u, bytesPerRow = width * 4u,
+            space = colorSpace, bitmapInfo = CGImageAlphaInfo.kCGImageAlphaPremultipliedLast.value,
+        )
+        try {
+            CGContextDrawImage(context, CGRectMake(0.0, 0.0, width.toDouble(), height.toDouble()), image)
+            val data: CPointer<UByteVar> = CGBitmapContextGetData(context)?.reinterpret() ?: return null
+            return Pixels(width.toInt(), height.toInt(), data.readBytes((width * height * 4u).toInt()))
+        } finally {
+            CGContextRelease(context)
+            CGColorSpaceRelease(colorSpace)
+        }
+    }
+
     // only on a part of a frame: read with French, the French text would be misread (e.g. "1.791.112", "！")
     override suspend fun readJapanese(t: Double, box: Box): List<String> = withContext(Dispatchers.Default) {
         crop(t, box)?.let { image ->

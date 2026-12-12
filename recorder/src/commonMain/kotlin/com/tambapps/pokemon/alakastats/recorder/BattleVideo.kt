@@ -44,4 +44,7 @@ interface BattleVideo {
      * leaves out the Japanese names. Nothing where the platform can't read Japanese
      */
     suspend fun readJapanese(t: Double, box: Box): List<String> = emptyList()
+
+    /** The box of the frame at [t] seconds, as pixels: null where the platform can't tell them */
+    suspend fun pixels(t: Double, box: Box): Pixels? = null
 }

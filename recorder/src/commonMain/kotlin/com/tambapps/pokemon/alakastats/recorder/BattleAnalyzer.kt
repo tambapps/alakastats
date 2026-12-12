@@ -1,14 +1,20 @@
 package com.tambapps.pokemon.alakastats.recorder
 
 import com.tambapps.pokemon.alakastats.recorder.BattleEvent.Kind
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlin.math.abs
 
 /**
  * Finds the battles in the text of a video, the game being in French, and makes their sheets
  *
  * A battle goes from its team preview to the menu shown after it ("Continuer de combattre")
+ *
+ * @param sprites to recognize the opponent's team preview: without them, only its images are kept
  */
-class BattleAnalyzer(private val dex: RecorderDex) {
+class BattleAnalyzer(private val dex: RecorderDex, private val sprites: SpriteMatcher? = null) {
 
     private class PreviewRow(val species: RecorderDex.Entry, val item: RecorderDex.Entry?, val line: TextLine)
 
@@ -132,6 +138,7 @@ class BattleAnalyzer(private val dex: RecorderDex) {
         if (opponentLeads.size < 2) warnings.add("${opponentLeads.size} leads of the opponent found instead of 2")
         val revealed = revealed(events, opponentLeads, segment.frames)
         if (revealed.size > 4) warnings.add("${revealed.size} Pokémon of the opponent seen, more than 4: some are misread")
+        val opponentPreview = opponentPreview(best.t, video, revealed, warnings)
 
         val (winner, winnerSource) = winner(events, segment.frames, playerName, opponentName)
         if (winner == null) warnings.add("winner not found")
@@ -152,7 +159,8 @@ class BattleAnalyzer(private val dex: RecorderDex) {
                 name = opponentName,
                 revealed = revealed,
                 leads = opponentLeads,
-                previewImages = best.rows.mapNotNull { video.cropPng(best.t, opponentCell(it)) },
+                previewImages = (0 until 6).mapNotNull { video.cropPng(best.t, opponentCell(it)) },
+                preview = opponentPreview,
                 standingBefore = vs?.opponent,
             ),
             winner = winner,
@@ -272,7 +280,63 @@ class BattleAnalyzer(private val dex: RecorderDex) {
     private fun selectionBand(row: PreviewRow) = Box(x = 0.035, y = row.line.y - 0.005, w = 0.045, h = 0.08)
 
     /** the Pokémon of the opponent on the same row, in the column on the right */
-    private fun opponentCell(row: PreviewRow) = Box(x = 0.808, y = row.line.y - 0.025, w = 0.16, h = 0.115)
+    /**
+     * the [index]th Pokémon of the opponent, in the column on the right, with its types and gender. The rows are always
+     * at the same place: the cells can be cut even when the player's rows are hidden, e.g. by a stream's webcam
+     */
+    private fun opponentCell(index: Int) = Box(x = 0.808, y = opponentRowTop(index), w = 0.16, h = 0.115)
+
+    /** the sprite of the [index]th Pokémon of the opponent only, without the type icons on its right */
+    private fun opponentSprite(index: Int) = Box(x = 0.81, y = opponentRowTop(index), w = 0.095, h = 0.115)
+
+    private fun opponentRowTop(index: Int) = 0.139 + index * 0.1165
+
+    /**
+     * The opponent's 6 Pokémon, recognized from their sprites. Those Pokémon Champions draws otherwise, e.g. shiny
+     * ones, aren't: when one is left, it's the one seen in battle that isn't among those recognized
+     */
+    private suspend fun opponentPreview(
+        t: Double,
+        video: BattleVideo,
+        revealed: List<RevealedPokemon>,
+        warnings: MutableList<String>,
+    ): List<String?> {
+        val sprites = sprites ?: return emptyList()
+        // the video one cell after the other, its frame being kept for the next one; the sprites, the long part, at once
+        val cells = (0 until 6).map { index -> video.pixels(t, opponentSprite(index)) }
+        val matches = coroutineScope {
+            cells.map { cell -> async(Dispatchers.Default) { cell?.let(sprites::match) } }.awaitAll()
+        }
+        val preview = matches.map { it?.speciesId }.toMutableList()
+        val revealedIds = revealed.map { it.speciesId }
+        // only probable: a Pokémon seen in battle makes it sure
+        val unsure = preview.indices.filter { index ->
+            val match = matches[index]
+            match != null && !match.sure && revealedIds.none { sameSpecies(it, match.speciesId) }
+        }.toMutableSet()
+        val missing = revealedIds.filter { id -> preview.none { it != null && sameSpecies(it, id) } }
+        if (missing.size == 1) {
+            // where it is: the cell not recognized, else the one only probable, then wrong
+            val unknown = preview.indices.filter { preview[it] == null }
+            val cell = unknown.singleOrNull() ?: unsure.singleOrNull().takeIf { unknown.isEmpty() }
+            if (cell != null) {
+                preview[cell] = missing.single()
+                unsure.remove(cell)
+            }
+        }
+        val stillMissing = revealedIds.filter { id -> preview.none { it != null && sameSpecies(it, id) } }
+        if (stillMissing.size > preview.count { it == null }) {
+            // a Pokémon misrecognized, or misread in battle: more of them than cells not recognized
+            warnings.add("${stillMissing.joinToString()} seen in battle but not found in the opponent's team preview")
+        }
+        for (index in unsure.sorted()) {
+            warnings.add("${preview[index]} only probably in the opponent's team preview: check it")
+        }
+        return preview
+    }
+
+    /** e.g. a form told by the battle that the sprite doesn't tell, as Basculegion's */
+    private fun sameSpecies(a: String, b: String) = a == b || a.startsWith("$b-") || b.startsWith("$a-")
 
     /** the Pokémon of the first message sending out Pokémon of the side: "Pohmarmotte et Farfaduvet ! Go !" */
     private fun sentOutFirst(events: List<BattleEvent>, side: Side): List<String> {

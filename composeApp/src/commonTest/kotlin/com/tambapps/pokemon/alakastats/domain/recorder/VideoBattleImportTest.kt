@@ -34,6 +34,7 @@ internal fun videoBattle(
     playerStandingAfter: VideoStanding? = null,
     opponentStandingBefore: VideoStanding? = null,
     endReason: String? = null,
+    opponentPreview: List<String?> = emptyList(),
 ) = VideoBattle(
     startSeconds = startSeconds,
     endSeconds = 468.0,
@@ -72,6 +73,7 @@ internal fun videoBattle(
     playerStandingAfter = playerStandingAfter,
     opponentStandingBefore = opponentStandingBefore,
     endReason = endReason,
+    opponentPreview = opponentPreview,
 )
 
 /** a ranked battle won by forfeit, as read on a stream */
@@ -239,6 +241,36 @@ class VideoBattleImportTest {
         val replay = videoBattle(endReason = "temps écoulé").toReplay(videoTeam(), names, "ref", 0).replay
         assertNull(replay.endReason)
         assertEquals("Read from a video, 0:12 – 7:48 (Combat privé)\nEnded by temps écoulé", replay.notes)
+    }
+
+    @Test
+    fun theOpponentsTeamIsTheOneRecognizedInTheTeamPreview() {
+        val battle = videoBattle(
+            opponentPreview = listOf("salamence", "gholdengo", "tsareena", "sneasler", null, "sylveon"),
+        )
+        val (replay, warnings) = battle.toReplay(videoTeam(), names, "ref", 0).let { it.replay to it.warnings }
+        val opponent = replay.player2
+        // in the team preview's order, Basculegion, not recognized but seen in battle, last
+        assertEquals(
+            listOf("salamence", "gholdengo", "tsareena", "sneasler", "sylveon", "basculegion"),
+            opponent.teamPreview.pokemons.map { it.name.value },
+        )
+        // only those seen in battle were brought, the leads first
+        assertEquals(listOf("salamence", "basculegion", "gholdengo", "sneasler"), opponent.selection.map { it.value })
+        assertTrue(warnings.none { "opponent" in it }, "$warnings")
+    }
+
+    @Test
+    fun aMisrecognizedSpriteGivesWayToThePokemonSeenInBattle() {
+        // Dragalge instead of Basculegion
+        val battle = videoBattle(
+            opponentPreview = listOf("salamence", "gholdengo", "tsareena", "sneasler", "dragalge", "sylveon"),
+        )
+        val imported = battle.toReplay(videoTeam(), names, "ref", 0)
+        val team = imported.replay.player2.teamPreview.pokemons.map { it.name.value }
+        assertEquals(6, team.size)
+        assertTrue(team.containsAll(listOf("salamence", "basculegion", "gholdengo", "sneasler")), "$team")
+        assertTrue(imported.warnings.any { "More than 6" in it }, "${imported.warnings}")
     }
 
     @Test

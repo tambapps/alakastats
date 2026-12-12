@@ -208,8 +208,17 @@ internal fun VideoBattleDetails(battle: ImportedVideoBattle, modifier: Modifier 
             FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 battle.battle.opponentPreviewImages.forEach { PreviewImage(it) }
             }
+            val known = battle.battle.opponentPreview.count { it != null }
             Text(
-                "As shown on the video: the game doesn't name them. Add those not seen in battle in the Opponent page.",
+                when {
+                    battle.battle.opponentPreview.isEmpty() ->
+                        "As shown on the video: the game doesn't name them. Add those not seen in battle in the Opponent page."
+                    known == battle.battle.opponentPreview.size ->
+                        "As shown on the video: all were recognized. Check them in the Opponent page."
+                    else ->
+                        "As shown on the video: $known of ${battle.battle.opponentPreview.size} were recognized. " +
+                            "Add the others in the Opponent page."
+                },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 4.dp),

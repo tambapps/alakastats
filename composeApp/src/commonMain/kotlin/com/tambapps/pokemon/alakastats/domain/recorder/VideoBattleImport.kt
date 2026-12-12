@@ -27,6 +27,7 @@ import kotlin.uuid.Uuid
 /** The Pokémon each player brings */
 private const val PICKS = 4
 private const val LEADS = 2
+private const val TEAM_SIZE = 6
 
 /** With fewer Pokémon in common with the player's team of a battle, a team of the app isn't the one played */
 const val MIN_MATCHING_POKEMONS = 4
@@ -148,13 +149,26 @@ fun VideoBattle.toReplay(
         }
 
     // the opponent's base forms, as the manual replays have them: a Mega is told by its stone
-    val opponentNames = opponentRevealed.map { names.species(it.speciesId).normalized }.distinct().take(6)
+    val revealedNames = opponentRevealed.map { names.species(it.speciesId).normalized }.distinct()
+    // in the team preview's order, the form told in battle replacing the sprite's, e.g. a gender's
+    val recognizedNames = opponentPreview.filterNotNull()
+        .map { id -> names.species(id).normalized.let { name -> revealedNames.firstOrNull { it.baseMatches(name) } ?: name } }
+    val opponentNames = (recognizedNames + revealedNames).distinct().let { all ->
+        if (all.size <= TEAM_SIZE) all
+        else {
+            // a sprite misrecognized: those seen in battle are surer
+            warnings.add("More than $TEAM_SIZE Pokémon of the opponent found: check its team in the Opponent page")
+            (revealedNames + recognizedNames.filter { it !in revealedNames }).take(TEAM_SIZE)
+        }
+    }
     fun opponentName(id: String): PokemonName? {
         val species = names.species(id)
         return opponentNames.firstOrNull { it.baseMatches(species) }
     }
     // the leads first, the manual replays telling them so
-    val opponentSelection = (opponentLeads.mapNotNull(::opponentName) + opponentNames).distinct().take(PICKS)
+    // those seen in battle only: the others of the team preview weren't brought
+    val brought = revealedNames.mapNotNull { name -> opponentNames.firstOrNull { it.baseMatches(name) } }
+    val opponentSelection = (opponentLeads.mapNotNull(::opponentName) + brought).distinct().take(PICKS)
     if (opponentSelection.size < LEADS) {
         warnings.add("The opponent's leads must be told in the Opponent page")
     }

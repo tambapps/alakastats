@@ -74,6 +74,11 @@ data class OpponentSide(
     @Transient val previewImages: List<ByteArray> = emptyList(),
     /** in ranked battles, shown on the screen before the battle (the "VS" one) */
     val standingBefore: Standing? = null,
+    /**
+     * the ids of the species of the 6 Pokémon of the team preview, recognized from their sprites, or deduced from those
+     * seen in battle: null for one not known
+     */
+    val preview: List<String?> = emptyList(),
 )
 
 @Serializable
