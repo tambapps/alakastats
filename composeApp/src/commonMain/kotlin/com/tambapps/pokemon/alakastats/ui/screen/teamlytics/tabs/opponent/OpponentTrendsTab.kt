@@ -6,10 +6,17 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -17,6 +24,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.tambapps.pokemon.alakastats.ui.composables.PokemonStatCard
 import com.tambapps.pokemon.alakastats.ui.composables.PokemonStatsRow
@@ -57,13 +69,22 @@ fun OpponentTrendsTab(viewModel: MatchupsViewModel) {
                         (if (viewModel.minimumAttendance > 1) ": ${viewModel.minimumAttendance}" else ""))
             }
             if (showDialog) {
-                WheelPickerDialog(
-                    title = "Minimum Attendance",
-                    items = (1..100).toList(),
-                    initialIndex = viewModel.minimumAttendance - 1,
-                    onPicked = { viewModel.updateMinimumAttendance(it) },
-                    onDismissRequest = { showDialog = false }
-                )
+                // the wheel picker only suits a touch screen: the attendance is typed on desktop
+                if (isCompact) {
+                    WheelPickerDialog(
+                        title = "Minimum Attendance",
+                        items = MINIMUM_ATTENDANCES.toList(),
+                        initialIndex = viewModel.minimumAttendance - 1,
+                        onPicked = { viewModel.updateMinimumAttendance(it) },
+                        onDismissRequest = { showDialog = false }
+                    )
+                } else {
+                    MinimumAttendanceDialog(
+                        minimumAttendance = viewModel.minimumAttendance,
+                        onPicked = { viewModel.updateMinimumAttendance(it) },
+                        onDismissRequest = { showDialog = false },
+                    )
+                }
             }
        }
         Spacer(Modifier.height(16.dp))
@@ -204,4 +225,59 @@ private fun winRatioText(winCount: Int, total: Int, isDuo: Boolean = false) =  w
     winCount == total && total == 1 -> "Beat\n1 out of 1\ngame"
     winCount == total -> "Beat all\n$total games"
     else -> "Beat ${winCount}\nout of $total\ngames"
+}
+
+private val MINIMUM_ATTENDANCES = 1..100
+
+/**
+ * Dialog to type the minimum attendance, on desktop: focused and selected when shown, Enter confirming it
+ */
+@Composable
+private fun MinimumAttendanceDialog(minimumAttendance: Int, onPicked: (Int) -> Unit, onDismissRequest: () -> Unit) {
+    // the field owns its text and cursor (see the Showdown name dialog of EditTeamScreen)
+    val initialText = minimumAttendance.toString()
+    val textState = rememberTextFieldState(initialText, initialSelection = TextRange(0, initialText.length))
+    val value = textState.text.toString().toIntOrNull()?.takeIf { it in MINIMUM_ATTENDANCES }
+    val confirm = {
+        if (value != null) {
+            onPicked(value)
+            onDismissRequest()
+        }
+    }
+    val focusRequester = remember { FocusRequester() }
+    LaunchedEffect(Unit) { focusRequester.requestFocus() }
+    AlertDialog(
+        onDismissRequest = onDismissRequest,
+        title = { Text("Minimum Attendance") },
+        text = {
+            OutlinedTextField(
+                state = textState,
+                label = { Text("Minimum Attendance") },
+                // digits only, the field never holding more than the maximum's
+                inputTransformation = {
+                    if (length > MINIMUM_ATTENDANCES.last.toString().length || !asCharSequence().all { it.isDigit() }) {
+                        revertAllChanges()
+                    }
+                },
+                isError = value == null,
+                supportingText = if (value == null) {
+                    { Text("Between ${MINIMUM_ATTENDANCES.first} and ${MINIMUM_ATTENDANCES.last}") }
+                } else null,
+                lineLimits = TextFieldLineLimits.SingleLine,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+                onKeyboardAction = { confirm() },
+                modifier = Modifier.fillMaxWidth().focusRequester(focusRequester),
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = confirm, enabled = value != null) {
+                Text("OK")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismissRequest) {
+                Text("Cancel")
+            }
+        },
+    )
 }
