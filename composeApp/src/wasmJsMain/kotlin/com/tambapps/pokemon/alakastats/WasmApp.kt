@@ -6,6 +6,7 @@ import com.tambapps.pokemon.alakastats.di.appModules
 import com.tambapps.pokemon.alakastats.di.wasmModule
 import com.tambapps.pokemon.alakastats.ui.navigation.BrowserHistory
 import com.tambapps.pokemon.alakastats.ui.navigation.BrowserNavigationSync
+import com.tambapps.pokemon.alakastats.ui.navigation.BrowserPageTitle
 import com.tambapps.pokemon.alakastats.ui.navigation.WebRoutes
 import org.koin.compose.KoinApplication
 import org.koin.core.logger.Level
@@ -23,7 +24,10 @@ fun WasmApp() {
         val history = remember { BrowserHistory() }
         App(
             startRoutes = remember { WebRoutes.backStackOf(history.path) },
-            backStackEffect = { BrowserNavigationSync(it, history) },
+            backStackEffect = {
+                BrowserNavigationSync(it, history)
+                BrowserPageTitle(it)
+            },
         )
     }
 }
