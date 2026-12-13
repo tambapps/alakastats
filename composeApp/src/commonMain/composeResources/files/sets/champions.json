@@ -4878,6 +4878,20 @@
       "spe" : 0
     },
     "moves" : [ "Wood Hammer", "Grassy Glide", "U-turn", "Fake Out" ]
+  }, {
+    "name" : "Assault Vest",
+    "nature" : "Adamant",
+    "ability" : "",
+    "item" : "Assault Vest",
+    "statPoints" : {
+      "hp" : 32,
+      "atk" : 15,
+      "def" : 0,
+      "spa" : 0,
+      "spd" : 6,
+      "spe" : 13
+    },
+    "moves" : [ "Wood Hammer", "Fake Out", "Grassy Glide", "High Horsepower" ]
   } ],
   "Cinderace" : [ {
     "name" : "Libero Scarf",
