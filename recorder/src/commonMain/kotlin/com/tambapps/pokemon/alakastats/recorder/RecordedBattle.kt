@@ -102,6 +102,11 @@ data class BattleEvent(
     val detail: String?,
     /** the message read */
     val text: String,
+    /**
+     * the name the opponent gave the Pokémon, as read (folded), when it has one: its species is then deduced, e.g. from
+     * the team preview and the moves it used, and null when it can't be
+     */
+    val nickname: String? = null,
 ) {
     @Serializable
     enum class Kind { MOVE, FAINT, MEGA, SWITCH_IN, ABILITY, ITEM, LOST }

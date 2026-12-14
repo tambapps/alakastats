@@ -1,13 +1,22 @@
 package com.tambapps.pokemon.alakastats.recorder
 
 /**
- * The names of the game, in the language of the videos, to recognize what is read on them
+ * The names of the game, in the language of the videos, to recognize what is read on them, and what tells a Pokémon
+ * shown under a nickname: the moves it can learn, its abilities and its Mega Stone
+ *
+ * @param learnsets the ids of the moves each species can learn, by its id
+ * @param speciesAbilities the ids of the abilities each species can have, by its id
+ * @param megaStones the id of the species each Mega Stone mega evolves, by the id of the stone, e.g. charizard for
+ * charizardite-y
  */
 class RecorderDex(
     species: List<Named>,
     items: List<Named>,
     abilities: List<Named>,
     moves: List<Named>,
+    val learnsets: Map<String, Set<String>> = emptyMap(),
+    val speciesAbilities: Map<String, Set<String>> = emptyMap(),
+    val megaStones: Map<String, String> = emptyMap(),
 ) {
     /** [name] is the one shown by the game, e.g. Drattak in French. The megas aren't needed: messages announce them */
     data class Named(val id: String, val name: String)

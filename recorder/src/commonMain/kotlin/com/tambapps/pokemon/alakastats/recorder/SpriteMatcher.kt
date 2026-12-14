@@ -111,6 +111,23 @@ class SpriteMatcher(templates: List<SpriteTemplate>) {
      * enough, or when two are as close
      */
     fun match(cell: Pixels): SpriteMatch? {
+        val scores = scores(cell, species)
+        val (id, score) = scores.minBy { it.second }
+        if (score > MAX_SCORE) return null
+        // the next one of another species: the forms of a species have about the same sprite, e.g. Tauros of Paldea's
+        val next = scores.filter { !sameBase(it.first, id) }.minOf { it.second }
+        val margin = next / score
+        return if (margin < PROBABLE_MARGIN) null else SpriteMatch(id, score, margin)
+    }
+
+    /**
+     * How close the sprites of the given species are to the [cell]: the lower, the closer. To tell which of a few
+     * Pokémon, e.g. seen in battle, is in which cell. A species without a sprite has none
+     */
+    fun scores(cell: Pixels, speciesIds: Collection<String>): Map<String, Double> =
+        scores(cell, species.filter { it.id in speciesIds }).toMap()
+
+    private fun scores(cell: Pixels, candidates: List<Species>): List<Pair<String, Double>> {
         val width = min(CELL_WIDTH_MAX, max(1, (CELL_HEIGHT.toDouble() * cell.width / cell.height).roundToInt()))
         val resized = cell.resized(width, CELL_HEIGHT)
         // the cell's colors, with a margin around for a sprite going past its edges: a color far from any
@@ -122,7 +139,7 @@ class SpriteMatcher(templates: List<SpriteTemplate>) {
         val centerX = CENTER_X * width + PADDING
         val centerY = CENTER_Y * CELL_HEIGHT + PADDING
         // the best score of each species
-        val scores = species.map { candidate ->
+        return candidates.map { candidate ->
             // past it, a placement is dropped: not this species' best one, or too far to matter anyway
             var limit = (MAX_SCORE * SURE_MARGIN).toFloat()
             for (sized in candidate.sizes) {
@@ -148,12 +165,6 @@ class SpriteMatcher(templates: List<SpriteTemplate>) {
             }
             candidate.id to limit.toDouble()
         }
-        val (id, score) = scores.minBy { it.second }
-        if (score > MAX_SCORE) return null
-        // the next one of another species: the forms of a species have about the same sprite, e.g. Tauros of Paldea's
-        val next = scores.filter { !sameBase(it.first, id) }.minOf { it.second }
-        val margin = next / score
-        return if (margin < PROBABLE_MARGIN) null else SpriteMatch(id, score, margin)
     }
 
     private fun sameBase(a: String, b: String) = a.substringBefore('-') == b.substringBefore('-')

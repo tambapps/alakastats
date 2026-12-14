@@ -62,7 +62,10 @@ class IosVideoRecorder : VideoRecorder {
 
 private fun VideoRecorderNames.toRecorderDex(): RecorderDex {
     fun List<Pair<String, String>>.named() = map { (id, name) -> RecorderDex.Named(id, name) }
-    return RecorderDex(species = species.named(), items = items.named(), abilities = abilities.named(), moves = moves.named())
+    return RecorderDex(
+        species = species.named(), items = items.named(), abilities = abilities.named(), moves = moves.named(),
+        learnsets = learnsets, speciesAbilities = speciesAbilities, megaStones = megaStones,
+    )
 }
 
 private fun Side.toVideoSide() = when (this) {
