@@ -15,6 +15,14 @@ data class ShowdownReplaySummaryEntity(
     val bestOf: BestOfEntity? = null,
 )
 
+/**
+ * A Showdown player looked up, to know whether it's a bot
+ *
+ * @param checkedAt in seconds since the epoch
+ */
+@Serializable
+data class ShowdownPlayerCheckEntity(val bot: Boolean, val checkedAt: Long)
+
 @Serializable
 data class ShowdownReplayPlayerEntity(
     val name: String,

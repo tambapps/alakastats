@@ -1,6 +1,7 @@
 package com.tambapps.pokemon.alakastats.infrastructure.repository.storage
 
 import com.tambapps.pokemon.alakastats.infrastructure.datafiles.DataFilesState
+import com.tambapps.pokemon.alakastats.infrastructure.repository.storage.entity.ShowdownPlayerCheckEntity
 import com.tambapps.pokemon.alakastats.infrastructure.repository.storage.entity.ShowdownReplaySummaryEntity
 import com.tambapps.pokemon.alakastats.infrastructure.repository.storage.entity.TeamSetEntity
 import com.tambapps.pokemon.alakastats.infrastructure.repository.storage.entity.PokemonUsageCacheEntity
@@ -45,6 +46,9 @@ actual fun createShowdownReplayDaysKStore(formatId: String): KStore<List<Long>> 
 
 actual fun createShowdownReplayFormatsKStore(): KStore<List<String>> =
     storeOf(file = Path(getRepositoryDir("showdown-replays"), "formats.kstore"), enableCache = false, version = 0)
+
+actual fun createShowdownPlayerChecksKStore(): KStore<Map<String, ShowdownPlayerCheckEntity>> =
+    storeOf(file = Path(getRepositoryDir("showdown-replays"), "player-checks.kstore"), enableCache = false, version = 0)
 
 actual fun createShowdownReplayDayKStore(formatId: String, day: Long): KStore<List<ShowdownReplaySummaryEntity>> =
     storeOf(file = Path(getRepositoryDir("showdown-replays/$formatId"), "$day.kstore"), enableCache = false, version = 0)

@@ -2,6 +2,7 @@ package com.tambapps.pokemon.alakastats.infrastructure.repository.storage
 
 import com.tambapps.pokemon.alakastats.infrastructure.preferences.AppPreferences
 import com.tambapps.pokemon.alakastats.infrastructure.repository.storage.entity.PokemonUsageCacheEntity
+import com.tambapps.pokemon.alakastats.infrastructure.repository.storage.entity.ShowdownPlayerCheckEntity
 import com.tambapps.pokemon.alakastats.infrastructure.repository.storage.entity.ShowdownReplaySummaryEntity
 import com.tambapps.pokemon.alakastats.infrastructure.repository.storage.entity.TeamSetEntity
 import com.tambapps.pokemon.alakastats.infrastructure.repository.storage.entity.TrainerLadderCacheEntity
@@ -28,6 +29,9 @@ expect fun createShowdownReplayDaysKStore(formatId: String): KStore<List<Long>>
 
 /** The formats having saved Showdown replays, as their Showdown ids */
 expect fun createShowdownReplayFormatsKStore(): KStore<List<String>>
+
+/** The Showdown players looked up, to know the bots, by their Showdown id */
+expect fun createShowdownPlayerChecksKStore(): KStore<Map<String, ShowdownPlayerCheckEntity>>
 
 /** The Showdown replays of a format uploaded a day */
 expect fun createShowdownReplayDayKStore(formatId: String, day: Long): KStore<List<ShowdownReplaySummaryEntity>>

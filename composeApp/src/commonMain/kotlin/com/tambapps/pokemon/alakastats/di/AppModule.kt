@@ -90,6 +90,9 @@ import com.tambapps.pokemon.alakastats.infrastructure.repository.KStoreShowdownR
 import com.tambapps.pokemon.alakastats.infrastructure.repository.storage.createShowdownReplayDayKStore
 import com.tambapps.pokemon.alakastats.infrastructure.repository.storage.createShowdownReplayDaysKStore
 import com.tambapps.pokemon.alakastats.infrastructure.repository.storage.createShowdownReplayFormatsKStore
+import com.tambapps.pokemon.alakastats.infrastructure.repository.HttpShowdownBotRepository
+import com.tambapps.pokemon.alakastats.infrastructure.repository.storage.createShowdownPlayerChecksKStore
+import com.tambapps.pokemon.alakastats.domain.repository.ShowdownBotRepository
 import com.tambapps.pokemon.alakastats.domain.repository.ShowdownReplayRepository
 import com.tambapps.pokemon.alakastats.ui.screen.showdownreplays.ShowdownReplaysViewModel
 import com.tambapps.pokemon.alakastats.ui.screen.ladder.LadderViewModel
@@ -153,6 +156,7 @@ val appModules = listOf(module {
     single<ShowdownReplayRepository> {
         KStoreShowdownReplayRepository(::createShowdownReplayDaysKStore, ::createShowdownReplayDayKStore, createShowdownReplayFormatsKStore())
     }
+    single<ShowdownBotRepository> { HttpShowdownBotRepository(get(), createShowdownPlayerChecksKStore()) }
     single { PokeApiGqlClient(get()) }
     singleOf(::LocalPokemonBaseStatsRepository).bind(PokemonBaseStatsRepository::class)
     singleOf(::PokeApiPokemonMovesRepository).bind(PokemonMovesRepository::class)

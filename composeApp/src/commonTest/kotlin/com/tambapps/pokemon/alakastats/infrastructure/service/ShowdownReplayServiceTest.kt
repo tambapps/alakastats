@@ -174,6 +174,32 @@ class ShowdownReplayServiceTest {
     }
 
     @Test
+    fun theReplaysToLeaveOutAreNotKeptNorCountedInTheMaximum() = runTest {
+        val asked = mutableListOf<String>()
+        val replays = serviceListing(80, isPrivate = { it == 1 }).list(
+            "gen9vgc", since = 10_000 - 700, savedIds = setOf("gen9vgc-0"), maxNew = 40,
+            idsToLeaveOut = { page ->
+                asked += page.map { it.id }
+                page.map { it.id }.filterTo(mutableSetOf()) { it.substringAfter('-').toInt() % 2 == 1 }
+            },
+        )
+        // the saved one, and the 35 others not left out
+        assertEquals((0..70 step 2).map { "gen9vgc-$it" }, replays.map { it.id })
+        // neither the saved one, the private one nor those uploaded before
+        assertEquals((2..70).map { "gen9vgc-$it" }, asked)
+    }
+
+    @Test
+    fun aboveAMinimumRatingNoGameOfASeriesLeftOutIsKept() = runTest {
+        val service = serviceListing(count = 3, rating = { index -> if (index == 0) 1600 else null })
+        val replays = service.list("gen9vgcbo3", since = 0, minRating = 1500, idsToLeaveOut = { page ->
+            assertEquals(listOf("gen9vgc-0"), page.map { it.id })
+            setOf("gen9vgc-0")
+        })
+        assertEquals(emptyList(), replays)
+    }
+
+    @Test
     fun theProgressTellsHowManyReplaysWereKept() = runTest {
         val progress = mutableListOf<Int>()
         serviceListing(120).list("gen9vgc", since = 0) { progress.add(it) }

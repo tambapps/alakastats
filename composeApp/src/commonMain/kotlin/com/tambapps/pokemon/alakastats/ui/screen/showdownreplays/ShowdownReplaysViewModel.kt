@@ -8,11 +8,14 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.tambapps.pokemon.alakastats.domain.model.Format
+import com.tambapps.pokemon.alakastats.domain.model.ShowdownBotCheck
 import com.tambapps.pokemon.alakastats.domain.model.ShowdownReplayFilters
 import com.tambapps.pokemon.alakastats.domain.model.ShowdownReplayStorage
 import com.tambapps.pokemon.alakastats.domain.model.withSeriesRatings
 import com.tambapps.pokemon.alakastats.domain.model.ShowdownReplaySummary
 import com.tambapps.pokemon.alakastats.domain.model.TeamlyticsPreview
+import com.tambapps.pokemon.alakastats.domain.model.toShowdownUserId
+import com.tambapps.pokemon.alakastats.domain.repository.ShowdownBotRepository
 import com.tambapps.pokemon.alakastats.domain.repository.ShowdownReplayRepository
 import com.tambapps.pokemon.alakastats.domain.usecase.AddReplaysToTeamUseCase
 import com.tambapps.pokemon.alakastats.infrastructure.service.ReplayAnalyticsService
@@ -60,8 +63,15 @@ sealed interface ShowdownReplaysLoad {
      * Waiting for the user's go-ahead
      *
      * @param alreadySaved the listed replays that are already saved, not downloaded again
+     * @param withBots the replays left out, one of their players being a bot
+     * @param uncheckedPlayers the players Showdown couldn't tell whether they're bots: their replays aren't left out
      */
-    data class Listed(val toDownload: List<ShowdownReplayListing>, val alreadySaved: Int) : ShowdownReplaysLoad
+    data class Listed(
+        val toDownload: List<ShowdownReplayListing>,
+        val alreadySaved: Int,
+        val withBots: Int = 0,
+        val uncheckedPlayers: Int = 0,
+    ) : ShowdownReplaysLoad
 
     data class Downloading(val done: Int, val total: Int, val failed: Int) : ShowdownReplaysLoad
 
@@ -113,6 +123,7 @@ class ShowdownReplaysViewModel(
     private val repository: ShowdownReplayRepository,
     private val replayAnalyticsService: ReplayAnalyticsService,
     private val addReplaysToTeam: AddReplaysToTeamUseCase,
+    private val botRepository: ShowdownBotRepository,
 ) : ViewModel() {
 
     /** The formats having replays on Showdown */
@@ -126,6 +137,8 @@ class ShowdownReplaysViewModel(
     var days by mutableIntStateOf(SHOWDOWN_REPLAYS_PERIODS.first())
     /** The minimum Elo of the replays to load, empty for no minimum */
     var minRatingText by mutableStateOf("")
+    /** Whether the replays with a bot aren't loaded */
+    var loadWithoutBots by mutableStateOf(true)
 
     /**
      * The saved replays of each format, shown in the storage dialog, null when it's closed. Empty while being computed
@@ -139,6 +152,12 @@ class ShowdownReplaysViewModel(
     var showLoadDialog by mutableStateOf(false)
 
     var filters by mutableStateOf(ShowdownReplayFilters())
+        private set
+    /** Which players of the saved replays are bots, when filtering them out, null when not looked up */
+    var botCheck by mutableStateOf<ShowdownBotCheck?>(null)
+        private set
+    // apart from the check, which changes after each player: the replays are only filtered again when another bot is found
+    private var bots by mutableStateOf<Set<String>>(emptySet())
     var sort by mutableStateOf(ShowdownReplaySort())
 
     var savedReplays by mutableStateOf<List<ShowdownReplaySummary>>(emptyList())
@@ -179,7 +198,7 @@ class ShowdownReplaysViewModel(
         private set
 
     /** The saved replays the filters keep, in the sort's order */
-    val shownReplays by derivedStateOf { savedReplays.filter(filters::matches).sortedBy(sort) }
+    val shownReplays by derivedStateOf { savedReplays.filter { filters.matches(it, bots) }.sortedBy(sort) }
 
     val isBusy get() = load is ShowdownReplaysLoad.Listing || load is ShowdownReplaysLoad.Downloading
 
@@ -189,6 +208,7 @@ class ShowdownReplaysViewModel(
 
     private var loadJob: Job? = null
     private var savedJob: Job? = null
+    private var botCheckJob: Job? = null
 
     init {
         loadSaved()
@@ -315,6 +335,27 @@ class ShowdownReplaysViewModel(
             // the series' first games rated as their last: the Elo filter and sort take them with it
             savedReplays = repository.list(formatId).withSeriesRatings().sortedByDescending { it.uploadTime }
             isLoadingSaved = false
+            checkBots()
+        }
+    }
+
+    fun applyFilters(newFilters: ShowdownReplayFilters) {
+        val noBotsChanged = newFilters.noBots != filters.noBots
+        filters = newFilters
+        if (noBotsChanged) checkBots()
+    }
+
+    /** Looks for the bots among the players of the saved replays, when filtering them out */
+    private fun checkBots() {
+        botCheckJob?.cancel()
+        botCheck = null
+        if (!filters.noBots || savedReplays.isEmpty()) return
+        val userNames = savedReplays.flatMap { replay -> replay.players.map { it.name.value } }
+        botCheckJob = viewModelScope.launch {
+            botRepository.check(userNames) {
+                botCheck = it
+                bots = it.bots
+            }
         }
     }
 
@@ -325,17 +366,37 @@ class ShowdownReplaysViewModel(
         val formatId = formatId
         val since = now - days * SECONDS_PER_DAY
         val minRating = minRating
+        val withoutBots = loadWithoutBots
         load = ShowdownReplaysLoad.Listing(0)
         loadJob = viewModelScope.launch {
             load = try {
                 val savedIds = repository.list(formatId).mapTo(mutableSetOf()) { it.id }
+                val idsWithBots = mutableSetOf<String>()
+                val uncheckedPlayers = mutableSetOf<String>()
                 // stopped as soon as there are too many, not to list them all for nothing
-                val listed = service.list(formatId, since, minRating, savedIds, maxNew = MAX_REPLAYS_PER_LOAD) {
+                val listed = service.list(
+                    formatId, since, minRating, savedIds,
+                    maxNew = MAX_REPLAYS_PER_LOAD,
+                    idsToLeaveOut = { replays ->
+                        if (withoutBots) {
+                            val check = botRepository.check(replays.flatMap { it.players })
+                            uncheckedPlayers += check.failed
+                            replays.filter { replay -> replay.players.any { toShowdownUserId(it) in check.bots } }
+                                .mapTo(mutableSetOf()) { it.id }
+                                .also { idsWithBots += it }
+                        } else emptySet()
+                    },
+                ) {
                     load = ShowdownReplaysLoad.Listing(it)
                 }
                 val toDownload = listed.filter { it.id !in savedIds }
                 if (toDownload.size > MAX_REPLAYS_PER_LOAD) ShowdownReplaysLoad.TooMany
-                else ShowdownReplaysLoad.Listed(toDownload, alreadySaved = listed.size - toDownload.size)
+                else ShowdownReplaysLoad.Listed(
+                    toDownload,
+                    alreadySaved = listed.size - toDownload.size,
+                    withBots = idsWithBots.size,
+                    uncheckedPlayers = uncheckedPlayers.size,
+                )
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

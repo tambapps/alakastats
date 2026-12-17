@@ -13,7 +13,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -38,6 +40,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.tambapps.pokemon.alakastats.domain.model.ShowdownBotCheck
 import com.tambapps.pokemon.alakastats.domain.model.ShowdownReplayFilters
 import com.tambapps.pokemon.alakastats.ui.composables.FormatSelector
 import com.tambapps.pokemon.alakastats.ui.composables.SortChip
@@ -45,6 +48,7 @@ import com.tambapps.pokemon.alakastats.ui.composables.doneKeyboardActions
 import com.tambapps.pokemon.alakastats.ui.model.PokemonFilter
 import com.tambapps.pokemon.alakastats.ui.model.ShowdownReplaySort
 import com.tambapps.pokemon.alakastats.ui.model.ShowdownReplaySortCriterion
+import com.tambapps.pokemon.alakastats.ui.screen.quizzes.QuizOptionCheckbox
 import com.tambapps.pokemon.alakastats.ui.screen.teamlytics.ClearIcon
 import com.tambapps.pokemon.alakastats.ui.screen.teamlytics.FilterBarButton
 import com.tambapps.pokemon.alakastats.ui.screen.teamlytics.PokemonFilterButton
@@ -58,6 +62,9 @@ private const val SELECTION_FILTER_MAX = 4
 
 /** E.g. 10,000 */
 private fun formatCount(count: Int) = count.toString().reversed().chunked(3).joinToString(",").reversed()
+
+private fun uncheckedPlayersText(count: Int) =
+    (if (count == 1) "1 player" else "${formatCount(count)} players") + " couldn't be checked and may be bots"
 
 /** E.g. "Regulation M-C Bo3" */
 private val ShowdownReplaysViewModel.formatLabel get() = format.displayedName + if (bestOf3) " Bo3" else " Bo1"
@@ -166,7 +173,7 @@ internal fun LoadDialog(viewModel: ShowdownReplaysViewModel) {
         onDismissRequest = dismiss,
         title = { Text("Load replays") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text("The public replays of ${viewModel.formatLabel} uploaded on Showdown during")
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     for (days in SHOWDOWN_REPLAYS_PERIODS) {
@@ -183,6 +190,12 @@ internal fun LoadDialog(viewModel: ShowdownReplaysViewModel) {
                     label = { Text("Minimum Elo (optional)") },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+                )
+                QuizOptionCheckbox(
+                    label = "Hide bots",
+                    description = "Leave out the replays with an account marked as a bot by Showdown",
+                    checked = viewModel.loadWithoutBots,
+                    onCheckedChange = { viewModel.loadWithoutBots = it },
                 )
                 Text(
                     "You'll see how many there are before they're downloaded, up to ${formatCount(MAX_REPLAYS_PER_LOAD)} " +
@@ -215,7 +228,11 @@ internal fun LoadConfirmationDialog(viewModel: ShowdownReplaysViewModel) {
     }
     val listed = viewModel.load as? ShowdownReplaysLoad.Listed ?: return
     val count = listed.toDownload.size
-    val skipped = if (listed.alreadySaved > 0) " ${listed.alreadySaved} already saved are skipped." else ""
+    val skipped = buildString {
+        if (listed.alreadySaved > 0) append(" ${listed.alreadySaved} already saved are skipped.")
+        if (listed.withBots > 0) append(" ${listed.withBots} with a bot are left out.")
+        if (listed.uncheckedPlayers > 0) append(" ${uncheckedPlayersText(listed.uncheckedPlayers)}.")
+    }
     if (count == 0) {
         AlertDialog(
             onDismissRequest = viewModel::dismissResult,
@@ -357,7 +374,7 @@ internal fun DeletionConfirmationDialog(viewModel: ShowdownReplaysViewModel) {
 @Composable
 internal fun ShowdownReplayFiltersCard(viewModel: ShowdownReplaysViewModel, modifier: Modifier = Modifier) {
     val filters = viewModel.filters
-    val apply = { newFilters: ShowdownReplayFilters -> viewModel.filters = newFilters }
+    val apply = { newFilters: ShowdownReplayFilters -> viewModel.applyFilters(newFilters) }
     val teamFilter = remember(filters) {
         PokemonsFilter("Team", "Pokémon in a Team", filters.teamPokemons.map { PokemonFilter(it, asLead = false) }, allowLead = false, max = TEAM_FILTER_MAX)
     }
@@ -406,7 +423,14 @@ internal fun ShowdownReplayFiltersCard(viewModel: ShowdownReplaysViewModel, modi
                     label = { Text("Winner only") },
                     modifier = Modifier.padding(horizontal = 4.dp),
                 )
+                FilterChip(
+                    selected = filters.noBots,
+                    onClick = { apply(filters.copy(noBots = !filters.noBots)) },
+                    label = { Text("No bots") },
+                    modifier = Modifier.padding(horizontal = 4.dp),
+                )
             }
+            viewModel.botCheck?.let { BotCheckStatus(it) }
         }
     }
 
@@ -422,6 +446,22 @@ internal fun ShowdownReplayFiltersCard(viewModel: ShowdownReplaysViewModel, modi
             onDismiss = { dialogState.value = null },
         )
     }
+}
+
+/** Where the search for bots among the saved replays' players is at: their replays disappear as they're found */
+@Composable
+private fun BotCheckStatus(check: ShowdownBotCheck) {
+    val text = when {
+        check.done < check.total -> "Looking for bots… ${formatCount(check.done)} / ${formatCount(check.total)} players"
+        check.failed.isNotEmpty() -> uncheckedPlayersText(check.failed.size)
+        else -> return
+    }
+    Text(
+        text,
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(start = 8.dp, bottom = 8.dp),
+    )
 }
 
 @Composable

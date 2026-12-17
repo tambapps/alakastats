@@ -179,6 +179,20 @@ class ShowdownReplayFiltersTest {
     }
 
     @Test
+    fun theReplaysWithABotAreLeftOutWhicheverPlayerItIs() {
+        val noBots = ShowdownReplayFilters(noBots = true)
+        assertFalse(noBots.isEmpty)
+        assertTrue(noBots.matches(replay, bots = setOf("someone")))
+        assertFalse(noBots.matches(replay, bots = setOf("opponent")))
+        // the other criteria being about the other player
+        assertFalse(noBots.copy(userName = "alaka", winnerOnly = true).matches(replay, bots = setOf("opponent")))
+        assertTrue(ShowdownReplayFilters().matches(replay, bots = setOf("opponent")))
+        // a name is written in several ways, its id being the same
+        val bot = replay.copy(players = listOf(player("Pimplup-VGC", listOf("pelipper"), listOf("pelipper"))))
+        assertFalse(noBots.matches(bot, bots = setOf("pimplupvgc")))
+    }
+
+    @Test
     fun aMinimumRatingLeavesOutTheLowerAndTheUnratedReplays() {
         assertTrue(ShowdownReplayFilters(minRating = 1500).matches(replay))
         assertFalse(ShowdownReplayFilters(minRating = 1501).matches(replay))

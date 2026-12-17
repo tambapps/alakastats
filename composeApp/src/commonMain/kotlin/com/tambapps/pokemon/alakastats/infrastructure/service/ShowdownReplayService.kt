@@ -52,6 +52,8 @@ class ShowdownReplayService(
      * @param savedIds the replays already saved, listed but not counted in [maxNew]
      * @param maxNew the listing stops as soon as it has more replays not saved yet, null for no limit. Above a minimum
      * rating, only the rated replays are counted while listing: the unrated ones are only known to be kept at its end
+     * @param idsToLeaveOut called with each page's replays about to be kept and not saved yet, gives the ids of those not
+     * to keep, e.g. those with a bot. They aren't counted in [maxNew]
      * @param onProgress called after each page, with how many replays were kept so far
      */
     suspend fun list(
@@ -60,6 +62,7 @@ class ShowdownReplayService(
         minRating: Int? = null,
         savedIds: Set<String> = emptySet(),
         maxNew: Int? = null,
+        idsToLeaveOut: suspend (List<ShowdownReplayListing>) -> Set<String> = { emptySet() },
         onProgress: (Int) -> Unit = {},
     ): List<ShowdownReplayListing> {
         val replays = LinkedHashMap<String, ShowdownReplayListing>()
@@ -78,9 +81,16 @@ class ShowdownReplayService(
                 parameter("format", formatId)
                 before?.let { parameter("before", it) }
             }.body<List<ShowdownReplayListing>>()
+            // the unrated ones above a minimum rating need no check: only kept with a rated game of the same players
+            val leftOut = idsToLeaveOut(
+                page.takeWhile { it.uploadTime >= since }.filter { replay ->
+                    replay.private == 0 && replay.id !in savedIds && replay.id !in replays &&
+                        (minRating == null || replay.rating != null && replay.rating >= minRating)
+                }
+            )
             for (replay in page) {
                 if (replay.uploadTime < since) return result().also { onProgress(it.size) }
-                if (replay.private != 0) continue
+                if (replay.private != 0 || replay.id in leftOut) continue
                 val rating = replay.rating
                 if (minRating != null && rating == null) {
                     unrated[replay.id] = replay

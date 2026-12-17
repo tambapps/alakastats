@@ -87,6 +87,23 @@ data class ShowdownReplayPlayer(
     }
 }
 
+/** A player's id on Showdown, the same for all the ways to write its name: e.g. mikenike93 for Mike-N-Ike93 */
+fun toShowdownUserId(userName: String): String = userName.lowercase().filter { it in 'a'..'z' || it in '0'..'9' }
+
+/**
+ * Which players are bots
+ *
+ * @param bots the Showdown ids of those that are
+ * @param done how many players were looked up so far
+ * @param failed the ids of those Showdown couldn't tell about: they may be bots
+ */
+data class ShowdownBotCheck(
+    val bots: Set<String> = emptySet(),
+    val done: Int = 0,
+    val total: Int = 0,
+    val failed: Set<String> = emptySet(),
+)
+
 /**
  * The filters of the saved Showdown replays. The criteria about a player must all be met by the same one, e.g. "Whimsicott
  * in the team" and "the username contains alaka" keeps the replays where alaka played Whimsicott
@@ -96,6 +113,7 @@ data class ShowdownReplayPlayer(
  * @param userName a part of a player's name, whatever its case
  * @param minRating the battle's minimum rating: the replays without one are left out
  * @param winnerOnly whether the player meeting the criteria must be the winner, e.g. to see what won
+ * @param noBots whether the replays with a bot are left out, whichever player it is
  */
 data class ShowdownReplayFilters(
     val teamPokemons: List<PokemonName> = emptyList(),
@@ -103,14 +121,17 @@ data class ShowdownReplayFilters(
     val userName: String? = null,
     val minRating: Int? = null,
     val winnerOnly: Boolean = false,
+    val noBots: Boolean = false,
 ) {
     private val hasPlayerCriteria get() =
         teamPokemons.isNotEmpty() || broughtPokemons.isNotEmpty() || !userName.isNullOrBlank() || winnerOnly
 
-    val isEmpty get() = !hasPlayerCriteria && minRating == null
+    val isEmpty get() = !hasPlayerCriteria && minRating == null && !noBots
 
-    fun matches(replay: ShowdownReplaySummary): Boolean {
+    /** @param bots the Showdown ids of the players known to be bots */
+    fun matches(replay: ShowdownReplaySummary, bots: Set<String> = emptySet()): Boolean {
         if (minRating != null && (replay.rating ?: return false) < minRating) return false
+        if (noBots && replay.players.any { toShowdownUserId(it.name.value) in bots }) return false
         if (!hasPlayerCriteria) return true
         val players = if (winnerOnly) replay.players.filter { player -> replay.winner?.matches(player.name) == true }
         else replay.players
