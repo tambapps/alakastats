@@ -175,9 +175,10 @@ class TeamlyticsViewModel(
 
     override fun export(team: Teamlytics) = useCase.export(team)
 
-    override suspend fun removeReplay(replay: ReplayAnalytics): Either<DomainError, Unit> {
+    override suspend fun removeReplays(replays: List<ReplayAnalytics>): Either<DomainError, Unit> {
         val currentTeam = originalTeam
-        return save(currentTeam.copy(replays = currentTeam.replays - replay)).also { onReplaysModified() }
+        val refs = replays.mapTo(mutableSetOf()) { it.reference }
+        return save(currentTeam.copy(replays = currentTeam.replays.filter { it.reference !in refs })).also { onReplaysModified() }
     }
 
     override suspend fun replaceReplay(original: ReplayAnalytics, replay: ReplayAnalytics): Either<DomainError, Unit> {

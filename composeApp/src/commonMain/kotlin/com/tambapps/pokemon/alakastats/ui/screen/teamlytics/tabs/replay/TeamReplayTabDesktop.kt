@@ -90,6 +90,7 @@ internal fun TeamReplayTabDesktop(viewModel: TeamReplayViewModel, scrollState: L
                 team,
                 item,
                 selectedRefs = if (viewModel.isSelecting) viewModel.selectedRefs else null,
+                isSelectable = viewModel::isSelectable,
                 onSeriesSelectionToggle = { viewModel.toggleSelection(it.games) },
             ) { replay ->
                 DesktopReplay(viewModel, team, replay, inSeries = item is ReplayListItem.Series)

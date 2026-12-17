@@ -97,6 +97,7 @@ internal fun TeamReplayTabMobile(viewModel: TeamReplayViewModel, scrollState: La
                 team,
                 item,
                 selectedRefs = if (viewModel.isSelecting) viewModel.selectedRefs else null,
+                isSelectable = viewModel::isSelectable,
                 onSeriesSelectionToggle = { viewModel.toggleSelection(it.games) },
             ) { replay ->
                 MobileReplay(viewModel, team, replay, inSeries = item is ReplayListItem.Series)

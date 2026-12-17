@@ -161,7 +161,7 @@ fun TeamReplayTab(viewModel: TeamReplayViewModel) {
         viewModel.replayToNote?.let {
             NotesDialog(viewModel, it)
         }
-        if (viewModel.replayToRemove != null) {
+        if (viewModel.replaysToRemove.isNotEmpty()) {
             RemoveReplayDialog(viewModel)
         }
         if (viewModel.showSdNamesDialog) {
@@ -345,13 +345,16 @@ private fun NotesDialog(viewModel: TeamReplayViewModel, replay: ReplayAnalytics)
 
 @Composable
 private fun RemoveReplayDialog(viewModel: TeamReplayViewModel) {
+    val snackBar = LocalSnackBar.current
+    val count = viewModel.replaysToRemove.size
     AlertDialog(
         onDismissRequest = { viewModel.hideRemoveReplayDialog() },
-        title = { Text("Remove replay") },
+        title = { Text(if (count == 1) "Remove replay" else "Remove replays") },
         text = {
             Column {
                 Text(
-                    text = "Are you sure you want to remove this replay?",
+                    text = if (count == 1) "Are you sure you want to remove this replay?"
+                    else "Are you sure you want to remove these $count replays?",
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.padding(bottom = 8.dp)
                 )
@@ -359,7 +362,7 @@ private fun RemoveReplayDialog(viewModel: TeamReplayViewModel) {
         },
         confirmButton = {
             TextButton(
-                onClick = { viewModel.removeReplay() },
+                onClick = { viewModel.removeReplays(snackBar) },
             ) {
                 Text("Remove", color = Color.Red)
             }

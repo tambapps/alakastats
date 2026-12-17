@@ -57,7 +57,8 @@ class TeamReplayViewModel(
 
     var replayNotesText by mutableStateOf("")
 
-    var replayToRemove by mutableStateOf<ReplayAnalytics?>(null)
+    /** The replays the user is asked to confirm the removal of, empty when not asked */
+    var replaysToRemove by mutableStateOf<List<ReplayAnalytics>>(emptyList())
         private set
 
     var replayToNote by mutableStateOf<ReplayAnalytics?>(null)
@@ -205,12 +206,12 @@ class TeamReplayViewModel(
         }
     }
 
-    /** Only the replays having a link can be selected: there's nothing to copy of the others */
-    private val selectableShownReplays get() = shownReplays.filter { it.url != null }
+    private val selectableShownReplays get() = shownReplays.filter(::isSelectable)
 
     val canSelect get() = selectableShownReplays.isNotEmpty()
 
-    fun isSelectable(replay: ReplayAnalytics) = replay.url != null
+    /** A viewer of a shared team can only copy the links: there's nothing to do with the replays without one */
+    fun isSelectable(replay: ReplayAnalytics) = !isReadOnly || replay.url != null
 
     fun startSelection() {
         isSelecting = true
@@ -322,7 +323,13 @@ class TeamReplayViewModel(
     }
 
     fun showRemoveReplayDialog(replay: ReplayAnalytics) {
-        replayToRemove = replay
+        replaysToRemove = listOf(replay)
+    }
+
+    /** Asks to remove the selected replays, those the filters hide included */
+    fun showRemoveSelectionDialog() {
+        if (isLoading) return
+        replaysToRemove = useCase.originalTeam.replays.filter { it.reference in selectedRefs }
     }
 
     fun showNoteReplayDialog(replay: ReplayAnalytics) {
@@ -331,17 +338,30 @@ class TeamReplayViewModel(
         replayNotesText = replay.notes.orEmpty()
     }
 
-    fun removeReplay() {
-        replayToRemove?.let {
-            scope.launch {
-                useCase.removeReplay(it)
+    fun removeReplays(snackBar: SnackBar) {
+        val replays = replaysToRemove
+        hideRemoveReplayDialog()
+        if (replays.isEmpty() || isLoading) return
+        isTabLoading = true
+        scope.launch {
+            val result = useCase.removeReplays(replays)
+            withContext(Dispatchers.Main) {
+                isTabLoading = false
+                result.fold(
+                    ifLeft = { snackBar.show("Couldn't remove the replay(s): ${it.message}", SnackBar.Severity.ERROR) },
+                    ifRight = {
+                        val remainingRefs = selectedRefs - replays.mapTo(mutableSetOf()) { it.reference }
+                        // the selection was removed: nothing left to act on
+                        if (selectedRefs.isNotEmpty() && remainingRefs.isEmpty()) stopSelection()
+                        else selectedRefs = remainingRefs
+                    },
+                )
             }
         }
-        replayToRemove = null
     }
 
     fun hideRemoveReplayDialog() {
-        replayToRemove = null
+        replaysToRemove = emptyList()
     }
 
     fun updateReplayUrlsText(text: String) {

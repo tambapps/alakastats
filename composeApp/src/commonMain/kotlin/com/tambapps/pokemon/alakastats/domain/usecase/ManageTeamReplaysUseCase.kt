@@ -14,7 +14,8 @@ interface ManageTeamReplaysUseCase: ManageReplayFiltersUseCase, ConsultTeamlytic
 
     suspend fun addReplays(replays: List<ReplayAnalytics>): Either<DomainError, Unit>
 
-    suspend fun removeReplay(replay: ReplayAnalytics): Either<DomainError, Unit>
+    /** Removes the replays in a single change of the team */
+    suspend fun removeReplays(replays: List<ReplayAnalytics>): Either<DomainError, Unit>
 
     suspend fun replaceReplay(original: ReplayAnalytics, replay: ReplayAnalytics): Either<DomainError, Unit>
 

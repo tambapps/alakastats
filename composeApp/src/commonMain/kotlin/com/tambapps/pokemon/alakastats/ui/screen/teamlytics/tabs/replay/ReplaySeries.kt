@@ -2,6 +2,7 @@ package com.tambapps.pokemon.alakastats.ui.screen.teamlytics.tabs.replay
 
 import alakastats.composeapp.generated.resources.Res
 import alakastats.composeapp.generated.resources.close
+import alakastats.composeapp.generated.resources.delete
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -13,6 +14,8 @@ import androidx.compose.ui.state.ToggleableState
 import com.tambapps.pokemon.alakastats.ui.composables.CopyReplayUrlsButton
 import org.jetbrains.compose.resources.painterResource
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -76,25 +79,45 @@ internal fun LazyListScope.replaySelectionItem(viewModel: TeamReplayViewModel) {
 /**
  * While selecting: how many are selected, selecting them all, and the actions on them
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ReplaySelectionBar(viewModel: TeamReplayViewModel, modifier: Modifier = Modifier) {
     val count = viewModel.selectedRefs.size
-    Row(
+    val guardedChange = rememberGuardedChange()
+    // the actions go below when there's no room for them, on mobile
+    FlowRow(
         modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background).padding(vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
+        itemVerticalAlignment = Alignment.CenterVertically,
     ) {
-        IconButton(onClick = viewModel::stopSelection) {
-            Icon(painterResource(Res.drawable.close), contentDescription = "Stop selecting")
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = viewModel::stopSelection) {
+                Icon(painterResource(Res.drawable.close), contentDescription = "Stop selecting")
+            }
+            Text(
+                if (count == 1) "1 selected" else "$count selected",
+                style = MaterialTheme.typography.titleMedium,
+            )
+            TextButton(onClick = viewModel::toggleSelectAll) {
+                Text(if (viewModel.areAllShownSelected) "Unselect all" else "Select all")
+            }
         }
-        Text(
-            if (count == 1) "1 selected" else "$count selected",
-            style = MaterialTheme.typography.titleMedium,
-        )
-        TextButton(onClick = viewModel::toggleSelectAll) {
-            Text(if (viewModel.areAllShownSelected) "Unselect all" else "Select all")
+        Row(
+            Modifier.weight(1f),
+            horizontalArrangement = Arrangement.End,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            // some replays have no link, e.g. manual ones
+            CopyReplayUrlsButton(urls = viewModel::selectedUrls, enabled = viewModel.selectedUrls().isNotEmpty())
+            // a viewer of a shared team can't change the replays
+            if (!viewModel.isReadOnly) {
+                IconButton(
+                    onClick = { guardedChange { viewModel.showRemoveSelectionDialog() } },
+                    enabled = count > 0 && !viewModel.isLoading,
+                ) {
+                    Icon(painterResource(Res.drawable.delete), contentDescription = "Delete the selected replays")
+                }
+            }
         }
-        Spacer(Modifier.weight(1f))
-        CopyReplayUrlsButton(urls = viewModel::selectedUrls, enabled = count > 0)
     }
 }
 
@@ -103,18 +126,20 @@ private fun ReplaySelectionBar(viewModel: TeamReplayViewModel, modifier: Modifie
  *
  * @param game how a game is shown, as when not grouped
  * @param selectedRefs the selected replays, null when not selecting: the series' checkbox then selects its games
+ * @param isSelectable whether a game can be selected
  */
 @Composable
 internal fun ReplayListItemView(
     team: Teamlytics,
     item: ReplayListItem,
     selectedRefs: Set<String>? = null,
+    isSelectable: (ReplayAnalytics) -> Boolean = { true },
     onSeriesSelectionToggle: (ReplayListItem.Series) -> Unit = {},
     game: @Composable (ReplayAnalytics) -> Unit,
 ) {
     when (item) {
         is ReplayListItem.Single -> game(item.replay)
-        is ReplayListItem.Series -> SeriesView(team, item, selectedRefs, { onSeriesSelectionToggle(item) }, game)
+        is ReplayListItem.Series -> SeriesView(team, item, selectedRefs, isSelectable, { onSeriesSelectionToggle(item) }, game)
     }
 }
 
@@ -128,6 +153,7 @@ private fun SeriesView(
     team: Teamlytics,
     series: ReplayListItem.Series,
     selectedRefs: Set<String>?,
+    isSelectable: (ReplayAnalytics) -> Boolean,
     onSelectionToggle: () -> Unit,
     game: @Composable (ReplayAnalytics) -> Unit,
 ) {
@@ -137,8 +163,7 @@ private fun SeriesView(
     val isCompact = LocalIsCompact.current
     ExpansionTile(
         title = {
-            // only the games having a link can be selected
-            val selectableGames = series.games.filter { it.url != null }
+            val selectableGames = series.games.filter(isSelectable)
             if (selectedRefs != null && selectableGames.isNotEmpty()) {
                 val selectedCount = selectableGames.count { it.reference in selectedRefs }
                 TriStateCheckbox(
