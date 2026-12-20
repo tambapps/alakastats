@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -44,13 +43,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.text.style.TextAlign
 import com.tambapps.pokemon.alakastats.ui.service.PokemonSprite
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.swmansion.kmpwheelpicker.rememberWheelPickerState
 import com.tambapps.pokemon.PokemonName
-import com.tambapps.pokemon.alakastats.domain.model.CommonFilters
+import com.tambapps.pokemon.alakastats.domain.model.PopularTeam
 import com.tambapps.pokemon.alakastats.domain.model.Format
 import com.tambapps.pokemon.alakastats.domain.model.GameOutcome
 import com.tambapps.pokemon.alakastats.domain.model.UserName
@@ -61,6 +59,7 @@ import com.tambapps.pokemon.alakastats.ui.composables.SelectPokemonDialog
 import com.tambapps.pokemon.alakastats.ui.composables.ClearTextButton
 import com.tambapps.pokemon.alakastats.ui.composables.ExpansionTile
 import com.tambapps.pokemon.alakastats.ui.composables.PokemonFilterChip
+import com.tambapps.pokemon.alakastats.ui.composables.PopularTeamButton
 import com.tambapps.pokemon.alakastats.ui.composables.PokemonWheelPicker
 import com.tambapps.pokemon.alakastats.ui.composables.doneKeyboardActions
 import com.tambapps.pokemon.alakastats.ui.composables.doneKeyboardOptions
@@ -162,8 +161,8 @@ fun FiltersBar(
 
                 GameOutcomeButton(viewModel)
 
-                parentViewModel.formatData?.commonFilters
-                    ?.takeIf { it.isNotEmpty }
+                parentViewModel.formatData?.popularTeams
+                    ?.takeIf { it.isNotEmpty() }
                     ?.let { CommonFiltersButton(viewModel, it) }
                 additionalFilters?.invoke()
             }
@@ -486,7 +485,7 @@ private fun GameOutcomeChoiceButton(
 @Composable
 private fun CommonFiltersButton(
     viewModel: FiltersViewModel,
-    commonFilters: CommonFilters,
+    popularTeams: List<PopularTeam>,
 ) {
     var showDialog by remember { mutableStateOf(false) }
     FilterBarButton(onClick = { showDialog = true }) {
@@ -495,7 +494,7 @@ private fun CommonFiltersButton(
 
     if (showDialog) {
         CommonFiltersDialog(
-            commonFilters=commonFilters,
+            popularTeams=popularTeams,
             viewModel=viewModel,
             onDismissRequest= { showDialog = false },
         )
@@ -504,7 +503,7 @@ private fun CommonFiltersButton(
 
 @Composable
 private fun CommonFiltersDialog(
-    commonFilters: CommonFilters,
+    popularTeams: List<PopularTeam>,
     viewModel: FiltersViewModel,
     onDismissRequest: () -> Unit,
 ) {
@@ -513,7 +512,7 @@ private fun CommonFiltersDialog(
         title = { Text("Common Filters") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                if (commonFilters.opponentTeamFilters.isNotEmpty()) {
+                if (popularTeams.isNotEmpty()) {
                     ExpansionTile(
                         initiallyExpanded=true, // true for now because this is the only category we have
                         modifier = Modifier.fillMaxWidth(),
@@ -525,26 +524,13 @@ private fun CommonFiltersDialog(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.Center
                         ) {
-                            commonFilters.opponentTeamFilters.forEach { pokemons ->
-                                val iconSize = if (LocalIsCompact.current) 56.dp else 64.dp
-                                val offset = iconSize * - 0.1f
-                                FilterBarButton(
-                                    onClick = {
-                                        viewModel.applyFilters(viewModel.filters.copy(opponentTeam = pokemons))
-                                        onDismissRequest.invoke()
-                                    },
-                                    modifier = Modifier.padding(all = 8.dp)
-                                ) {
-                                    pokemons.forEach {
-                                        PokemonSprite(
-                                            it.name,
-                                            Modifier.size(iconSize)
-                                                .scale(1.5f)
-                                                .padding(all = 4.dp)
-                                                .offset(y = offset)
-                                        )
-                                    }
-                                }
+                            popularTeams.forEach { team ->
+                                PopularTeamButton(team, onClick = {
+                                    // the team only, not who leads: any lead of the team matches
+                                    val opponentTeam = team.pokemons.map { PokemonFilter(it, asLead = false) }
+                                    viewModel.applyFilters(viewModel.filters.copy(opponentTeam = opponentTeam))
+                                    onDismissRequest.invoke()
+                                })
                             }
                         }
                     }

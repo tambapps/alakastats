@@ -1,8 +1,4 @@
 {
-  "commonFilters": {
-    "opponentTeam": [
-    ]
-  },
   "popularTeams": [{
     "name": "",
     "pokemons": ["raichu-mega-y", "staraptor-mega", "rillaboom", "arcanine-hisui", "sylveon", "gholdengo"]

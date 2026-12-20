@@ -1,16 +1,9 @@
 package com.tambapps.pokemon.alakastats.infrastructure.repository
 
 import com.tambapps.pokemon.PokemonName
-import com.tambapps.pokemon.alakastats.domain.model.CommonFilters
 import com.tambapps.pokemon.alakastats.domain.model.FormatData
 import com.tambapps.pokemon.alakastats.domain.model.PopularTeam
-import com.tambapps.pokemon.alakastats.ui.model.PokemonFilter
 import kotlinx.serialization.Serializable
-
-@Serializable
-data class CommonFiltersEntity(
-    val opponentTeam: List<List<String>> = emptyList()
-)
 
 @Serializable
 data class PopularTeamEntity(
@@ -18,20 +11,19 @@ data class PopularTeamEntity(
     val pokemons: List<String>
 )
 
+/**
+ * The data of a format, read from its file. The files used to also have "commonFilters.opponentTeam", the teams
+ * proposed as filters: they're the popular teams now. It isn't read anymore, and the apps that still read it take an
+ * empty list when it's missing
+ */
 @Serializable
 data class FormatDataEntity(
     val popularPokemons: List<String>,
-    val commonFilters: CommonFiltersEntity = CommonFiltersEntity(),
     val popularTeams: List<PopularTeamEntity> = emptyList()
 )
 
 internal fun FormatDataEntity.toDomain() = FormatData(
     popularPokemons = popularPokemons.map { PokemonName(it) },
-    commonFilters = CommonFilters(
-        opponentTeamFilters = commonFilters.opponentTeam.map { team ->
-            team.map { PokemonFilter(PokemonName(it), asLead = false) }
-        }
-    ),
     // format files may hold an empty team as a template to fill in
     popularTeams = popularTeams
         .filter { it.pokemons.isNotEmpty() }

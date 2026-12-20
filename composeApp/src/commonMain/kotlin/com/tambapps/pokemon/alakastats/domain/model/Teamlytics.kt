@@ -5,7 +5,6 @@ import com.tambapps.pokemon.Mechanic
 import com.tambapps.pokemon.MoveName
 import com.tambapps.pokemon.PokeStats
 import com.tambapps.pokemon.PokemonName
-import com.tambapps.pokemon.alakastats.ui.model.PokemonFilter
 import com.tambapps.pokemon.pokepaste.parser.PokePaste
 import kotlinx.serialization.Serializable
 import kotlin.jvm.JvmInline
@@ -63,12 +62,10 @@ val Teamlytics.usesLegacySystem
 
 fun Format.usesLegacySystem(evs: PokeStats) = !isRegulation && evs.any { it > 32 }
 
-data class CommonFilters(
-    val opponentTeamFilters: List<List<PokemonFilter>>
-) {
-    val isNotEmpty get() = opponentTeamFilters.isNotEmpty()
-}
-
+/**
+ * A team often played in a format: proposed as the opponent's team of a manual replay, and as a filter on the
+ * opponent's team
+ */
 data class PopularTeam(
     val name: String,
     val pokemons: List<PokemonName>
@@ -76,7 +73,6 @@ data class PopularTeam(
 
 data class FormatData(
     val popularPokemons: List<PokemonName>,
-    val commonFilters: CommonFilters,
     val popularTeams: List<PopularTeam>
 )
 
