@@ -131,7 +131,8 @@ private fun TeamSection(title: String, team: List<TeamPokemon>, exactHp: Boolean
 fun TeamPokemonDialog(viewModel: PlayBattleViewModel, ref: TeamMemberRef, onDismiss: () -> Unit) {
     val pokemon = viewModel.team(ref.isMine).getOrNull(ref.index) ?: return
     val sheets = if (ref.isMine) viewModel.mySheet else viewModel.state.sheets[viewModel.opponentSide].orEmpty()
-    val sheet = sheets.sheetOf(pokemon.species)
+    // the player's Pokémon always have one: Showdown's request's, without the nature
+    val sheet = sheets.sheetOf(pokemon.species) ?: if (ref.isMine) viewModel.requestSheetOf(pokemon.name) else null
     val species = pokemon.species.removeSuffix("-*")
     AlertDialog(
         onDismissRequest = onDismiss,

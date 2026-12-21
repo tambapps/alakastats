@@ -5,6 +5,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.tambapps.pokemon.AbilityName
+import com.tambapps.pokemon.ItemName
+import com.tambapps.pokemon.MoveName
 import com.tambapps.pokemon.alakastats.domain.model.Format
 import com.tambapps.pokemon.alakastats.domain.model.Pokedex
 import com.tambapps.pokemon.alakastats.domain.model.TeamlyticsPreview
@@ -107,6 +110,24 @@ class PlayBattleViewModel(
     /** The opponent's open team sheet, once both players accepted to show them */
     val opponentSheet: List<TeamSheetPokemon>?
         get() = mySide?.let { state.sheets[if (it == "p1") "p2" else "p1"] }
+
+    /**
+     * The sheet of a Pokémon of the player from Showdown's request, which always has its item, ability and moves, by
+     * their ids (sitrusberry) the Pokédex names: no nature. For when there's no other sheet (the app restarted, a
+     * battle not searched from the lobby, without open team sheets)
+     */
+    fun requestSheetOf(name: String?): TeamSheetPokemon? {
+        val requested = state.request?.side?.pokemon?.find { it.name == name } ?: return null
+        val pokedex = pokedex
+        return TeamSheetPokemon(
+            species = requested.species,
+            // empty once used up or knocked off
+            item = requested.item.ifEmpty { null }?.let { pokedex?.item(ItemName(it))?.name?.en ?: it },
+            ability = requested.ability.ifEmpty { null }?.let { pokedex?.ability(AbilityName(it))?.name?.en ?: it },
+            moves = requested.moves.map { pokedex?.move(MoveName(it))?.name?.en ?: it },
+            nature = null,
+        )
+    }
 
     /** The sheet of the player's team: the one they searched with (nature included), else the open team sheet */
     val mySheet: List<TeamSheetPokemon>
