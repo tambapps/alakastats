@@ -239,6 +239,22 @@ class PlayBattleViewModel(
         }
     }
 
+    /** The message being written in the battle's chat */
+    var chatMessage by mutableStateOf("")
+
+    /**
+     * Sends [chatMessage] to the battle's chat, where the log shows it as the opponent's. A message starting with `/`
+     * is doubled, `//`, which Showdown sends as it is rather than read as a command
+     */
+    fun sendChat() {
+        val message = chatMessage.trim()
+        if (message.isEmpty()) return
+        viewModelScope.launch {
+            if (client.send(roomId, if (message.startsWith("/")) "/$message" else message)) chatMessage = ""
+            else error = NOT_CONNECTED
+        }
+    }
+
     /** Sends the command of one of Showdown's buttons in the field's log, e.g. accepting the open team sheets */
     fun sendFieldCommand(command: String) {
         viewModelScope.launch { if (!client.send(roomId, command)) error = NOT_CONNECTED }

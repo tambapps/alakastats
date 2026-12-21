@@ -215,7 +215,7 @@ private fun SpeedLine(viewModel: PlayBattleViewModel, pokemon: TeamPokemon, shee
     val range = championsSpeedRange(baseStats, nature)
     InfoLine("Speed") {
         Column {
-            Text("${range.first}–${range.last}" + if (nature == null) " (any nature)" else " (${sheet?.nature})")
+            Text("${range.first}–${range.last}" + if (nature == null) " (any nature)" else " (${sheet.nature})")
             if (isHoldingChoiceScarf(item?.let(::ItemName))) {
                 Text(
                     "${applyChoiceScarf(range.first)}–${applyChoiceScarf(range.last)} with Choice Scarf",

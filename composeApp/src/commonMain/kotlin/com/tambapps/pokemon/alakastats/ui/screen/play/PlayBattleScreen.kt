@@ -66,6 +66,8 @@ private val LOG_BESIDE_MIN_WIDTH = 900.dp
 private val LOG_BELOW_HEIGHT = 160.dp
 // past it, the log's lines get long to read: the room goes to the teams below it
 private val LOG_MAX_WIDTH = 404.dp
+// the margin between the battle and the log beside it in the page (see liveBattleHtml)
+private val LOG_GAP = 4.dp
 // the width from which the teams get a column of their own, two cards side by side
 private val THREE_COLUMNS_MIN_WIDTH = 1450.dp
 private val TEAMS_COLUMN_WIDTH = 260.dp
@@ -157,7 +159,9 @@ fun PlayBattleScreen(roomId: String) {
             when {
                 isCompact -> {
                     fieldView(if (showLog) Modifier.fillMaxWidth().weight(1f) else Modifier.fillMaxWidth().aspectRatio(FIELD_ASPECT_RATIO))
-                    if (!showLog) {
+                    // the chat with its log
+                    if (showLog) BattleChat(viewModel, Modifier.fillMaxWidth().padding(8.dp))
+                    else {
                         BattleActions(
                             viewModel,
                             onLeave = leave,
@@ -166,13 +170,12 @@ fun PlayBattleScreen(roomId: String) {
                         )
                     }
                 }
-                // the field and its log as high as the battle, which doesn't grow past 640x360, the log no wider than
-                // is easy to read; below them, the actions under the field and the teams under the log
                 // a very wide screen: the teams in a column of their own, as high as the screen, beside the field, its
-                // log and the actions below them, which get all the width under the field
+                // log with the chat under it and the actions below them, which get all the width under the field
                 width >= THREE_COLUMNS_MIN_WIDTH -> Row(Modifier.weight(1f).align(Alignment.CenterHorizontally)) {
                     Column(Modifier.width(FIELD_MAX_WIDTH + LOG_MAX_WIDTH).fillMaxHeight()) {
                         fieldView(Modifier.fillMaxWidth().height(FIELD_MAX_HEIGHT))
+                        BattleChat(viewModel, Modifier.fillMaxWidth().padding(start = FIELD_MAX_WIDTH + LOG_GAP, top = 8.dp))
                         BattleActions(
                             viewModel,
                             onLeave = leave,
@@ -188,7 +191,9 @@ fun PlayBattleScreen(roomId: String) {
                             .padding(start = 16.dp, bottom = 12.dp),
                     )
                 }
-                // centered: on a screen wider than all of it, the room left is on both sides
+                // the field and its log as high as the battle, which doesn't grow past 640x360, the log no wider than
+                // is easy to read; below them, the actions under the field, the chat and the teams under the log.
+                // Centered: on a screen wider than all of it, the room left is on both sides
                 isWide -> Column(
                     Modifier.widthIn(max = FIELD_MAX_WIDTH + LOG_MAX_WIDTH).weight(1f).align(Alignment.CenterHorizontally)
                 ) {
@@ -201,17 +206,21 @@ fun PlayBattleScreen(roomId: String) {
                             modifier = Modifier.width(FIELD_MAX_WIDTH).fillMaxHeight().verticalScroll(rememberScrollState())
                                 .padding(vertical = 12.dp),
                         )
-                        BattleTeams(
-                            viewModel,
-                            onPokemonClick = showPokemon,
-                            modifier = Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState())
-                                .padding(start = 16.dp, top = 12.dp, bottom = 12.dp),
-                        )
+                        Column(Modifier.weight(1f).fillMaxHeight().padding(start = LOG_GAP)) {
+                            BattleChat(viewModel, Modifier.fillMaxWidth().padding(top = 8.dp))
+                            BattleTeams(
+                                viewModel,
+                                onPokemonClick = showPokemon,
+                                modifier = Modifier.weight(1f).verticalScroll(rememberScrollState())
+                                    .padding(start = 12.dp, top = 12.dp, bottom = 12.dp),
+                            )
+                        }
                     }
                 }
-                // a tablet in portrait: the log below the field, the teams in a sheet
+                // a tablet in portrait: the log below the field, the chat under it, the teams in a sheet
                 else -> {
                     fieldView(Modifier.fillMaxWidth().height(minOf(width, FIELD_MAX_WIDTH) / FIELD_ASPECT_RATIO + LOG_BELOW_HEIGHT))
+                    BattleChat(viewModel, Modifier.fillMaxWidth().padding(8.dp))
                     Box(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()), contentAlignment = Alignment.TopCenter) {
                         BattleActions(
                             viewModel,
