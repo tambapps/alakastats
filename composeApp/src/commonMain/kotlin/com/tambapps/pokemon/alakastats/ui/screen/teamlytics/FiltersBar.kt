@@ -77,6 +77,7 @@ import com.tambapps.pokemon.alakastats.ui.service.PokemonSprite
 import com.tambapps.pokemon.alakastats.ui.theme.LocalIsCompact
 import com.tambapps.pokemon.alakastats.ui.theme.defaultIconColor
 import com.tambapps.pokemon.alakastats.util.isSdNameValid
+import com.tambapps.pokemon.util.MegaUtils
 import org.jetbrains.compose.resources.painterResource
 
 private class FiltersViewModel(
@@ -526,8 +527,11 @@ private fun CommonFiltersDialog(
                         ) {
                             popularTeams.forEach { team ->
                                 PopularTeamButton(team, onClick = {
-                                    // the team only, not who leads: any lead of the team matches
-                                    val opponentTeam = team.pokemons.map { PokemonFilter(it, asLead = false) }
+                                    // the team only, not who leads: any lead of the team matches. A Mega is filtered as
+                                    // its base form: as a Mega, a game without OTS only matches if it Mega Evolved
+                                    val opponentTeam = team.pokemons.map {
+                                        PokemonFilter(if (it.isMega) MegaUtils.getPokemonOfMega(it) else it, asLead = false)
+                                    }
                                     viewModel.applyFilters(viewModel.filters.copy(opponentTeam = opponentTeam))
                                     onDismissRequest.invoke()
                                 })

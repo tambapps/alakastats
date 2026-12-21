@@ -1,7 +1,37 @@
 {
   "popularTeams": [{
-    "name": "",
+    "name": "StarChu",
     "pokemons": ["raichu-mega-y", "staraptor-mega", "rillaboom", "arcanine-hisui", "sylveon", "gholdengo"]
+  }, {
+    "name": "Metalosse-Dracaufeu",
+    "pokemons": ["charizard-mega-y", "metagross-mega", "regidrago", "indeedee-f", "sneasler", "whimsicott"]
+  }, {
+    "name": "Swampert Rain",
+    "pokemons": ["swampert-mega", "charizard-mega-y", "archaludon", "pelipper", "venusaur", "grimmsnarl"]
+  }, {
+    "name": "Floette + Raichu Y (Regirock)",
+    "pokemons": ["floette-mega", "raichu-mega-y", "regirock", "incineroar", "basculegion", "rillaboom"]
+  }, {
+    "name": "Big 6",
+    "pokemons": ["charizard-mega-y", "floette-mega", "garchomp", "kingambit", "basculegion", "whimsicott"]
+  }, {
+    "name": "Heatran + Raichu Y",
+    "pokemons": ["heatran-mega", "raichu-mega-y", "ninetales-alola", "annihilape", "latios", "rillaboom"]
+  }, {
+    "name": "Sanvito Sand",
+    "pokemons": ["tyranitar-mega", "staraptor-mega", "gholdengo", "excadrill", "milotic", "sinistcha"]
+  }, {
+    "name": "Floette + Garchomp Z",
+    "pokemons": ["floette-mega", "garchomp-mega-z", "basculegion", "incineroar", "rillaboom", "sneasler"]
+  }, {
+    "name": "Floette + Raichu Y (Heatran)",
+    "pokemons": ["floette-mega", "raichu-mega-y", "heatran", "basculegion", "incineroar", "rillaboom"]
+  }, {
+    "name": "StarChu TR",
+    "pokemons": ["raichu-mega-y", "staraptor-mega", "farigiraf", "heatran", "primarina", "rillaboom"]
+  }, {
+    "name": "Raichu Camerupt",
+    "pokemons": ["camerupt-mega", "raichu-mega-y", "farigiraf", "incineroar", "primarina", "rillaboom"]
   }],
   "popularPokemons": [
     "indeedee",
