@@ -57,6 +57,8 @@ internal object PageTitles {
         is AppRoute.ChampionsUsagePokemon -> "${UsageNames(pokedex).pokemon(route.id).displayName}'s Usage"
         AppRoute.About -> "About"
         AppRoute.ShowdownReplays -> "Showdown Replays"
+        is AppRoute.Play -> "Play"
+        is AppRoute.PlayBattle -> "Battle"
         // the damage calc of a team is one of its tabs, named as the screen
         is AppRoute.Teamlytics -> route.tab.title
         is AppRoute.PokemonDetails -> pokemonNameOf(route.pokemonName, pokedex)

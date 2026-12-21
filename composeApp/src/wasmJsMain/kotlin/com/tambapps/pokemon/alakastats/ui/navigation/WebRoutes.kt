@@ -21,6 +21,7 @@ private const val NEW_TEAM_PATH = "new"
 private const val EDIT_TEAM_PATH = "edit"
 private const val SPEED_INTERACTIONS_PATH = "speed-interactions"
 private const val REPLAY_REF_PARAM = "replayRef"
+private const val PLAY_PATH = "play"
 
 /**
  * The screens to open for each fixed path, the last one being shown. The screens below are there for the back button of
@@ -34,6 +35,8 @@ private val BACK_STACK_BY_PATH: Map<String, List<AppRoute>> = mapOf(
     "$POKEDEX_PATH/$POKEDEX_MOVES_PATH" to listOf(AppRoute.Home, AppRoute.Pokedex, AppRoute.PokedexMoves),
     "$POKEDEX_PATH/speed-tiers" to listOf(AppRoute.Home, AppRoute.Pokedex, AppRoute.SpeedTiers),
     "replays" to listOf(AppRoute.Home, AppRoute.ShowdownReplays),
+    // a battle has no URL: the login and the connection don't outlive the page
+    PLAY_PATH to listOf(AppRoute.Home, AppRoute.Play()),
     "ladder" to listOf(AppRoute.Home, AppRoute.Ladder),
     USAGE_PATH to listOf(AppRoute.Home, AppRoute.ChampionsUsage),
     // where the home screen's Create button leads. Not a team id: they're UUIDs
@@ -149,6 +152,8 @@ internal object WebRoutes {
         // names aren't always URL safe, e.g. Flabébé
         is AppRoute.PokemonDetails -> "$TEAMS_PATH/${route.teamId}/$TEAM_POKEMON_PATH/${route.pokemonName.encodeURLPathPart()}"
         is AppRoute.SpeedInteractionsTeamSetup -> "$TEAMS_PATH/${route.teamId}/${TeamlyticsTab.QUIZZES.path}/$SPEED_INTERACTIONS_PATH"
+        // the team it was opened with is only chosen in its lobby
+        is AppRoute.Play -> PLAY_PATH
         else -> BACK_STACK_BY_PATH.entries.find { it.value.last() == route }?.key
     }
 }

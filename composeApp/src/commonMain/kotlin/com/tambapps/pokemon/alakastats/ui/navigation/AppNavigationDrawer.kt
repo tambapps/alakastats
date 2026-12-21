@@ -40,8 +40,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.NavKey
-import com.tambapps.pokemon.alakastats.PlatformType
-import com.tambapps.pokemon.alakastats.platform
 import com.tambapps.pokemon.alakastats.ui.theme.LocalIsCompact
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.DrawableResource
@@ -58,12 +56,9 @@ internal enum class TopLevelDestination(
     val icon: DrawableResource,
     val route: AppRoute,
     val section: DrawerSection = DrawerSection.MAIN,
-    /** whether the platform has it */
-    val isAvailable: Boolean = true,
 ) {
     TEAMS("Teams", Res.drawable.group, AppRoute.Home),
-    // not on the web, where Showdown's login server refuses the app's requests (CORS)
-    PLAY("Play", Res.drawable.showdown, AppRoute.Play(), isAvailable = platform.type != PlatformType.Web),
+    PLAY("Play", Res.drawable.showdown, AppRoute.Play()),
     SHOWDOWN_REPLAYS("Replays", Res.drawable.play_arrow, AppRoute.ShowdownReplays),
     DAMAGE_CALC("Damage Calc", Res.drawable.calculate, AppRoute.DamageCalc),
     QUIZZES("Quizzes", Res.drawable.quiz, AppRoute.Quizzes),
@@ -87,7 +82,7 @@ internal enum class TopLevelDestination(
 @Composable
 internal fun WithAppNavigationDrawer(backStack: List<NavKey>, navigator: AppNavigator, content: @Composable () -> Unit) {
     val current = TopLevelDestination.of(backStack.lastOrNull())
-    val destinations = TopLevelDestination.entries.filter { it.isAvailable }
+    val destinations = TopLevelDestination.entries
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
     // a screen without the drawer can't have it open

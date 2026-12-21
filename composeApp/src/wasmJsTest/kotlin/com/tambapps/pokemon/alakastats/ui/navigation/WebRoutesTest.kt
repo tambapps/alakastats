@@ -81,6 +81,17 @@ class WebRoutesTest {
     }
 
     @Test
+    fun playIsAboveTheHomeScreen() {
+        assertEquals(listOf(AppRoute.Home, AppRoute.Play()), WebRoutes.backStackOf("play"))
+    }
+
+    @Test
+    fun playOpenedWithATeamAndItsBattlesAreAtItsUrl() {
+        assertEquals("play", WebRoutes.pathOf(listOf(AppRoute.Home, AppRoute.Teamlytics(teamId), AppRoute.Play(teamId))))
+        assertEquals("play", WebRoutes.pathOf(listOf(AppRoute.Home, AppRoute.Play(), AppRoute.PlayBattle("battle-gen9vgc2026-1"))))
+    }
+
+    @Test
     fun aboutIsAboveTheHomeScreen() {
         assertEquals(listOf(AppRoute.Home, AppRoute.About), WebRoutes.backStackOf("about"))
     }
@@ -113,7 +124,7 @@ class WebRoutesTest {
 
     @Test
     fun eachFixedPathIsTheOneOfItsBackStack() {
-        for (path in listOf("", "replays", "ladder", "usage", "about", "cloud-sync", "damage-calc", "quizzes", "quizzes/natures", "quizzes/speed-stat", "quizzes/speed-interactions")) {
+        for (path in listOf("", "replays", "play", "ladder", "usage", "about", "cloud-sync", "damage-calc", "quizzes", "quizzes/natures", "quizzes/speed-stat", "quizzes/speed-interactions")) {
             assertEquals(path, WebRoutes.pathOf(WebRoutes.backStackOf(path)))
         }
     }

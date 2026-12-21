@@ -53,7 +53,8 @@ import org.koin.compose.viewmodel.koinViewModel
 import kotlin.uuid.Uuid
 
 /**
- * Playing on Pokémon Showdown from the app: the login to a Showdown account, kept between launches, then the lobby,
+ * Playing on Pokémon Showdown from the app: the login to a Showdown account, kept between launches (not on the web,
+ * see [ShowdownClient]), then the lobby,
  * looking for a match with one of the user's teams. A battle starting opens its screen
  *
  * @param teamId the team to choose when the lobby opens, null for the last one chosen
@@ -134,7 +135,8 @@ private fun LoginCard(viewModel: PlayViewModel, modifier: Modifier) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Log in with your Showdown account", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             Text(
-                "You stay logged in on this device. Your password isn't kept.",
+                if (viewModel.isSessionKept) "You stay logged in on this device. Your password isn't kept."
+                else "You stay logged in until the page is reloaded. Your password isn't kept.",
                 style = MaterialTheme.typography.bodyMedium,
             )
             OutlinedTextField(

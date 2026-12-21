@@ -3,7 +3,9 @@ package com.tambapps.pokemon.alakastats.infrastructure.showdown
 import arrow.core.Either
 import arrow.core.left
 import arrow.core.right
+import com.tambapps.pokemon.alakastats.PlatformType
 import com.tambapps.pokemon.alakastats.infrastructure.security.SecureStore
+import com.tambapps.pokemon.alakastats.platform
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.websocket.DefaultClientWebSocketSession
 import io.ktor.client.plugins.websocket.WebSockets
@@ -11,6 +13,7 @@ import io.ktor.client.plugins.websocket.webSocket
 import io.ktor.client.request.forms.submitForm
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpHeaders
+import io.ktor.http.ParametersBuilder
 import io.ktor.http.parameters
 import io.ktor.websocket.Frame
 import io.ktor.websocket.readText
@@ -53,6 +56,9 @@ sealed interface ShowdownStatus {
  * a session, in its `sid` cookie, which the client keeps in the platform's secure storage. With it, `/api/upkeep` gives
  * the assertion of a new connection's challenge
  *
+ * On the web the login server answers the app's requests (CORS) only when their form has a `sid`, see [sidField]. The
+ * session it opens there is only in a cookie the page can't read: the login lasts until the page is reloaded
+ *
  * @param httpClient for the login, which goes through Showdown's login server
  * @param secureStore where the session is kept, none on the web
  */
@@ -61,10 +67,15 @@ class ShowdownClient(
     private val secureStore: SecureStore?,
 ) {
 
+    /** Whether the login lasts between launches: not on the web, where the session can't be read */
+    val isSessionKept: Boolean get() = secureStore != null
+
     // its own client: the app's one has a socket timeout, which would close a quiet connection
     private val socketClient = HttpClient {
         install(WebSockets) {
-            pingIntervalMillis = 20.seconds.inWholeMilliseconds
+            // a browser answers the server's pings itself, but can't send its own: Ktor would wait for their pongs,
+            // then close the connection
+            if (platform.type != PlatformType.Web) pingIntervalMillis = 20.seconds.inWholeMilliseconds
         }
     }
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -291,6 +302,7 @@ class ShowdownClient(
             parameters {
                 append("userid", id)
                 append("challstr", challenge)
+                sidField()
             },
         ).bodyAsText().trim()
 
@@ -302,6 +314,7 @@ class ShowdownClient(
                 append("name", name)
                 append("pass", password)
                 append("challstr", challenge)
+                sidField()
             },
         )
         val assertion = parseLoginResponse(response.bodyAsText())
@@ -350,6 +363,16 @@ class ShowdownClient(
 
     private fun savedSession(): String? = secureStore?.get(SID_KEY)
 
+    /**
+     * The `sid` of a request needing no session (login, assertion of a name no account has): a placeholder, which the
+     * login server ignores. Its form having a `sid` is what makes the server answer the web app (CORS), which it does
+     * for no other: its cookies, sent by a browser, are its only CSRF risk, and a `sid` field means none were sent.
+     * The requests stay CORS "simple" (a form POST, no custom header, no credentials), or the browser would first ask
+     * with an OPTIONS, which the server doesn't answer for CORS. The requests with the session kept (upkeep, logout)
+     * send it, and only happen in the apps
+     */
+    private fun ParametersBuilder.sidField() = append("sid", PLACEHOLDER_SID)
+
     private fun handle(message: ShowdownMessage) {
         if (message.roomId.isEmpty()) {
             for (line in message.lines) {
@@ -390,6 +413,7 @@ class ShowdownClient(
         const val SERVER_URL = "wss://sim3.psim.us/showdown/websocket"
         const val LOGIN_SERVER_URL = "https://play.pokemonshowdown.com/api"
         private const val SID_KEY = "showdown_sid"
+        private const val PLACEHOLDER_SID = "x"
         /** How long to wait before connecting again, after each failed attempt in a row */
         private val RETRY_DELAYS: List<Duration> = listOf(1.seconds, 3.seconds, 5.seconds, 10.seconds, 20.seconds, 30.seconds)
     }

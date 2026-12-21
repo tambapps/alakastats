@@ -39,6 +39,8 @@ class PlayViewModel(
 
     val status: StateFlow<ShowdownStatus> = client.status
     val isRestoringSession: StateFlow<Boolean> = client.isRestoringSession
+    /** Whether the login lasts between launches, not on the web */
+    val isSessionKept: Boolean get() = client.isSessionKept
     val search: StateFlow<ShowdownSearch> = client.search
     val battleRooms: StateFlow<List<String>> = client.battleRooms
     /** The room of each battle starting, to open it */
