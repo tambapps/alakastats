@@ -10,146 +10,252 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeContentPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import com.tambapps.pokemon.alakastats.domain.model.Format
+import com.tambapps.pokemon.alakastats.infrastructure.showdown.ShowdownSearch
 import com.tambapps.pokemon.alakastats.infrastructure.showdown.ShowdownStatus
-import com.tambapps.pokemon.alakastats.ui.composables.LazyColumnWithScrollbar
+import com.tambapps.pokemon.alakastats.infrastructure.showdown.ShowdownUser
+import com.tambapps.pokemon.alakastats.ui.composables.DropdownField
+import com.tambapps.pokemon.alakastats.ui.composables.PokemonTeamPreview
+import com.tambapps.pokemon.alakastats.ui.navigation.AppRoute
+import com.tambapps.pokemon.alakastats.ui.navigation.LocalAppNavigator
 import com.tambapps.pokemon.alakastats.ui.theme.LocalIsCompact
 import org.koin.compose.viewmodel.koinViewModel
+import kotlin.uuid.Uuid
 
 /**
- * Playing on Pokémon Showdown from the app. For now a spike of the connection: the login, then Showdown's protocol as
- * it comes, and a field to send it commands
+ * Playing on Pokémon Showdown from the app: the login to a Showdown account, kept between launches, then the lobby,
+ * looking for a match with one of the user's teams. A battle starting opens its screen
+ *
+ * @param teamId the team to choose when the lobby opens, null for the last one chosen
  */
 @Composable
-fun PlayScreen() {
+fun PlayScreen(teamId: Uuid?) {
     val viewModel = koinViewModel<PlayViewModel>()
+    val navigator = LocalAppNavigator.current
+    LaunchedEffect(teamId) { viewModel.open(teamId) }
+    LaunchedEffect(viewModel) {
+        viewModel.battleStarts.collect { navigator.push(AppRoute.PlayBattle(it)) }
+    }
     val status by viewModel.status.collectAsState()
+    val isRestoringSession by viewModel.isRestoringSession.collectAsState()
     val isCompact = LocalIsCompact.current
     Column(
         Modifier.fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
+            .verticalScroll(rememberScrollState())
             .then(if (isCompact) Modifier.safeContentPadding().padding(horizontal = 8.dp) else Modifier.padding(24.dp)),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text("Play", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-        ConnectionCard(viewModel, status, Modifier.widthIn(max = 600.dp).fillMaxWidth())
-        ProtocolLog(viewModel, Modifier.fillMaxWidth().weight(1f))
-        CommandField(viewModel, status is ShowdownStatus.Connected, Modifier.fillMaxWidth())
+        val contentModifier = Modifier.widthIn(max = 600.dp).fillMaxWidth()
+        val user = (status as? ShowdownStatus.Connected)?.user
+        when {
+            user != null && user.isNamed -> Lobby(viewModel, user, contentModifier)
+            status is ShowdownStatus.Connecting -> Waiting(
+                if ((status as ShowdownStatus.Connecting).isReconnection) "Reconnecting to Showdown…" else "Connecting to Showdown…",
+                contentModifier,
+            )
+            isRestoringSession -> Waiting("Logging in to Showdown…", contentModifier)
+            status is ShowdownStatus.Failed -> ConnectionFailed((status as ShowdownStatus.Failed).message, viewModel, contentModifier)
+            status is ShowdownStatus.Disconnected -> ConnectionFailed("Not connected to Showdown", viewModel, contentModifier)
+            else -> LoginCard(viewModel, contentModifier)
+        }
+    }
+    viewModel.popup?.let { message ->
+        AlertDialog(
+            onDismissRequest = viewModel::dismissPopup,
+            title = { Text("Showdown") },
+            text = { Text(message) },
+            confirmButton = { TextButton(onClick = viewModel::dismissPopup) { Text("OK") } },
+        )
     }
 }
 
 @Composable
-private fun ConnectionCard(viewModel: PlayViewModel, status: ShowdownStatus, modifier: Modifier) {
+private fun Waiting(text: String, modifier: Modifier) {
+    Row(modifier.padding(vertical = 24.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+        CircularProgressIndicator(Modifier.size(24.dp))
+        Text(text, Modifier.padding(start = 12.dp))
+    }
+}
+
+@Composable
+private fun ConnectionFailed(message: String, viewModel: PlayViewModel, modifier: Modifier) {
     ElevatedCard(modifier) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            when (status) {
-                ShowdownStatus.Disconnected -> {
-                    Text("Not connected to Showdown")
-                    Button(onClick = viewModel::connect) { Text("Connect") }
-                }
-                ShowdownStatus.Connecting -> Row(verticalAlignment = Alignment.CenterVertically) {
-                    CircularProgressIndicator(Modifier.size(20.dp))
-                    Text("Connecting to Showdown…", Modifier.padding(start = 12.dp))
-                }
-                is ShowdownStatus.Failed -> {
-                    Text(status.message, color = MaterialTheme.colorScheme.error)
-                    Button(onClick = viewModel::connect) { Text("Retry") }
-                }
-                is ShowdownStatus.Connected -> if (status.user.isNamed) {
-                    Text("Logged in as ${status.user.name}", fontWeight = FontWeight.Bold)
-                    OutlinedButton(onClick = viewModel::disconnect) { Text("Disconnect") }
-                } else LoginForm(viewModel, status.user.name)
+            Text(message, color = MaterialTheme.colorScheme.error)
+            Button(onClick = viewModel::connect) { Text("Retry") }
+        }
+    }
+}
+
+@Composable
+private fun LoginCard(viewModel: PlayViewModel, modifier: Modifier) {
+    ElevatedCard(modifier) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Log in with your Showdown account", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text(
+                "You stay logged in on this device. Your password isn't kept.",
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            OutlinedTextField(
+                value = viewModel.name,
+                onValueChange = { viewModel.name = it },
+                label = { Text("Showdown name") },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+                modifier = Modifier.fillMaxWidth(),
+            )
+            OutlinedTextField(
+                value = viewModel.password,
+                onValueChange = { viewModel.password = it },
+                label = { Text("Password") },
+                supportingText = { Text("Leave it empty for a name without an account, not kept") },
+                singleLine = true,
+                visualTransformation = PasswordVisualTransformation(),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { viewModel.login() }),
+                modifier = Modifier.fillMaxWidth(),
+            )
+            viewModel.loginError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+            Button(onClick = viewModel::login, enabled = !viewModel.isLoggingIn) {
+                Text(if (viewModel.isLoggingIn) "Logging in…" else "Log in")
             }
         }
     }
 }
 
 @Composable
-private fun LoginForm(viewModel: PlayViewModel, guestName: String) {
-    Text("Connected as $guestName. Log in with your Showdown account", style = MaterialTheme.typography.bodyMedium)
-    OutlinedTextField(
-        value = viewModel.name,
-        onValueChange = { viewModel.name = it },
-        label = { Text("Name") },
-        singleLine = true,
-        modifier = Modifier.fillMaxWidth(),
-    )
-    OutlinedTextField(
-        value = viewModel.password,
-        onValueChange = { viewModel.password = it },
-        label = { Text("Password") },
-        supportingText = { Text("Leave it empty for a name without an account") },
-        singleLine = true,
-        visualTransformation = PasswordVisualTransformation(),
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
-        keyboardActions = KeyboardActions(onDone = { viewModel.login() }),
-        modifier = Modifier.fillMaxWidth(),
-    )
-    viewModel.loginError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-    Button(onClick = viewModel::login, enabled = !viewModel.isLoggingIn) {
-        Text(if (viewModel.isLoggingIn) "Logging in…" else "Log in")
-    }
+private fun Lobby(viewModel: PlayViewModel, user: ShowdownUser, modifier: Modifier) {
+    val search by viewModel.search.collectAsState()
+    val battleRooms by viewModel.battleRooms.collectAsState()
+    AccountCard(viewModel, user, modifier)
+    if (battleRooms.isNotEmpty()) BattlesInProgress(battleRooms, search, modifier)
+    TeamCard(viewModel, modifier)
+    SearchCard(viewModel, search, modifier)
 }
 
 @Composable
-private fun ProtocolLog(viewModel: PlayViewModel, modifier: Modifier) {
-    val listState = rememberLazyListState()
-    val lines = viewModel.protocolLines
-    // follows the protocol as it comes
-    LaunchedEffect(lines.size) {
-        if (lines.isNotEmpty()) listState.scrollToItem(lines.lastIndex)
-    }
-    LazyColumnWithScrollbar(
-        modifier = modifier.background(MaterialTheme.colorScheme.surfaceContainer),
-        state = listState,
-    ) {
-        items(lines) { line ->
-            Text(
-                line,
-                fontFamily = FontFamily.Monospace,
-                style = MaterialTheme.typography.bodySmall,
-                modifier = Modifier.padding(horizontal = 8.dp, vertical = 1.dp),
-            )
+private fun AccountCard(viewModel: PlayViewModel, user: ShowdownUser, modifier: Modifier) {
+    ElevatedCard(modifier) {
+        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("Logged in as", style = MaterialTheme.typography.bodySmall)
+                Text(user.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            }
+            OutlinedButton(onClick = viewModel::logout) { Text("Log out") }
         }
     }
 }
 
 @Composable
-private fun CommandField(viewModel: PlayViewModel, isConnected: Boolean, modifier: Modifier) {
-    Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        OutlinedTextField(
-            value = viewModel.command,
-            onValueChange = { viewModel.command = it },
-            placeholder = { Text("/search gen9championsvgc2026regmd") },
-            supportingText = { Text("To a room: battle-…|/choose move 1 1, move 2") },
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
-            keyboardActions = KeyboardActions(onSend = { viewModel.sendCommand() }),
-            modifier = Modifier.weight(1f),
+private fun BattlesInProgress(battleRooms: List<String>, search: ShowdownSearch, modifier: Modifier) {
+    val navigator = LocalAppNavigator.current
+    ElevatedCard(modifier) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Battles in progress", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            for (roomId in battleRooms) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(search.games[roomId] ?: roomId, Modifier.weight(1f))
+                    Button(onClick = { navigator.push(AppRoute.PlayBattle(roomId)) }) { Text("Open") }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TeamCard(viewModel: PlayViewModel, modifier: Modifier) {
+    ElevatedCard(modifier) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            val teams = viewModel.teams
+            when {
+                viewModel.isLoadingTeams -> Waiting("Loading your teams…", Modifier.fillMaxWidth())
+                teams.isEmpty() -> Text("No team to play with: create one in Teams")
+                else -> {
+                    DropdownField(
+                        label = "Team",
+                        selected = teams.find { it.id == viewModel.selectedTeamId } ?: teams.first(),
+                        options = teams,
+                        optionText = { it.name },
+                        onSelect = viewModel::selectTeam,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    val team = viewModel.selectedTeam
+                    if (viewModel.isLoadingTeam) {
+                        Waiting("Loading the team…", Modifier.fillMaxWidth())
+                    } else if (team != null) {
+                        PokemonTeamPreview(team.pokePaste, fillWidth = true, modifier = Modifier.fillMaxWidth())
+                        FormatLine(team.format, viewModel)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FormatLine(format: Format, viewModel: PlayViewModel) {
+    if (format.showdownId == null) {
+        Text(
+            "This team's format (${format.displayedName}) isn't played on Showdown. Change it by editing the team.",
+            color = MaterialTheme.colorScheme.error,
         )
-        Button(onClick = viewModel::sendCommand, enabled = isConnected) { Text("Send") }
+        return
+    }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text("Format", style = MaterialTheme.typography.bodySmall)
+            Text(format.displayedName, fontWeight = FontWeight.Bold)
+        }
+        Text("Best of 3", Modifier.padding(end = 8.dp))
+        Switch(checked = viewModel.bestOf3, onCheckedChange = { viewModel.bestOf3 = it })
+    }
+}
+
+@Composable
+private fun SearchCard(viewModel: PlayViewModel, search: ShowdownSearch, modifier: Modifier) {
+    if (search.isSearching) {
+        ElevatedCard(modifier) {
+            Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                CircularProgressIndicator(Modifier.size(24.dp))
+                Text("Searching…", Modifier.padding(start = 12.dp).weight(1f), fontWeight = FontWeight.Bold)
+                OutlinedButton(onClick = viewModel::cancelSearch) { Text("Cancel") }
+            }
+        }
+    } else {
+        Button(
+            onClick = viewModel::searchMatch,
+            enabled = viewModel.selectedTeam != null && !viewModel.isLoadingTeam && viewModel.formatId != null,
+            modifier = modifier,
+        ) {
+            Text("Search for a match")
+        }
     }
 }

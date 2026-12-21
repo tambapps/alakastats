@@ -31,6 +31,7 @@ import com.tambapps.pokemon.alakastats.ui.screen.championsusage.ChampionsUsageSc
 import com.tambapps.pokemon.alakastats.ui.screen.championsusage.PokemonUsageScreen
 import com.tambapps.pokemon.alakastats.ui.screen.ladder.LadderScreen
 import com.tambapps.pokemon.alakastats.ui.screen.manualreplay.ManualReplayScreen
+import com.tambapps.pokemon.alakastats.ui.screen.play.PlayBattleScreen
 import com.tambapps.pokemon.alakastats.ui.screen.play.PlayScreen
 import com.tambapps.pokemon.alakastats.ui.screen.pokedex.PokedexHomeScreen
 import com.tambapps.pokemon.alakastats.ui.screen.pokedex.PokedexMoveScreen
@@ -76,9 +77,16 @@ sealed interface AppRoute : NavKey {
     @Serializable
     data object ShowdownReplays : AppRoute
 
-    /** Playing on Showdown from the app, only on Android and iOS */
+    /**
+     * Playing on Showdown from the app, only on Android and iOS: the login, then the lobby
+     * @param teamId the team chosen in the lobby when it opens, null for the last one chosen
+     */
     @Serializable
-    data object Play : AppRoute
+    data class Play(val teamId: Uuid? = null) : AppRoute
+
+    /** A battle on Showdown. @param roomId its room, e.g. battle-gen9championsvgc2026regmd-42 */
+    @Serializable
+    data class PlayBattle(val roomId: String) : AppRoute
 
     /** The top trainers of Pokémon Champions' ladders */
     @Serializable
@@ -262,7 +270,8 @@ fun AppNavDisplay(startRoutes: List<AppRoute>, backStackEffect: @Composable (Nav
                 entryProvider = entryProvider {
                     entry<AppRoute.Home> { HomeScreen() }
                     entry<AppRoute.ShowdownReplays> { ShowdownReplaysScreen() }
-                    entry<AppRoute.Play> { PlayScreen() }
+                    entry<AppRoute.Play> { PlayScreen(it.teamId) }
+                    entry<AppRoute.PlayBattle> { PlayBattleScreen(it.roomId) }
                     entry<AppRoute.Ladder> { LadderScreen() }
                     entry<AppRoute.ChampionsUsage> { ChampionsUsageScreen() }
                     entry<AppRoute.ChampionsUsagePokemon> { PokemonUsageScreen(it.id) }

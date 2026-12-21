@@ -245,7 +245,8 @@ val appModules = listOf(module {
     factoryOf(::SpeedInteractionsHomeSetupViewModel)
     factoryOf(::ShowdownReplaysViewModel)
     // a battle goes on whatever the screen
-    single { ShowdownClient(get(), get()) }
+    // no secure storage on the web, which has no Play section
+    single { ShowdownClient(get(), getOrNull()) }
     factoryOf(::PlayViewModel)
     factory { LadderViewModel(get()) }
     factory { ChampionsUsageViewModel(get(), get()) }

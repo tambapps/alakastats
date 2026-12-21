@@ -1,49 +1,118 @@
 package com.tambapps.pokemon.alakastats.ui.screen.play
 
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.tambapps.pokemon.alakastats.domain.model.Teamlytics
+import com.tambapps.pokemon.alakastats.domain.model.TeamlyticsPreview
+import com.tambapps.pokemon.alakastats.domain.usecase.ManageTeamlyticsListUseCase
+import com.tambapps.pokemon.alakastats.infrastructure.cloud.ShareRole
 import com.tambapps.pokemon.alakastats.infrastructure.showdown.ShowdownClient
+import com.tambapps.pokemon.alakastats.infrastructure.showdown.ShowdownSearch
 import com.tambapps.pokemon.alakastats.infrastructure.showdown.ShowdownStatus
+import com.tambapps.pokemon.alakastats.infrastructure.showdown.toShowdownPackedTeam
+import com.tambapps.pokemon.alakastats.infrastructure.sync.TeamSyncService
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
+import kotlin.uuid.Uuid
 
 /**
- * The Play screen, for now a spike: connects to Showdown, logs in, and shows the protocol as it comes
+ * The Play section: the login to Showdown, then the lobby, where a team of the user looks for a match of its format
  */
-class PlayViewModel(private val client: ShowdownClient) : ViewModel() {
+class PlayViewModel(
+    private val client: ShowdownClient,
+    private val teamsUseCase: ManageTeamlyticsListUseCase,
+    private val syncService: TeamSyncService,
+) : ViewModel() {
 
     val status: StateFlow<ShowdownStatus> = client.status
-
-    /** The protocol's lines received since the screen was opened, the last ones only */
-    val protocolLines = mutableStateListOf<String>()
+    val isRestoringSession: StateFlow<Boolean> = client.isRestoringSession
+    val search: StateFlow<ShowdownSearch> = client.search
+    val battleRooms: StateFlow<List<String>> = client.battleRooms
+    /** The room of each battle starting, to open it */
+    val battleStarts: SharedFlow<String> = client.battleStarts
 
     var name by mutableStateOf("")
     var password by mutableStateOf("")
-    var command by mutableStateOf("")
-
     var isLoggingIn by mutableStateOf(false)
         private set
     var loginError by mutableStateOf<String?>(null)
         private set
 
+    /** The teams the user can play: not the shared ones they can only view, who couldn't add the replays */
+    var teams by mutableStateOf<List<TeamlyticsPreview>>(emptyList())
+        private set
+    var isLoadingTeams by mutableStateOf(true)
+        private set
+    /** The team chosen, which [selectedTeam] is once loaded */
+    var selectedTeamId by mutableStateOf<Uuid?>(null)
+        private set
+    var selectedTeam by mutableStateOf<Teamlytics?>(null)
+        private set
+    var isLoadingTeam by mutableStateOf(false)
+        private set
+    var bestOf3 by mutableStateOf(false)
+
+    /** What Showdown told the user, e.g. why it rejected the team, until dismissed */
+    var popup by mutableStateOf<String?>(null)
+        private set
+
+    private var openedWithTeamId: Uuid? = null
+    private var isOpened = false
+    private var teamJob: Job? = null
+
+    /** The format's id on Showdown, null when the team's format isn't on Showdown */
+    val formatId: String?
+        get() = selectedTeam?.format?.let { if (bestOf3) it.showdownBo3Id else it.showdownId }
+
     init {
-        viewModelScope.launch {
-            client.messages.collect { message ->
-                val room = message.roomId.ifEmpty { "global" }
-                protocolLines.addAll(message.lines.map { "[$room] $it" })
-                if (protocolLines.size > MAX_LINES) protocolLines.removeRange(0, protocolLines.size - MAX_LINES)
-            }
-        }
+        viewModelScope.launch { client.popups.collect { popup = it } }
         client.connect()
     }
 
-    fun connect() = client.connect()
+    /**
+     * Loads the teams, choosing the given one, else the last one chosen. Once for the screen: not again when it's
+     * composed again
+     */
+    fun open(teamId: Uuid?) {
+        if (isOpened && teamId == openedWithTeamId) return
+        isOpened = true
+        openedWithTeamId = teamId
+        viewModelScope.launch {
+            isLoadingTeams = true
+            val roles = syncService.sharing.value
+            teams = teamsUseCase.list()
+                .filter { roles[it.id] != ShareRole.VIEWER }
+                .sortedByDescending { it.lastUpdatedAt }
+            isLoadingTeams = false
+            val toSelect = teams.find { it.id == teamId } ?: teams.find { it.id == lastTeamId } ?: teams.firstOrNull()
+            toSelect?.let(::selectTeam)
+        }
+    }
 
-    fun disconnect() = client.disconnect()
+    fun selectTeam(preview: TeamlyticsPreview) {
+        if (selectedTeamId == preview.id) return
+        selectedTeamId = preview.id
+        lastTeamId = preview.id
+        teamJob?.cancel()
+        teamJob = viewModelScope.launch {
+            isLoadingTeam = true
+            selectedTeam = teamsUseCase.get(preview.id).fold(
+                {
+                    popup = "Couldn't load the team ${preview.name}"
+                    null
+                },
+                { it },
+            )
+            isLoadingTeam = false
+        }
+    }
+
+    fun connect() = client.connect()
 
     fun login() {
         if (isLoggingIn) return
@@ -57,23 +126,28 @@ class PlayViewModel(private val client: ShowdownClient) : ViewModel() {
         }
     }
 
-    /**
-     * Sends the command typed: to the global room, or to the room before a `|`, e.g. `battle-gen9vgc-123|/choose move 1`
-     */
-    fun sendCommand() {
-        val text = command.trim()
-        if (text.isEmpty()) return
-        val roomId = if ('|' in text) text.substringBefore('|') else ""
-        val message = if ('|' in text) text.substringAfter('|') else text
+    fun logout() {
+        viewModelScope.launch { client.logout() }
+    }
+
+    fun searchMatch() {
+        val team = selectedTeam ?: return
+        val formatId = formatId ?: return
         viewModelScope.launch {
-            if (client.send(roomId, message)) {
-                protocolLines.add("> ${roomId.ifEmpty { "global" }}|$message")
-                command = ""
-            } else loginError = "Not connected to Showdown"
+            if (!client.search(formatId, team.pokePaste.toShowdownPackedTeam())) popup = "Not connected to Showdown"
         }
     }
 
+    fun cancelSearch() {
+        viewModelScope.launch { client.cancelSearch() }
+    }
+
+    fun dismissPopup() {
+        popup = null
+    }
+
     private companion object {
-        const val MAX_LINES = 1000
+        /** the team last chosen, chosen again when the lobby opens again */
+        var lastTeamId: Uuid? = null
     }
 }

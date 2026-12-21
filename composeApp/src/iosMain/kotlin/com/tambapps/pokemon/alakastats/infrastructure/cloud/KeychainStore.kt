@@ -1,5 +1,6 @@
 package com.tambapps.pokemon.alakastats.infrastructure.cloud
 
+import com.tambapps.pokemon.alakastats.infrastructure.security.SecureStore
 import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.alloc
@@ -40,12 +41,12 @@ import platform.Security.kSecReturnData
 import platform.Security.kSecValueData
 
 /**
- * Stores small secrets (the OAuth refresh token) in the iOS Keychain
+ * Stores small secrets (the OAuth refresh token, the Showdown session) in the iOS Keychain
  */
 @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
-class KeychainStore(private val service: String) {
+class KeychainStore(private val service: String) : SecureStore {
 
-    fun get(key: String): String? = withCfValues(key) { account, serviceRef ->
+    override fun get(key: String): String? = withCfValues(key) { account, serviceRef ->
         val query = cfDictionaryOf(
             kSecClass to kSecClassGenericPassword,
             kSecAttrService to serviceRef,
@@ -65,7 +66,7 @@ class KeychainStore(private val service: String) {
         }
     }
 
-    fun set(key: String, value: String) {
+    override fun set(key: String, value: String) {
         delete(key)
         @Suppress("CAST_NEVER_SUCCEEDS")
         val data = (value as NSString).dataUsingEncoding(NSUTF8StringEncoding) ?: return
@@ -84,7 +85,7 @@ class KeychainStore(private val service: String) {
         CFRelease(dataRef)
     }
 
-    fun delete(key: String) = withCfValues(key) { account, serviceRef ->
+    override fun delete(key: String) = withCfValues(key) { account, serviceRef ->
         val query = cfDictionaryOf(
             kSecClass to kSecClassGenericPassword,
             kSecAttrService to serviceRef,

@@ -3,12 +3,14 @@ package com.tambapps.pokemon.alakastats.infrastructure.showdown
 import arrow.core.Either
 import arrow.core.left
 import arrow.core.right
+import com.tambapps.pokemon.alakastats.infrastructure.security.SecureStore
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.websocket.DefaultClientWebSocketSession
 import io.ktor.client.plugins.websocket.WebSockets
 import io.ktor.client.plugins.websocket.webSocket
 import io.ktor.client.request.forms.submitForm
 import io.ktor.client.statement.bodyAsText
+import io.ktor.http.HttpHeaders
 import io.ktor.http.parameters
 import io.ktor.websocket.Frame
 import io.ktor.websocket.readText
@@ -17,26 +19,27 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.jsonPrimitive
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
 /** Where the connection to Showdown stands */
 sealed interface ShowdownStatus {
     data object Disconnected : ShowdownStatus
-    data object Connecting : ShowdownStatus
+    /** @param isReconnection whether the connection dropped and is being made again */
+    data class Connecting(val isReconnection: Boolean = false) : ShowdownStatus
     /** @param user who Showdown says the connection is: a guest until logged in */
     data class Connected(val user: ShowdownUser) : ShowdownStatus
     data class Failed(val message: String) : ShowdownStatus
@@ -44,10 +47,19 @@ sealed interface ShowdownStatus {
 
 /**
  * A connection to Pokémon Showdown's main server through its websocket, as its own client does: the app plays on it.
- * It lives on its own, for a battle to go on whatever the screen
+ * It lives on its own, for a battle to go on whatever the screen, and connects again when the connection drops.
+ *
+ * The account stays logged in between launches without its password, as on Showdown's website: its login server keeps
+ * a session, in its `sid` cookie, which the client keeps in the platform's secure storage. With it, `/api/upkeep` gives
+ * the assertion of a new connection's challenge
+ *
  * @param httpClient for the login, which goes through Showdown's login server
+ * @param secureStore where the session is kept, none on the web
  */
-class ShowdownClient(private val httpClient: HttpClient, private val json: Json) {
+class ShowdownClient(
+    private val httpClient: HttpClient,
+    private val secureStore: SecureStore?,
+) {
 
     // its own client: the app's one has a socket timeout, which would close a quiet connection
     private val socketClient = HttpClient {
@@ -62,45 +74,103 @@ class ShowdownClient(private val httpClient: HttpClient, private val json: Json)
     private val _status = MutableStateFlow<ShowdownStatus>(ShowdownStatus.Disconnected)
     val status: StateFlow<ShowdownStatus> = _status.asStateFlow()
 
+    private val _isRestoringSession = MutableStateFlow(false)
+    /** Whether the account kept from a previous launch is being logged in again */
+    val isRestoringSession: StateFlow<Boolean> = _isRestoringSession.asStateFlow()
+
     private val _messages = MutableSharedFlow<ShowdownMessage>(extraBufferCapacity = 256)
     /** What the server sends, as it comes */
     val messages: SharedFlow<ShowdownMessage> = _messages.asSharedFlow()
+
+    private val _search = MutableStateFlow(ShowdownSearch.NONE)
+    /** The matches searched and played, as the server last said */
+    val search: StateFlow<ShowdownSearch> = _search.asStateFlow()
+
+    private val _battleRooms = MutableStateFlow<List<String>>(emptyList())
+    /** The battles' rooms the connection is in, the first one started first */
+    val battleRooms: StateFlow<List<String>> = _battleRooms.asStateFlow()
+
+    private val _battleStarts = MutableSharedFlow<String>(extraBufferCapacity = 16)
+    /** The room of each battle starting */
+    val battleStarts: SharedFlow<String> = _battleStarts.asSharedFlow()
+
+    private val _popups = MutableSharedFlow<String>(extraBufferCapacity = 16)
+    /** What Showdown tells the user, e.g. why it rejected a team */
+    val popups: SharedFlow<String> = _popups.asSharedFlow()
 
     // what the login signs, sent by the server once connected
     private val challstr = MutableStateFlow<String?>(null)
     // why Showdown refused the last name asked for
     private val nameError = MutableStateFlow<String?>(null)
+    // the battles' rooms of a connection that dropped, to join again
+    private var roomsToRejoin = emptySet<String>()
 
-    /** Connects as a guest, unless already connected or connecting */
+    /**
+     * Connects as a guest, unless already connected or connecting, then logs in the account kept from a previous
+     * launch, if any. Connects again when the connection drops, a few times
+     */
     fun connect() {
         if (connection?.isActive == true) return
-        _status.value = ShowdownStatus.Connecting
-        challstr.value = null
         connection = scope.launch {
-            try {
-                socketClient.webSocket(SERVER_URL) {
-                    session = this
-                    for (frame in incoming) {
-                        if (frame is Frame.Text) handle(parseShowdownMessage(frame.readText()))
-                    }
+            var failedAttempts = 0
+            var isReconnection = false
+            while (true) {
+                _status.value = ShowdownStatus.Connecting(isReconnection)
+                isReconnection = true
+                _isRestoringSession.value = savedSession() != null
+                val error = runConnection()
+                _isRestoringSession.value = false
+                // a connection that worked starts the attempts over
+                if (error == null) failedAttempts = 0 else failedAttempts++
+                val retryDelay = RETRY_DELAYS.getOrNull(failedAttempts)
+                if (retryDelay == null) {
+                    _status.value = ShowdownStatus.Failed("Couldn't reach Showdown: ${error ?: "the connection dropped"}")
+                    break
                 }
-                _status.value = ShowdownStatus.Disconnected
-            } catch (e: CancellationException) {
-                _status.value = ShowdownStatus.Disconnected
-                throw e
-            } catch (e: Exception) {
-                _status.value = ShowdownStatus.Failed("Couldn't reach Showdown: ${e.message ?: e::class.simpleName}")
-            } finally {
-                session = null
+                _status.value = ShowdownStatus.Connecting(isReconnection = true)
+                delay(retryDelay)
             }
         }
     }
 
+    /** @return why the connection couldn't be made, null when it was made and then dropped */
+    private suspend fun runConnection(): String? {
+        challstr.value = null
+        _search.value = ShowdownSearch.NONE
+        // a new connection is in no room
+        roomsToRejoin = roomsToRejoin + _battleRooms.value
+        _battleRooms.value = emptyList()
+        var wasConnected = false
+        return try {
+            socketClient.webSocket(SERVER_URL) {
+                session = this
+                for (frame in incoming) {
+                    if (frame is Frame.Text) {
+                        wasConnected = true
+                        handle(parseShowdownMessage(frame.readText()))
+                    }
+                }
+            }
+            null
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            if (wasConnected) null else e.message ?: e::class.simpleName
+        } finally {
+            session = null
+        }
+    }
+
+    /** Leaves Showdown, its battles included */
     fun disconnect() {
         connection?.cancel()
         connection = null
         session = null
         challstr.value = null
+        _search.value = ShowdownSearch.NONE
+        _battleRooms.value = emptyList()
+        roomsToRejoin = emptySet()
+        _isRestoringSession.value = false
         _status.value = ShowdownStatus.Disconnected
     }
 
@@ -122,7 +192,31 @@ class ShowdownClient(private val httpClient: HttpClient, private val json: Json)
     }
 
     /**
-     * Logs in with a Showdown account, or takes a name no account has when there's no password
+     * Looks for a match of the format with the team
+     * @param packedTeam the team in Showdown's packed format, see [toShowdownPackedTeam]
+     * @return false when not connected
+     */
+    suspend fun search(formatId: String, packedTeam: String): Boolean =
+        send("", "/utm $packedTeam") && send("", "/search $formatId")
+
+    suspend fun cancelSearch(): Boolean = send("", "/cancelsearch")
+
+    /**
+     * Forfeits the battle, for the opponent not to wait, then leaves its room
+     * @return false when not connected
+     */
+    suspend fun forfeit(roomId: String): Boolean {
+        val isSent = send(roomId, "/forfeit")
+        if (isSent) {
+            send(roomId, "/leave")
+            _battleRooms.update { it - roomId }
+        }
+        return isSent
+    }
+
+    /**
+     * Logs in with a Showdown account, kept for the next launches, or takes a name no account has when there's no
+     * password
      * @return why it failed, if it did
      */
     suspend fun login(name: String, password: String): Either<String, ShowdownUser> {
@@ -131,22 +225,52 @@ class ShowdownClient(private val httpClient: HttpClient, private val json: Json)
         val challenge = withTimeoutOrNull(15.seconds) { challstr.filterNotNull().first() }
             ?: return "Not connected to Showdown".left()
         val assertion = try {
-            if (password.isEmpty()) requestAssertion(id, challenge) else requestLogin(name, password, challenge)
+            if (password.isEmpty()) requestAssertion(id, challenge).right() else requestLogin(name, password, challenge)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             return "Couldn't reach Showdown's login server: ${e.message ?: e::class.simpleName}".left()
         }
+        return assertion.fold({ it.left() }, { rename(name, it) })
+    }
+
+    /**
+     * Logs the account out: forgets its session, here and on Showdown's login server, and connects again as a guest
+     */
+    suspend fun logout() {
+        val sid = savedSession()
+        secureStore?.delete(SID_KEY)
+        val user = (status.value as? ShowdownStatus.Connected)?.user
+        if (sid != null) {
+            try {
+                httpClient.submitForm(
+                    "$LOGIN_SERVER_URL/logout",
+                    parameters {
+                        append("userid", showdownId(user?.name ?: sid.substringBefore(',')))
+                        append("sid", sid)
+                    },
+                )
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // the session expires on its own
+            }
+        }
+        disconnect()
+        connect()
+    }
+
+    // sends Showdown the assertion of the name, then waits for the user or why it refused the name
+    private suspend fun rename(name: String, assertion: String): Either<String, ShowdownUser> {
         when {
-            assertion == null -> return "Wrong name or password".left()
             // the name has an account: it needs its password
             assertion == ";" -> return "This name is registered: enter its password".left()
             assertion.startsWith(";;") -> return assertion.drop(2).left()
             assertion.isBlank() || assertion.startsWith("<") -> return "Showdown refused the login".left()
         }
+        val id = showdownId(name)
         nameError.value = null
         if (!send("", "/trn $name,0,$assertion")) return "Not connected to Showdown".left()
-        // Showdown answers with the user, or why it refused the name
         val outcome = withTimeoutOrNull(15.seconds) {
             combine(status, nameError) { status, error ->
                 when {
@@ -170,38 +294,103 @@ class ShowdownClient(private val httpClient: HttpClient, private val json: Json)
             },
         ).bodyAsText().trim()
 
-    // the assertion of an account, null when its name or password is wrong
-    private suspend fun requestLogin(name: String, password: String, challenge: String): String? {
-        val body = httpClient.submitForm(
+    // the assertion of an account, or why the login failed. Keeps the session the login server opens
+    private suspend fun requestLogin(name: String, password: String, challenge: String): Either<String, String> {
+        val response = httpClient.submitForm(
             "$LOGIN_SERVER_URL/login",
             parameters {
                 append("name", name)
                 append("pass", password)
                 append("challstr", challenge)
             },
-        ).bodyAsText()
-        // the JSON is prefixed with ] against JSON hijacking
-        val response = json.parseToJsonElement(body.trim().removePrefix("]")) as? JsonObject ?: return null
-        return response["assertion"]?.jsonPrimitive?.content
+        )
+        val assertion = parseLoginResponse(response.bodyAsText())
+        if (assertion.isRight()) {
+            parseSidCookie(response.headers.getAll(HttpHeaders.SetCookie).orEmpty())?.let { secureStore?.set(SID_KEY, it) }
+        }
+        return assertion
     }
+
+    // logs in the account of the session kept, as Showdown's website does at each visit
+    private fun restoreSession(challenge: String) {
+        val sid = savedSession()
+        val isGuest = (status.value as? ShowdownStatus.Connected)?.user?.isNamed != true
+        if (sid == null || !isGuest) {
+            _isRestoringSession.value = false
+            return
+        }
+        _isRestoringSession.value = true
+        scope.launch {
+            try {
+                val upkeep = parseUpkeepResponse(
+                    httpClient.submitForm(
+                        "$LOGIN_SERVER_URL/upkeep",
+                        parameters {
+                            append("challstr", challenge)
+                            append("sid", sid)
+                        },
+                    ).bodyAsText()
+                )
+                when {
+                    upkeep == null -> Unit
+                    // the session expired, or was logged out elsewhere
+                    upkeep.username == null -> secureStore?.delete(SID_KEY)
+                    upkeep.assertion != null -> rename(upkeep.username, upkeep.assertion)
+                        .onLeft { _popups.tryEmit("Couldn't log in again as ${upkeep.username}: $it") }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // stays a guest, the session is kept for the next connection
+            } finally {
+                _isRestoringSession.value = false
+            }
+        }
+    }
+
+    private fun savedSession(): String? = secureStore?.get(SID_KEY)
 
     private fun handle(message: ShowdownMessage) {
         if (message.roomId.isEmpty()) {
             for (line in message.lines) {
                 when {
-                    line.startsWith("|challstr|") -> challstr.value = line.removePrefix("|challstr|")
+                    line.startsWith("|challstr|") -> line.removePrefix("|challstr|").let {
+                        challstr.value = it
+                        restoreSession(it)
+                    }
                     line.startsWith("|nametaken|") -> nameError.value =
                         line.split('|').getOrNull(3)?.ifBlank { null } ?: "Showdown refused this name"
+                    line.startsWith("|updatesearch|") -> parseUpdateSearch(line)?.let(::updateSearch)
                     else -> parseUpdateUser(line)?.let { _status.value = ShowdownStatus.Connected(it) }
                 }
             }
         }
+        message.lines.firstNotNullOfOrNull(::parsePopup)?.let { _popups.tryEmit(it) }
+        if (isBattleInit(message) && message.roomId !in _battleRooms.value) {
+            _battleRooms.update { it + message.roomId }
+            // a battle joined again goes on where it's shown
+            if (message.roomId in roomsToRejoin) roomsToRejoin = roomsToRejoin - message.roomId
+            else _battleStarts.tryEmit(message.roomId)
+        } else if (isRoomDeinit(message)) {
+            _battleRooms.update { it - message.roomId }
+        }
         _messages.tryEmit(message)
+    }
+
+    private fun updateSearch(search: ShowdownSearch) {
+        _search.value = search
+        // the battles left by a dropped connection, joined again as Showdown's client does. Not a battle starting,
+        // which Showdown joins the user to
+        val roomsToJoin = search.games.keys.filter { it in roomsToRejoin && it !in _battleRooms.value }
+        if (roomsToJoin.isNotEmpty()) scope.launch { roomsToJoin.forEach { send("", "/join $it") } }
     }
 
     companion object {
         /** The websocket of Showdown's main server, the one its client plays on */
         const val SERVER_URL = "wss://sim3.psim.us/showdown/websocket"
         const val LOGIN_SERVER_URL = "https://play.pokemonshowdown.com/api"
+        private const val SID_KEY = "showdown_sid"
+        /** How long to wait before connecting again, after each failed attempt in a row */
+        private val RETRY_DELAYS: List<Duration> = listOf(1.seconds, 3.seconds, 5.seconds, 10.seconds, 20.seconds, 30.seconds)
     }
 }

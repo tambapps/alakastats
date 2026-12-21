@@ -31,6 +31,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.tambapps.pokemon.alakastats.PlatformType
+import com.tambapps.pokemon.alakastats.platform
 import com.tambapps.pokemon.alakastats.ui.navigation.AppRoute
 import com.tambapps.pokemon.alakastats.ui.navigation.LocalAppNavigator
 import com.tambapps.pokemon.Pokemon
@@ -169,6 +171,16 @@ internal fun MoreActionsButton(viewModel: OverviewViewModel) {
             if (viewModel.isReadOnly) return@DropdownMenu
             val navigator = LocalAppNavigator.current
             val guardedChange = rememberGuardedChange()
+            // on Showdown, only in the apps (not on the web), for a format it has
+            if (platform.type != PlatformType.Web && viewModel.team.format.showdownId != null) {
+                DropdownMenuItem(
+                    text = { Text("Play with this team") },
+                    onClick = {
+                        isMenuExpanded = false
+                        guardedChange { navigator.navigateToTopLevel(AppRoute.Play(viewModel.team.id)) }
+                    }
+                )
+            }
             DropdownMenuItem(
                 text = { Text("Edit team") },
                 onClick = {

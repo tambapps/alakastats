@@ -63,7 +63,7 @@ internal enum class TopLevelDestination(
 ) {
     TEAMS("Teams", Res.drawable.group, AppRoute.Home),
     // not on the web, where Showdown's login server refuses the app's requests (CORS)
-    PLAY("Play", Res.drawable.showdown, AppRoute.Play, isAvailable = platform.type != PlatformType.Web),
+    PLAY("Play", Res.drawable.showdown, AppRoute.Play(), isAvailable = platform.type != PlatformType.Web),
     SHOWDOWN_REPLAYS("Replays", Res.drawable.play_arrow, AppRoute.ShowdownReplays),
     DAMAGE_CALC("Damage Calc", Res.drawable.calculate, AppRoute.DamageCalc),
     QUIZZES("Quizzes", Res.drawable.quiz, AppRoute.Quizzes),
@@ -72,8 +72,11 @@ internal enum class TopLevelDestination(
     CHAMPIONS_USAGE("Champions Usage", Res.drawable.trending_up, AppRoute.ChampionsUsage, DrawerSection.CHAMPIONS);
 
     companion object {
-        /** The destination a screen is, null for a screen below one of them */
-        fun of(route: NavKey?): TopLevelDestination? = entries.find { it.route == route }
+        /**
+         * The destination a screen is, null for a screen below one of them. By its kind, as Play can be opened with a
+         * team
+         */
+        fun of(route: NavKey?): TopLevelDestination? = route?.let { entries.find { it.route::class == route::class } }
     }
 }
 
