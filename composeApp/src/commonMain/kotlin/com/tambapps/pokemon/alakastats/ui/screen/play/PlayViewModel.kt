@@ -159,7 +159,7 @@ class PlayViewModel(
                             merge(client.search.filter { it.isSearching }, client.popups, client.battleStarts).first()
                         }
                     }
-                    if (!client.search(formatId, team.pokePaste.toShowdownPackedTeam())) {
+                    if (!client.search(formatId, team.pokePaste.toShowdownPackedTeam(), team.id)) {
                         answer.cancel()
                         popup = "Not connected to Showdown"
                     } else answer.await()

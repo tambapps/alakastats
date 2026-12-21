@@ -111,8 +111,9 @@ internal fun TeamPickerDialog(viewModel: ShowdownReplaysViewModel) {
     )
 }
 
+/** A team to pick: its name and its Pokémon */
 @Composable
-private fun TeamChoice(team: TeamlyticsPreview, onClick: () -> Unit) {
+internal fun TeamChoice(team: TeamlyticsPreview, onClick: () -> Unit) {
     Column(
         Modifier.fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))

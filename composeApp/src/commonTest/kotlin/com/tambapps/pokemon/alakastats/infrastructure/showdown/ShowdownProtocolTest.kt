@@ -4,7 +4,9 @@ import arrow.core.left
 import arrow.core.right
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class ShowdownProtocolTest {
 
@@ -99,5 +101,63 @@ class ShowdownProtocolTest {
         // the cookie deleting it
         assertNull(parseSidCookie(listOf("sid=%2C%2Cf00d; Max-Age=0; Domain=pokemonshowdown.com; Path=/; Secure; SameSite=None")))
         assertNull(parseSidCookie(emptyList()))
+    }
+
+    @Test
+    fun readsTheSavedReplaysLink() {
+        // as server/rooms.ts uploadReplay sends it, through Connection.popup
+        val url = "https://replay.pokemonshowdown.com/gen9championsvgc2026regmabo3-2512345678"
+        val line = "|popup||html|<p>Your replay has been uploaded! It's available at:</p><p> " +
+            "<a class=\"no-panel-intercept\" href=\"$url\" target=\"_blank\">$url</a> <copytext value=\"$url\">Copy</copytext>"
+        assertEquals(ShowdownReplayUpload.Saved(url), parseReplayUpload(line))
+    }
+
+    @Test
+    fun readsTheLinkOfAHiddenReplay() {
+        val url = "https://replay.pokemonshowdown.com/gen9vgc2026regi-2512345678-abcdef0123456789abcdef012345678pw"
+        val line = "|popup||html|<p>Your replay has been uploaded! It's available at:</p><p> <a href=\"$url\">$url</a>"
+        assertEquals(ShowdownReplayUpload.Saved(url), parseReplayUpload(line))
+    }
+
+    @Test
+    fun readsWhyTheReplayWasntSaved() {
+        assertEquals(
+            ShowdownReplayUpload.Failed("Showdown couldn't save the replay: Error: timeout\nretry"),
+            parseReplayUpload("|popup|Your replay could not be saved: Error: timeout||retry"),
+        )
+        val noId = "|popup||html|<p>Your replay has been uploaded! It's available at:</p><p> " +
+            "<a href=\"https://replay.pokemonshowdown.com/undefined\">https://replay.pokemonshowdown.com/undefined</a>"
+        assertEquals(ShowdownReplayUpload.Failed("Showdown didn't give the replay's link"), parseReplayUpload(noId))
+    }
+
+    @Test
+    fun otherPopupsArentReplayUploads() {
+        assertNull(parseReplayUpload("|popup|Your team was rejected for the following reasons:||- Kyogre is banned."))
+        assertNull(parseReplayUpload("|popup||html|<p>Something else</p>"))
+        assertNull(parseReplayUpload("|c|~|Your replay has been uploaded"))
+    }
+
+    @Test
+    fun readsTheGameOfABestOfSet() {
+        val lines = listOf(
+            "|init|battle",
+            "|title|Alice vs. Bob",
+            "|uhtml|bestof|<h2><strong>Game 2</strong> of <a href=\"/game-bestof3-gen9vgc2026regibo3-123\">a best-of-3</a></h2>",
+            "|player|p1|Alice|1|",
+        )
+        assertEquals(BestOfGame("game-bestof3-gen9vgc2026regibo3-123", 2), parseBestOfGame(lines))
+        assertNull(parseBestOfGame(listOf("|init|battle", "|title|Alice vs. Bob")))
+    }
+
+    @Test
+    fun tellsTheReplayOfARoom() {
+        val base = "https://replay.pokemonshowdown.com/"
+        assertTrue(isReplayOfRoom("${base}gen9vgc2026regi-123", "battle-gen9vgc2026regi-123"))
+        assertTrue(isReplayOfRoom("${base}gen9vgc2026regi-123-abcpw", "battle-gen9vgc2026regi-123"))
+        // a private room's id has the password already
+        assertTrue(isReplayOfRoom("${base}gen9vgc2026regi-123-abcpw", "battle-gen9vgc2026regi-123-abcpw"))
+        assertTrue(isReplayOfRoom("${base}gen9vgc2026regi-123?p2", "battle-gen9vgc2026regi-123"))
+        assertFalse(isReplayOfRoom("${base}gen9vgc2026regi-1234", "battle-gen9vgc2026regi-123"))
+        assertFalse(isReplayOfRoom("${base}gen9vgc2026regi-124", "battle-gen9vgc2026regi-123"))
     }
 }

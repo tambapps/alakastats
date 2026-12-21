@@ -7,6 +7,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.tambapps.pokemon.alakastats.domain.model.Format
 import com.tambapps.pokemon.alakastats.domain.model.Pokedex
+import com.tambapps.pokemon.alakastats.domain.model.TeamlyticsPreview
 import com.tambapps.pokemon.alakastats.domain.repository.PokedexRepository
 import com.tambapps.pokemon.alakastats.infrastructure.showdown.BattleChoice
 import com.tambapps.pokemon.alakastats.infrastructure.showdown.BattleRequest
@@ -16,6 +17,7 @@ import com.tambapps.pokemon.alakastats.infrastructure.showdown.ShowdownClient
 import com.tambapps.pokemon.alakastats.infrastructure.showdown.ShowdownStatus
 import com.tambapps.pokemon.alakastats.infrastructure.showdown.TeamSheetPokemon
 import com.tambapps.pokemon.alakastats.infrastructure.showdown.TurnChoices
+import com.tambapps.pokemon.alakastats.infrastructure.showdown.parseBestOfGame
 import com.tambapps.pokemon.alakastats.infrastructure.showdown.parsePackedTeam
 import com.tambapps.pokemon.alakastats.infrastructure.showdown.needsTarget
 import com.tambapps.pokemon.alakastats.infrastructure.showdown.readBattleLog
@@ -39,7 +41,19 @@ class PlayBattleViewModel(
     val roomId: String,
     private val client: ShowdownClient,
     private val pokedexRepository: PokedexRepository,
+    private val replaySaver: BattleReplaySaver,
 ) : ViewModel() {
+
+    /**
+     * The replays of the games ended: this game's, after the previous games' of its best-of set, in the set's order.
+     * Saved on Showdown and added to the team played with
+     */
+    var replays by mutableStateOf<List<GameReplay>>(emptyList())
+        private set
+
+    /** The teams to add this game's replay to, when the app doesn't know the team played with, null when not asked */
+    var teamsToPick by mutableStateOf<List<TeamlyticsPreview>?>(null)
+        private set
 
     /** The Pokédex, for the opponent's Pokémon's Speed, null until loaded or when it couldn't be */
     var pokedex by mutableStateOf<Pokedex?>(null)
@@ -112,6 +126,17 @@ class PlayBattleViewModel(
             client.battleLog(roomId).collect { log -> if (log != null) onLog(log) }
         }
         viewModelScope.launch { pokedex = pokedexRepository.getPokedex().getOrNull() }
+        viewModelScope.launch {
+            replaySaver.games.collect { games ->
+                val game = games[roomId]
+                val set = game?.bestOf?.setRoomId
+                replays = when {
+                    game == null -> emptyList()
+                    set == null -> listOf(game)
+                    else -> games.values.filter { it.bestOf?.setRoomId == set }.sortedBy { it.bestOf?.number }
+                }
+            }
+        }
     }
 
     private fun onLog(newLog: ShowdownBattleLog) {
@@ -148,13 +173,42 @@ class PlayBattleViewModel(
     }
 
     /**
-     * Where the game's end is handled, once its `|win|` or `|tie|` line arrived. The next step saves the replay
-     * (`/savereplay`, its URL read from Showdown's answer) and imports it into the team played: see the memory note
-     * play-showdown-in-app
+     * Once the game's `|win|` or `|tie|` line arrived: its replay is saved on Showdown and added to the team played with
      */
     private fun onGameEnded() {
         pendingMove = null
         turnChoices = null
+        saveReplay()
+    }
+
+    /** Saves this game's replay and adds it to the team played with, again after it failed */
+    fun saveReplay() {
+        replaySaver.save(roomId, log?.lines?.let(::parseBestOfGame))
+    }
+
+    /**
+     * Whether the saving of the game's replay can be tried again: adding it to its team, or saving it on Showdown, which
+     * only this game's room can, the previous games' being left
+     */
+    fun canRetry(game: GameReplay) = game.save is ReplaySave.AddFailed || game.save is ReplaySave.SaveFailed && game.roomId == roomId
+
+    fun retry(game: GameReplay) {
+        if (canRetry(game)) replaySaver.save(game.roomId, game.bestOf)
+    }
+
+    /** Opens the team picker, to add the replays saved without a team to one */
+    fun askTeam() {
+        viewModelScope.launch { teamsToPick = replaySaver.listTeams() }
+    }
+
+    fun dismissTeamPicker() {
+        teamsToPick = null
+    }
+
+    /** Adds the replays of the games (of the set) saved without a team to the team picked */
+    fun addReplaysTo(team: TeamlyticsPreview) {
+        teamsToPick = null
+        replays.filter { it.save is ReplaySave.Saved }.forEach { replaySaver.addTo(it.roomId, team) }
     }
 
     fun toggleTeamMember(slot: Int) {

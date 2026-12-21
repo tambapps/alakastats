@@ -19,6 +19,9 @@ import io.ktor.websocket.Frame
 import io.ktor.websocket.readText
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
@@ -40,6 +43,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
+import kotlin.uuid.Uuid
 
 /** Where the connection to Showdown stands */
 sealed interface ShowdownStatus {
@@ -217,8 +221,9 @@ class ShowdownClient(
      * @param packedTeam the team in Showdown's packed format, see [toShowdownPackedTeam]
      * @return false when not connected
      */
-    suspend fun search(formatId: String, packedTeam: String): Boolean {
+    suspend fun search(formatId: String, packedTeam: String, teamId: Uuid?): Boolean {
         searchedTeam = packedTeam
+        searchedTeamId = teamId
         return send("", "/utm $packedTeam") && send("", "/search $formatId")
     }
 
@@ -228,6 +233,41 @@ class ShowdownClient(
      */
     var searchedTeam: String? = null
         private set
+    // the app's team searched with, given to the battles starting
+    private var searchedTeamId: Uuid? = null
+    // the app's team each battle started with, by room. Not kept between launches
+    private var battleTeamIds = emptyMap<String, Uuid>()
+
+    /**
+     * The app's team the battle was played with, the one searched with when it started (the games of a best-of set
+     * included), null when unknown: a battle rejoined after the app restarted, or not started from a search
+     */
+    fun teamIdOf(roomId: String): Uuid? = battleTeamIds[roomId]
+
+    private val _replayUploads = MutableSharedFlow<ShowdownReplayUpload>(extraBufferCapacity = 16)
+
+    /**
+     * Saves the battle's replay on Showdown, as its client's "Upload and share replay" does. Saving it again, e.g.
+     * once more of the battle was played, updates it
+     * @return the replay's link, or why it couldn't be saved
+     */
+    suspend fun saveReplay(roomId: String): Either<String, String> = coroutineScope {
+        // Showdown answers in a popup of the global room, which doesn't say its battle: listened to before sending
+        val answer = async(start = CoroutineStart.UNDISPATCHED) {
+            withTimeoutOrNull(REPLAY_UPLOAD_TIMEOUT) {
+                _replayUploads.first { it !is ShowdownReplayUpload.Saved || isReplayOfRoom(it.url, roomId) }
+            }
+        }
+        if (!send(roomId, "/savereplay")) {
+            answer.cancel()
+            return@coroutineScope "Not connected to Showdown".left()
+        }
+        when (val upload = answer.await()) {
+            is ShowdownReplayUpload.Saved -> upload.url.right()
+            is ShowdownReplayUpload.Failed -> upload.message.left()
+            null -> "Showdown didn't answer".left()
+        }
+    }
 
     suspend fun cancelSearch(): Boolean = send("", "/cancelsearch")
 
@@ -427,7 +467,9 @@ class ShowdownClient(
                 }
             }
         }
-        message.lines.firstNotNullOfOrNull(::parsePopup)?.let { _popups.tryEmit(it) }
+        // the answers to /savereplay go to the battle saving it, not to the popups the lobby shows
+        message.lines.firstNotNullOfOrNull(::parseReplayUpload)?.let { _replayUploads.tryEmit(it) }
+            ?: message.lines.firstNotNullOfOrNull(::parsePopup)?.let { _popups.tryEmit(it) }
         if (isBestOfSetInit(message)) {
             // not a game: the games of the set have their own rooms, which start as battles do
             bestOfRooms = bestOfRooms + message.roomId
@@ -436,7 +478,10 @@ class ShowdownClient(
             _battleRooms.update { it + message.roomId }
             // a battle joined again goes on where it's shown
             if (message.roomId in roomsToRejoin) roomsToRejoin = roomsToRejoin - message.roomId
-            else _battleStarts.tryEmit(message.roomId)
+            else {
+                searchedTeamId?.let { battleTeamIds = battleTeamIds + (message.roomId to it) }
+                _battleStarts.tryEmit(message.roomId)
+            }
         } else if (isRoomDeinit(message)) {
             _battleRooms.update { it - message.roomId }
             bestOfRooms = bestOfRooms - message.roomId
@@ -477,5 +522,6 @@ class ShowdownClient(
         private const val PLACEHOLDER_SID = "x"
         /** How long to wait before connecting again, after each failed attempt in a row */
         private val RETRY_DELAYS: List<Duration> = listOf(1.seconds, 3.seconds, 5.seconds, 10.seconds, 20.seconds, 30.seconds)
+        private val REPLAY_UPLOAD_TIMEOUT = 30.seconds
     }
 }

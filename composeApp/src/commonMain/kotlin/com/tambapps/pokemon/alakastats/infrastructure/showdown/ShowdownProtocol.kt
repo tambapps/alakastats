@@ -89,6 +89,70 @@ fun parsePopup(line: String): String? {
     return text.trim().ifEmpty { null }
 }
 
+/**
+ * What Showdown answers to `/savereplay`, in a popup of the global room (server/rooms.ts `uploadReplay`): the replay's
+ * link, or why it couldn't be saved
+ */
+sealed interface ShowdownReplayUpload {
+    data class Saved(val url: String) : ShowdownReplayUpload
+    data class Failed(val message: String) : ShowdownReplayUpload
+}
+
+/**
+ * The answer to `/savereplay` of a `|popup|` line, null for another line. Saved, it's
+ * `|popup||html|<p>Your replay has been uploaded! It's available at:</p><p> <a … href="URL" …>URL</a> <copytext …>`
+ */
+fun parseReplayUpload(line: String): ShowdownReplayUpload? {
+    if (!line.startsWith("|popup|")) return null
+    val message = line.removePrefix("|popup|")
+    return when {
+        message.startsWith("|html|") && REPLAY_UPLOADED in message -> {
+            val url = REPLAY_LINK.find(message)?.value
+            // the login server gave no id
+            if (url == null || url.endsWith("/undefined")) ShowdownReplayUpload.Failed("Showdown didn't give the replay's link")
+            else ShowdownReplayUpload.Saved(url)
+        }
+        message.startsWith(REPLAY_NOT_SAVED) -> ShowdownReplayUpload.Failed(
+            "Showdown couldn't save the replay: ${message.removePrefix(REPLAY_NOT_SAVED).replace("||", "\n").trim()}"
+        )
+        else -> null
+    }
+}
+
+/**
+ * Whether the replay's link is the one of the battle's room: the room's id without `battle-`, and the password of a
+ * hidden replay after it (`-PASSWORDpw`), which a private room's id may have too
+ */
+fun isReplayOfRoom(replayUrl: String, roomId: String): Boolean {
+    val replayId = replayUrl.substringBefore('?').substringAfterLast('/')
+    val battleId = roomId.removePrefix("battle-").let { id ->
+        if (id.endsWith("pw")) id.substringBeforeLast('-') else id
+    }
+    return replayId == battleId || replayId.startsWith("$battleId-") && replayId.endsWith("pw")
+}
+
+/**
+ * A game of a best-of set
+ * @param setRoomId the set's room, the same for all its games
+ * @param number from 1
+ */
+data class BestOfGame(val setRoomId: String, val number: Int)
+
+/**
+ * The game of a best-of set a battle is, from its lines: its `|uhtml|bestof|` (or `|uhtmlchange|bestof|`) line
+ * `<h2><strong>Game N</strong> of <a href="/SETROOM">a best-of-3</a></h2>` (server/room-battle-bestof.ts). Null for a
+ * battle that's not in a set
+ */
+fun parseBestOfGame(lines: List<String>): BestOfGame? = lines.lastOrNull { it.startsWith("|uhtml|bestof|") || it.startsWith("|uhtmlchange|bestof|") }
+    ?.let(BEST_OF_GAME::find)
+    ?.let { match -> BestOfGame(match.groupValues[2], match.groupValues[1].toInt()) }
+
+private val BEST_OF_GAME = Regex("Game (\\d+)</strong> of <a href=\"/([^\"]+)\"")
+
+private const val REPLAY_UPLOADED = "Your replay has been uploaded"
+private const val REPLAY_NOT_SAVED = "Your replay could not be saved:"
+private val REPLAY_LINK = Regex("https://replay\\.pokemonshowdown\\.com/[^\"'\\s<>]+")
+
 private val HTML_LINE_BREAK = Regex("<br\\s*/?>", RegexOption.IGNORE_CASE)
 private val HTML_TAG = Regex("<[^>]*>")
 

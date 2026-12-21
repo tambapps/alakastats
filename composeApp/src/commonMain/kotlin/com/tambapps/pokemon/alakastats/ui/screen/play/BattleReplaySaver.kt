@@ -1,0 +1,145 @@
+package com.tambapps.pokemon.alakastats.ui.screen.play
+
+import arrow.core.Either
+import com.tambapps.pokemon.alakastats.domain.error.DomainError
+import com.tambapps.pokemon.alakastats.domain.model.ReplayAnalytics
+import com.tambapps.pokemon.alakastats.domain.model.TeamlyticsPreview
+import com.tambapps.pokemon.alakastats.domain.usecase.AddReplaysToTeamUseCase
+import com.tambapps.pokemon.alakastats.infrastructure.service.ReplayAnalyticsService
+import com.tambapps.pokemon.alakastats.infrastructure.showdown.BestOfGame
+import com.tambapps.pokemon.alakastats.infrastructure.showdown.ShowdownClient
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlin.time.Duration.Companion.seconds
+import kotlin.uuid.Uuid
+
+/** Where the saving of a game's replay is at: saved on Showdown, then added to the team played with */
+sealed interface ReplaySave {
+    data object Saving : ReplaySave
+    /** Saved on Showdown, without a team to add it to: the app doesn't know the team played with */
+    data class Saved(val url: String) : ReplaySave
+    data class Adding(val url: String, val teamName: String) : ReplaySave
+    /** @param wasAlreadyIn whether the team had it already, e.g. saved twice */
+    data class Added(val url: String, val teamName: String, val wasAlreadyIn: Boolean) : ReplaySave
+    data class AddFailed(val url: String, val teamId: Uuid, val teamName: String, val message: String) : ReplaySave
+    /** Showdown didn't save it */
+    data class SaveFailed(val message: String) : ReplaySave
+
+    /** The replay's link, once saved on Showdown */
+    val replayUrl: String?
+        get() = when (this) {
+            is Saved -> url
+            is Adding -> url
+            is Added -> url
+            is AddFailed -> url
+            Saving, is SaveFailed -> null
+        }
+}
+
+/**
+ * A game whose replay is saved
+ * @param bestOf its place in its best-of set, null when it's not in one
+ */
+data class GameReplay(val roomId: String, val bestOf: BestOfGame?, val save: ReplaySave)
+
+/**
+ * Saves each game played as a Showdown replay, and adds it to the app's team it was played with, as a replay link pasted
+ * in the team. It lives on its own, not with a battle's screen: the screen of a best-of set's game is replaced by the
+ * next game's as soon as it starts
+ */
+class BattleReplaySaver(
+    private val client: ShowdownClient,
+    private val replayService: ReplayAnalyticsService,
+    private val addReplaysToTeam: AddReplaysToTeamUseCase,
+) {
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val teamWrites = Mutex()
+
+    private val _games = MutableStateFlow<Map<String, GameReplay>>(emptyMap())
+    /** The games whose replay is saved, by room, since the app started */
+    val games: StateFlow<Map<String, GameReplay>> = _games.asStateFlow()
+
+    /**
+     * Saves the game's replay on Showdown, then adds it to the team it was played with, if the app knows it. Once a
+     * game: again only when it failed
+     */
+    fun save(roomId: String, bestOf: BestOfGame?) {
+        when (val save = _games.value[roomId]?.save) {
+            null, is ReplaySave.SaveFailed -> Unit
+            is ReplaySave.AddFailed -> {
+                scope.launch { add(roomId, save.url, save.teamId, save.teamName) }
+                return
+            }
+            else -> return
+        }
+        set(roomId, ReplaySave.Saving, bestOf)
+        scope.launch {
+            client.saveReplay(roomId).fold(
+                ifLeft = { set(roomId, ReplaySave.SaveFailed(it)) },
+                ifRight = { url ->
+                    val teamId = client.teamIdOf(roomId)
+                    // the team may have been deleted since
+                    val team = teamId?.let { id -> addReplaysToTeam.listTeams().find { it.id == id } }
+                    if (team == null) set(roomId, ReplaySave.Saved(url))
+                    else add(roomId, url, team.id, team.name)
+                },
+            )
+        }
+    }
+
+    /** The teams to add a replay to, when the app doesn't know the team played with */
+    suspend fun listTeams(): List<TeamlyticsPreview> = addReplaysToTeam.listTeams().sortedByDescending { it.lastUpdatedAt }
+
+    /** Adds the game's replay, saved without a team, to the team the user picked */
+    fun addTo(roomId: String, team: TeamlyticsPreview) {
+        val url = _games.value[roomId]?.save?.replayUrl ?: return
+        scope.launch { add(roomId, url, team.id, team.name) }
+    }
+
+    private suspend fun add(roomId: String, url: String, teamId: Uuid, teamName: String) {
+        set(roomId, ReplaySave.Adding(url, teamName))
+        val result = fetch(url).fold(
+            ifLeft = { ReplaySave.AddFailed(url, teamId, teamName, "Couldn't download the replay: ${it.message}") },
+            ifRight = { replay ->
+                // one at a time: each reads the team then saves it with its replay, which another would overwrite
+                teamWrites.withLock { addReplaysToTeam.add(teamId, listOf(replay)) }.fold(
+                    ifLeft = { ReplaySave.AddFailed(url, teamId, teamName, "Couldn't add it to $teamName: ${it.message}") },
+                    ifRight = { added -> ReplaySave.Added(url, teamName, wasAlreadyIn = added == 0) },
+                )
+            },
+        )
+        set(roomId, result)
+    }
+
+    // the replay just saved may not be served yet: tried again a little later
+    private suspend fun fetch(url: String): Either<DomainError, ReplayAnalytics> {
+        var result = replayService.fetch(url)
+        for (wait in FETCH_RETRY_DELAYS) {
+            if (result.isRight()) break
+            delay(wait)
+            result = replayService.fetch(url)
+        }
+        return result
+    }
+
+    private fun set(roomId: String, save: ReplaySave, bestOf: BestOfGame? = null) {
+        _games.update { games ->
+            val game = games[roomId]
+            games + (roomId to GameReplay(roomId, bestOf ?: game?.bestOf, save))
+        }
+    }
+
+    private companion object {
+        val FETCH_RETRY_DELAYS = listOf(2.seconds, 5.seconds)
+    }
+}

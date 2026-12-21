@@ -94,6 +94,7 @@ private fun BattleEnd(viewModel: PlayBattleViewModel, onLeave: () -> Unit) {
     }
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(title, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, color = color)
+        BattleReplays(viewModel, Modifier.fillMaxWidth())
         val nextGame = state.nextGame
         if (nextGame != null) {
             if (nextGame.command != null) {
