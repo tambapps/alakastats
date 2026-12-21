@@ -1,0 +1,280 @@
+package com.tambapps.pokemon.alakastats.ui.screen.play
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.tambapps.pokemon.alakastats.domain.model.Format
+import com.tambapps.pokemon.alakastats.domain.model.Pokedex
+import com.tambapps.pokemon.alakastats.domain.repository.PokedexRepository
+import com.tambapps.pokemon.alakastats.infrastructure.showdown.BattleChoice
+import com.tambapps.pokemon.alakastats.infrastructure.showdown.BattleRequest
+import com.tambapps.pokemon.alakastats.infrastructure.showdown.ShowdownBattleLog
+import com.tambapps.pokemon.alakastats.infrastructure.showdown.ShowdownBattleState
+import com.tambapps.pokemon.alakastats.infrastructure.showdown.ShowdownClient
+import com.tambapps.pokemon.alakastats.infrastructure.showdown.ShowdownStatus
+import com.tambapps.pokemon.alakastats.infrastructure.showdown.TeamSheetPokemon
+import com.tambapps.pokemon.alakastats.infrastructure.showdown.TurnChoices
+import com.tambapps.pokemon.alakastats.infrastructure.showdown.parsePackedTeam
+import com.tambapps.pokemon.alakastats.infrastructure.showdown.needsTarget
+import com.tambapps.pokemon.alakastats.infrastructure.showdown.readBattleLog
+import com.tambapps.pokemon.alakastats.infrastructure.showdown.showdownId
+import com.tambapps.pokemon.alakastats.infrastructure.showdown.teamChoice
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
+
+/**
+ * A move picked for the current slot, waiting for its target (doubles)
+ * @param moveSlot its 1-based index in the request
+ */
+data class PendingMove(val moveSlot: Int, val name: String, val targetType: String?)
+
+/**
+ * A battle on Showdown: its lines, read into what the player can do, and the choices they make, sent to Showdown
+ * @param roomId the battle's room
+ */
+class PlayBattleViewModel(
+    val roomId: String,
+    private val client: ShowdownClient,
+    private val pokedexRepository: PokedexRepository,
+) : ViewModel() {
+
+    /** The Pokédex, for the opponent's Pokémon's Speed, null until loaded or when it couldn't be */
+    var pokedex by mutableStateOf<Pokedex?>(null)
+        private set
+
+    /** All the lines of the battle, for the field */
+    var log by mutableStateOf<ShowdownBattleLog?>(null)
+        private set
+    var state by mutableStateOf(ShowdownBattleState())
+        private set
+
+    /** At team preview, the 1-based slots of the Pokémon picked so far, the leads first */
+    var teamOrder by mutableStateOf<List<Int>>(emptyList())
+        private set
+    /** The choices of the turn being made, null when there's nothing to choose */
+    var turnChoices by mutableStateOf<TurnChoices?>(null)
+        private set
+    var pendingMove by mutableStateOf<PendingMove?>(null)
+        private set
+    /** Whether the Pokémon of the current slot mega evolves with the move picked */
+    var megaEvolve by mutableStateOf(false)
+
+    /** The index of the line of the request the choice was sent for: the player waits for the opponent */
+    private var answeredRequestIndex by mutableStateOf(-1)
+    private var answeredAtLine = -1
+    var isSending by mutableStateOf(false)
+        private set
+    /** Why Showdown refused the last choice, or why it couldn't be sent, until another choice */
+    var error by mutableStateOf<String?>(null)
+        private set
+    // whether onGameEnded ran, once a game
+    private var isGameEndHandled = false
+
+    val status: StateFlow<ShowdownStatus> = client.status
+    /** The rooms of the battles starting: the next game of a best-of set */
+    val battleStarts: SharedFlow<String> = client.battleStarts
+
+    /** The name the player is logged in with */
+    val userName: String? get() = (status.value as? ShowdownStatus.Connected)?.user?.name
+
+    val mySide: String? get() = state.mySide(userName)
+
+    /** The side of the opponent, `p1` or `p2` */
+    val opponentName: String? get() = mySide?.let { side -> state.players[if (side == "p1") "p2" else "p1"] }
+
+    /** The battle's format, from its room (battle-<format>-<number>), [Format.NONE] when the app doesn't know it */
+    val format: Format = roomId.removePrefix("battle-").substringBeforeLast('-').let { id ->
+        Format.entries.find { it.showdownId == id || it.showdownBo3Id == id }
+    } ?: Format.NONE
+
+    /** The opponent's open team sheet, once both players accepted to show them */
+    val opponentSheet: List<TeamSheetPokemon>?
+        get() = mySide?.let { state.sheets[if (it == "p1") "p2" else "p1"] }
+
+    /** The sheet of the player's team: the one they searched with (nature included), else the open team sheet */
+    val mySheet: List<TeamSheetPokemon>
+        get() = myTeamSheet.ifEmpty { mySide?.let { state.sheets[it] }.orEmpty() }
+    private val myTeamSheet = parsePackedTeam(client.searchedTeam)
+
+    /** Whether the player made their choice and waits for the opponent, or for the battle to go on */
+    val isWaiting: Boolean
+        get() = state.request?.kind == BattleRequest.Kind.WAIT || answeredRequestIndex == state.requestIndex && answeredRequestIndex >= 0
+
+    /** Whether the player won, once the battle ended. Null for a tie */
+    val hasWon: Boolean?
+        get() = state.winner?.let { winner -> userName != null && showdownId(winner) == showdownId(userName!!) }
+
+    init {
+        viewModelScope.launch {
+            client.battleLog(roomId).collect { log -> if (log != null) onLog(log) }
+        }
+        viewModelScope.launch { pokedex = pokedexRepository.getPokedex().getOrNull() }
+    }
+
+    private fun onLog(newLog: ShowdownBattleLog) {
+        val previous = state
+        val isRestart = log?.generation != newLog.generation
+        log = newLog
+        val newState = readBattleLog(newLog.lines)
+        state = newState
+        if (isRestart) {
+            answeredRequestIndex = -1
+            answeredAtLine = -1
+        }
+        if (isRestart || newState.requestIndex != previous.requestIndex) startRequest(newState.request)
+        // Showdown refused the choice: it's to make again
+        if (newState.lastErrorIndex > answeredAtLine && newState.lastErrorIndex != previous.lastErrorIndex && answeredAtLine >= 0) {
+            error = newState.lastError?.removePrefix("[Invalid choice] ")?.removePrefix("[Unavailable choice] ")
+            answeredRequestIndex = -1
+            answeredAtLine = -1
+            startRequest(newState.request)
+        }
+        if (newState.isEnded && !isGameEndHandled) {
+            isGameEndHandled = true
+            onGameEnded()
+        }
+    }
+
+    private fun startRequest(request: BattleRequest?) {
+        teamOrder = emptyList()
+        pendingMove = null
+        megaEvolve = false
+        turnChoices = request
+            ?.takeIf { it.kind == BattleRequest.Kind.MOVE || it.kind == BattleRequest.Kind.FORCE_SWITCH }
+            ?.let(TurnChoices::of)
+    }
+
+    /**
+     * Where the game's end is handled, once its `|win|` or `|tie|` line arrived. The next step saves the replay
+     * (`/savereplay`, its URL read from Showdown's answer) and imports it into the team played: see the memory note
+     * play-showdown-in-app
+     */
+    private fun onGameEnded() {
+        pendingMove = null
+        turnChoices = null
+    }
+
+    fun toggleTeamMember(slot: Int) {
+        val request = state.request ?: return
+        teamOrder = when {
+            slot in teamOrder -> teamOrder - slot
+            teamOrder.size < request.teamSize -> teamOrder + slot
+            else -> teamOrder
+        }
+    }
+
+    fun confirmTeam() {
+        val request = state.request ?: return
+        if (teamOrder.size != request.teamSize) return
+        send(teamChoice(teamOrder))
+    }
+
+    /** Picks a move for the current slot, then its target when it needs one */
+    fun chooseMove(moveSlot: Int) {
+        val turn = turnChoices ?: return
+        val slot = turn.currentSlot ?: return
+        val move = turn.request.active.getOrNull(slot)?.moves?.getOrNull(moveSlot - 1) ?: return
+        if (needsTarget(move.target, turn.request.activeCount)) {
+            pendingMove = PendingMove(moveSlot, move.name, move.target)
+        } else choose(BattleChoice.Move(moveSlot, null, megaEvolutionChosen(turn, slot)))
+    }
+
+    fun chooseTarget(target: Int) {
+        val turn = turnChoices ?: return
+        val slot = turn.currentSlot ?: return
+        val move = pendingMove ?: return
+        choose(BattleChoice.Move(move.moveSlot, target, megaEvolutionChosen(turn, slot)))
+    }
+
+    fun cancelTarget() {
+        pendingMove = null
+    }
+
+    fun chooseSwitch(pokemonSlot: Int) = choose(BattleChoice.Switch(pokemonSlot))
+
+    /** Back to the choice of the previous Pokémon of the turn */
+    fun previousSlot() {
+        pendingMove = null
+        megaEvolve = false
+        turnChoices = turnChoices?.back()
+    }
+
+    private fun megaEvolutionChosen(turn: TurnChoices, slot: Int) = turn.megaEvolution(slot)?.takeIf { megaEvolve }
+
+    private fun choose(choice: BattleChoice) {
+        val turn = turnChoices?.choose(choice) ?: return
+        pendingMove = null
+        megaEvolve = false
+        turnChoices = turn
+        if (turn.isComplete) send(turn.command())
+    }
+
+    /** Takes back the choice sent, while the opponent hasn't made theirs */
+    fun undo() {
+        viewModelScope.launch {
+            if (client.undoChoice(roomId)) {
+                answeredRequestIndex = -1
+                answeredAtLine = -1
+                startRequest(state.request)
+            } else error = NOT_CONNECTED
+        }
+    }
+
+    private fun send(choice: String) {
+        val request = state.request ?: return
+        error = null
+        isSending = true
+        viewModelScope.launch {
+            if (client.choose(roomId, choice, request.rqid)) {
+                answeredRequestIndex = state.requestIndex
+                answeredAtLine = log?.lines?.size ?: 0
+            } else {
+                error = NOT_CONNECTED
+                startRequest(state.request)
+            }
+            isSending = false
+        }
+    }
+
+    /** Sends the command of one of Showdown's buttons in the field's log, e.g. accepting the open team sheets */
+    fun sendFieldCommand(command: String) {
+        viewModelScope.launch { if (!client.send(roomId, command)) error = NOT_CONNECTED }
+    }
+
+    fun setTimer(isOn: Boolean) {
+        viewModelScope.launch { if (!client.setTimer(roomId, isOn)) error = NOT_CONNECTED }
+    }
+
+    /**
+     * Forfeits, staying in the battle: its screen shows its end, from which the player leaves (and later adds notes to
+     * the replay)
+     */
+    fun forfeit() {
+        viewModelScope.launch { if (!client.forfeit(roomId)) error = NOT_CONNECTED }
+    }
+
+    /** Leaves the battle once it ended */
+    fun leave(onDone: () -> Unit) {
+        viewModelScope.launch {
+            client.leaveBattle(roomId)
+            onDone()
+        }
+    }
+
+    /** Says the player is ready for the next game of the best-of set, which then opens on its own */
+    fun readyForNextGame() {
+        val command = state.nextGame?.command ?: return
+        viewModelScope.launch { if (!client.send(roomId, command)) error = NOT_CONNECTED }
+    }
+
+    fun dismissError() {
+        error = null
+    }
+
+    private companion object {
+        const val NOT_CONNECTED = "Not connected to Showdown"
+    }
+}

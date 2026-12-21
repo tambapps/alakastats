@@ -7,19 +7,19 @@ import com.tambapps.pokemon.alakastats.ui.composables.HTML_BRIDGE_JS
  */
 const val REPLAY_HTML_BASE_URL = "https://replay.pokemonshowdown.com/"
 
-private const val SHOWDOWN_CLIENT = "https://play.pokemonshowdown.com"
+internal const val SHOWDOWN_CLIENT = "https://play.pokemonshowdown.com"
 
 // the class of the page's body when the battle's log is hidden
 internal const val HIDE_LOG_CLASS = "hide-log"
 
 // what Showdown's replay-embed.js loads, in the order they depend on each other
-private val SHOWDOWN_STYLES = listOf(
+internal val SHOWDOWN_STYLES = listOf(
     "style/font-awesome.css",
     "style/battle.css?a7",
     "style/replay.css?a7",
     "style/utilichart.css?a7",
 )
-private val SHOWDOWN_SCRIPTS = listOf(
+internal val SHOWDOWN_SCRIPTS = listOf(
     "js/lib/ps-polyfill.js",
     "config/config.js?a7",
     "js/lib/jquery-1.11.0.min.js",

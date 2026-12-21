@@ -95,6 +95,16 @@ private val HTML_TAG = Regex("<[^>]*>")
 /** Whether the lines of a room are the start of a battle: Showdown joins the player to its room with `|init|battle` */
 fun isBattleInit(message: ShowdownMessage) = message.roomId.isNotEmpty() && message.lines.any { it == "|init|battle" }
 
+/**
+ * Whether the lines of a room are the start of a best-of set: a battle room too, whose games have their own rooms. Its
+ * title is its format's name and `(Best-of-3)`, a game's the players' names (server/room-battle-bestof.ts)
+ */
+fun isBestOfSetInit(message: ShowdownMessage) = isBattleInit(message) && message.lines.any { line ->
+    line.startsWith("|title|") && BEST_OF_TITLE.containsMatchIn(line)
+}
+
+private val BEST_OF_TITLE = Regex("\\(Best-of-\\d+\\)")
+
 /** Whether the lines of a room say the user left it */
 fun isRoomDeinit(message: ShowdownMessage) = message.roomId.isNotEmpty() && message.lines.any { it == "|deinit|" }
 

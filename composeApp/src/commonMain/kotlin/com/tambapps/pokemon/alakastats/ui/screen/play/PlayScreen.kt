@@ -112,7 +112,7 @@ fun PlayScreen(teamId: Uuid?) {
 }
 
 @Composable
-private fun Waiting(text: String, modifier: Modifier) {
+internal fun Waiting(text: String, modifier: Modifier) {
     Row(modifier.padding(vertical = 24.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
         CircularProgressIndicator(Modifier.size(24.dp))
         Text(text, Modifier.padding(start = 12.dp))

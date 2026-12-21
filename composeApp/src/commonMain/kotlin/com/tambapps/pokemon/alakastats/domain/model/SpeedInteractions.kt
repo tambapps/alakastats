@@ -44,6 +44,22 @@ enum class RevealedNature(val nature: Nature) {
 }
 
 /**
+ * The Speeds a Pokémon of Champions can have at level 50, from no stat point in Speed to the most: at its nature when
+ * known (an open team sheet), else from a nature lowering Speed to one raising it
+ */
+fun championsSpeedRange(baseStats: PokeStats, nature: Nature?): IntRange {
+    fun speed(nature: Nature, statPoints: Int) = PokeStats.compute(
+        baseStats = baseStats,
+        evs = PokeStats.default(statPoints),
+        ivs = NEUTRAL_INVESTMENT_IVS,
+        nature = nature,
+        level = SPEED_INTERACTIONS_QUIZ_LEVEL,
+        legacySystem = false,
+    ).speed
+    return speed(nature ?: SPEED_MALUS_NATURE, 0)..speed(nature ?: SPEED_BOOST_NATURE, maxSpeedInvestmentEvs(false))
+}
+
+/**
  * B's legal Speed bounds at its [RevealedNature], from 0 to max stat-point investment.
  */
 data class OpponentSpeedRange(val min: Int, val max: Int)

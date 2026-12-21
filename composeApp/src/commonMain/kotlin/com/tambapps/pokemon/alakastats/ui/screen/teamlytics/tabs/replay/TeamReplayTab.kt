@@ -532,14 +532,16 @@ internal fun OtsButton(
     ) {
         Text("OTS")
     }
-    if (!showDialog) {
-        return
-    }
+    if (showDialog) OtsDialog(player.name.value, format, ots, onDismissRequest = { showDialog = false })
+}
 
+/** A player's open team sheet, which can be copied as a Pokepaste */
+@Composable
+internal fun OtsDialog(playerName: String, format: Format, ots: OpenTeamSheet, onDismissRequest: () -> Unit) {
     val pokepaste = ots.toPokepaste()
     AlertDialog(
-        onDismissRequest = { showDialog = false },
-        title = { Text("${player.name.value}'s team") },
+        onDismissRequest = onDismissRequest,
+        title = { Text("$playerName's team") },
         text = {
             Column(
                 Modifier.verticalScroll(rememberScrollState()),
@@ -550,7 +552,7 @@ internal fun OtsButton(
             }
         },
         confirmButton = {
-            TextButton(onClick = { showDialog = false }) {
+            TextButton(onClick = onDismissRequest) {
                 Text("OK")
             }
         },
@@ -559,12 +561,12 @@ internal fun OtsButton(
             val clipboardManager = LocalClipboard.current
             val scope = rememberCoroutineScope()
             TextButton(onClick = {
-                showDialog = false
+                onDismissRequest()
                 scope.launch {
                     if (copyToClipboard(
                             clipboardManager,
-                            label = "${player.name.value}'s OTS",
-                            text = ots.toPokepaste().toPokePasteString()
+                            label = "$playerName's OTS",
+                            text = pokepaste.toPokePasteString()
                         )
                     ) {
                         snackbar.show("Copied to clipboard")

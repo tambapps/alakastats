@@ -23,6 +23,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -30,8 +31,10 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
@@ -109,12 +112,16 @@ class ShowdownClient(
     /** What Showdown tells the user, e.g. why it rejected a team */
     val popups: SharedFlow<String> = _popups.asSharedFlow()
 
+    private val _battleLogs = MutableStateFlow<Map<String, ShowdownBattleLog>>(emptyMap())
+
     // what the login signs, sent by the server once connected
     private val challstr = MutableStateFlow<String?>(null)
     // why Showdown refused the last name asked for
     private val nameError = MutableStateFlow<String?>(null)
     // the battles' rooms of a connection that dropped, to join again
     private var roomsToRejoin = emptySet<String>()
+    // the rooms of the best-of sets being played: battle rooms too, holding the set's games, which have their own rooms
+    private var bestOfRooms = emptySet<String>()
 
     /**
      * Connects as a guest, unless already connected or connecting, then logs in the account kept from a previous
@@ -149,8 +156,9 @@ class ShowdownClient(
         challstr.value = null
         _search.value = ShowdownSearch.NONE
         // a new connection is in no room
-        roomsToRejoin = roomsToRejoin + _battleRooms.value
+        roomsToRejoin = roomsToRejoin + _battleRooms.value + bestOfRooms
         _battleRooms.value = emptyList()
+        bestOfRooms = emptySet()
         var wasConnected = false
         return try {
             socketClient.webSocket(SERVER_URL) {
@@ -180,7 +188,9 @@ class ShowdownClient(
         challstr.value = null
         _search.value = ShowdownSearch.NONE
         _battleRooms.value = emptyList()
+        _battleLogs.value = emptyMap()
         roomsToRejoin = emptySet()
+        bestOfRooms = emptySet()
         _isRestoringSession.value = false
         _status.value = ShowdownStatus.Disconnected
     }
@@ -207,22 +217,51 @@ class ShowdownClient(
      * @param packedTeam the team in Showdown's packed format, see [toShowdownPackedTeam]
      * @return false when not connected
      */
-    suspend fun search(formatId: String, packedTeam: String): Boolean =
-        send("", "/utm $packedTeam") && send("", "/search $formatId")
+    suspend fun search(formatId: String, packedTeam: String): Boolean {
+        searchedTeam = packedTeam
+        return send("", "/utm $packedTeam") && send("", "/search $formatId")
+    }
+
+    /**
+     * The team, packed, the user last searched a match with: the team of the battles that start, whose sheet the battle
+     * screen shows. Not kept between launches
+     */
+    var searchedTeam: String? = null
+        private set
 
     suspend fun cancelSearch(): Boolean = send("", "/cancelsearch")
 
     /**
-     * Forfeits the battle, for the opponent not to wait, then leaves its room
+     * Forfeits the battle, for the opponent not to wait. The room stays, showing the end of the battle until
+     * [leaveBattle]
      * @return false when not connected
      */
-    suspend fun forfeit(roomId: String): Boolean {
-        val isSent = send(roomId, "/forfeit")
-        if (isSent) {
-            send(roomId, "/leave")
-            _battleRooms.update { it - roomId }
-        }
-        return isSent
+    suspend fun forfeit(roomId: String): Boolean = send(roomId, "/forfeit")
+
+    /**
+     * All the lines the battle's room received, to show the battle from its start whenever the screen opens, null
+     * before it received any
+     */
+    fun battleLog(roomId: String): Flow<ShowdownBattleLog?> = _battleLogs.map { it[roomId] }.distinctUntilChanged()
+
+    /**
+     * Makes a choice of the battle, e.g. `move 1 2, switch 3`, see [turnChoice] and [teamChoice]
+     * @param rqid the id of the request it answers
+     * @return false when not connected
+     */
+    suspend fun choose(roomId: String, choice: String, rqid: Int?): Boolean = send(roomId, chooseCommand(choice, rqid))
+
+    /** Takes back the choice made, while the opponent hasn't made theirs */
+    suspend fun undoChoice(roomId: String): Boolean = send(roomId, "/undo")
+
+    /** Turns the battle's timer on, making a player who takes too long lose, or asks to turn it off */
+    suspend fun setTimer(roomId: String, isOn: Boolean): Boolean = send(roomId, "/timer ${if (isOn) "on" else "off"}")
+
+    /** Leaves the battle's room, once it ended or was forfeited, forgetting its lines */
+    suspend fun leaveBattle(roomId: String) {
+        send(roomId, "/leave")
+        _battleRooms.update { it - roomId }
+        _battleLogs.update { it - roomId }
     }
 
     /**
@@ -389,15 +428,37 @@ class ShowdownClient(
             }
         }
         message.lines.firstNotNullOfOrNull(::parsePopup)?.let { _popups.tryEmit(it) }
-        if (isBattleInit(message) && message.roomId !in _battleRooms.value) {
+        if (isBestOfSetInit(message)) {
+            // not a game: the games of the set have their own rooms, which start as battles do
+            bestOfRooms = bestOfRooms + message.roomId
+            roomsToRejoin = roomsToRejoin - message.roomId
+        } else if (isBattleInit(message) && message.roomId !in _battleRooms.value) {
             _battleRooms.update { it + message.roomId }
             // a battle joined again goes on where it's shown
             if (message.roomId in roomsToRejoin) roomsToRejoin = roomsToRejoin - message.roomId
             else _battleStarts.tryEmit(message.roomId)
         } else if (isRoomDeinit(message)) {
             _battleRooms.update { it - message.roomId }
+            bestOfRooms = bestOfRooms - message.roomId
+        }
+        // not the room's end, once left
+        if (message.roomId.startsWith("battle-") && message.roomId !in bestOfRooms && !isRoomDeinit(message)) {
+            keepBattleLines(message)
         }
         _messages.tryEmit(message)
+    }
+
+    private fun keepBattleLines(message: ShowdownMessage) {
+        _battleLogs.update { logs ->
+            val log = logs[message.roomId]
+            val newLog = when {
+                // Showdown sends the whole battle when joining its room, again after a reconnection
+                isBattleInit(message) -> ShowdownBattleLog((log?.generation ?: 0) + 1, message.lines)
+                log == null -> ShowdownBattleLog(0, message.lines)
+                else -> log.copy(lines = log.lines + message.lines)
+            }
+            logs + (message.roomId to newLog)
+        }
     }
 
     private fun updateSearch(search: ShowdownSearch) {

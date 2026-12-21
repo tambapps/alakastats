@@ -1,0 +1,303 @@
+package com.tambapps.pokemon.alakastats.infrastructure.showdown
+
+/**
+ * All the lines a battle's room received, for the field to be rebuilt from them at any time (the screen opening after
+ * the battle started, after a reconnection...)
+ * @property generation changes when the log starts over, as when Showdown sends the whole battle again on a rejoin:
+ * the lines are then not the continuation of the previous ones
+ */
+data class ShowdownBattleLog(val generation: Int, val lines: List<String>)
+
+/**
+ * A Pokémon on the field, as the battle's lines say it
+ * @property species e.g. `Charizard-Mega-Y` once it mega evolved
+ */
+data class FieldPokemon(val name: String, val species: String, val isFainted: Boolean = false)
+
+/**
+ * The state of the battle's timer
+ * @property secondsLeft the seconds the player has left for this turn, as Showdown last said it, null if it didn't
+ * @property message what Showdown last said about the timer
+ * @property secondsLeftIndex the index of the line that said [secondsLeft], to count down from it again each turn
+ */
+/**
+ * A Pokémon of a side's team as the battle showed it: from team preview, then its switches, damage, heals, status
+ * @property name its nickname, null until it is sent out
+ * @property condition as Showdown gives it, `HP/max status`: exact for the player's Pokémon, out of 100 for the
+ * opponent's, e.g. `45/100 brn`, `0 fnt`
+ * @property isRevealed whether it was sent out
+ * @property isActive whether it is on the field
+ * @property moves the moves it used, in the order it first used them
+ * @property item the item the battle revealed, null until then
+ * @property isItemUsed whether that item is gone: eaten, used up, knocked off
+ * @property ability the ability the battle revealed, null until then
+ */
+data class TeamPokemon(
+    val species: String,
+    val name: String? = null,
+    val condition: String = "100/100",
+    val isRevealed: Boolean = false,
+    val isActive: Boolean = false,
+    val moves: List<String> = emptyList(),
+    val item: String? = null,
+    val isItemUsed: Boolean = false,
+    val ability: String? = null,
+    /** Its Speed stat, known for the player's own Pokémon only (from Showdown's request) */
+    val speed: Int? = null,
+) {
+    val isFainted: Boolean get() = isFaintedCondition(condition)
+    /** Its HP, from 0 to 1 */
+    val hpFraction: Float get() = hpFraction(condition)
+    /** e.g. par, empty when healthy */
+    val status: String get() = statusOf(condition)
+}
+
+data class BattleTimer(val isOn: Boolean, val secondsLeft: Int?, val message: String?, val secondsLeftIndex: Int = -1)
+
+/**
+ * The next game of a best-of set, once a game ended
+ * @property command what to send to the game's room to say the player is ready, null once they said it and wait
+ * for the opponent
+ */
+data class NextGamePrompt(val command: String?)
+
+/**
+ * What the app needs from the lines of a battle's room
+ * @property request the last request, with [requestIndex] the index of its line
+ * @property players the players' names by side, `p1` and `p2`
+ * @property field the Pokémon on the field by position, e.g. `p2a`
+ * @property lastError the last `|error|` line (an invalid choice), with [lastErrorIndex] its index, -1 for none
+ * @property winner the winner's name once the game is won, [isTie] once it's tied
+ */
+data class ShowdownBattleState(
+    val request: BattleRequest? = null,
+    val requestIndex: Int = -1,
+    val players: Map<String, String> = emptyMap(),
+    val field: Map<String, FieldPokemon> = emptyMap(),
+    /** Each side's team (p1, p2), in team preview's order, then the Pokémon sent out it didn't show */
+    val teams: Map<String, List<TeamPokemon>> = emptyMap(),
+    /** Each side's open team sheet (p1, p2), once both players accepted to show them */
+    val sheets: Map<String, List<TeamSheetPokemon>> = emptyMap(),
+    val turn: Int = 0,
+    val timer: BattleTimer = BattleTimer(false, null, null),
+    val lastError: String? = null,
+    val lastErrorIndex: Int = -1,
+    val winner: String? = null,
+    val isTie: Boolean = false,
+    val nextGame: NextGamePrompt? = null,
+    val title: String? = null,
+) {
+    val isEnded: Boolean get() = winner != null || isTie
+
+    /**
+     * The side of the player: the request's, else the one with their name
+     * @param userName the name the player is logged in with
+     */
+    fun mySide(userName: String?): String? = request?.side?.id?.ifEmpty { null }
+        ?: players.entries.find { userName != null && showdownId(it.value) == showdownId(userName) }?.key
+
+    /** The Pokémon at a target of a move, numbered as Showdown does: the foes positive, the player's side negative */
+    fun targetAt(target: Int, mySide: String): FieldPokemon? {
+        val side = if (target > 0) (if (mySide == "p1") "p2" else "p1") else mySide
+        return field[side + ('a' + (kotlin.math.abs(target) - 1))]
+    }
+}
+
+/** Reads the lines of a battle's room */
+fun readBattleLog(lines: List<String>): ShowdownBattleState {
+    var state = ShowdownBattleState()
+    val field = mutableMapOf<String, FieldPokemon>()
+    val players = mutableMapOf<String, String>()
+    val teams = mutableMapOf<String, MutableList<TeamPokemon>>()
+    // updates the team member of a Pokémon's ident (p1a: Name, or p1: Name off the field)
+    fun updateMember(ident: String?, update: (TeamPokemon) -> TeamPokemon) {
+        if (ident == null || !ident.contains(": ")) return
+        val team = teams[ident.take(2)] ?: return
+        val index = team.indexOfFirst { it.name == name(ident) }
+        if (index >= 0) team[index] = update(team[index])
+    }
+    val sheets = mutableMapOf<String, List<TeamSheetPokemon>>()
+    for ((index, line) in lines.withIndex()) {
+        if (!line.startsWith('|')) continue
+        val parts = line.split('|')
+        // an item or an ability revealed by its effect: the Pokémon's of [of], else the one the line is about
+        // (not for |-ability|, whose [of] is the Pokémon Trace copied)
+        val owner = parts.firstOrNull { it.startsWith("[of] ") }?.removePrefix("[of] ") ?: parts.getOrNull(2)
+        val from = parts.firstOrNull { it.startsWith("[from]") }?.removePrefix("[from]")?.trim()
+        if (from != null && parts.getOrNull(1) != "-ability") {
+            if (from.startsWith("item: ")) updateMember(owner) { it.copy(item = from.removePrefix("item: "), isItemUsed = false) }
+            if (from.startsWith("ability: ")) updateMember(owner) { it.copy(ability = from.removePrefix("ability: ")) }
+        }
+        when (parts.getOrNull(1)) {
+            "showteam" -> {
+                val side = parts.getOrNull(2) ?: continue
+                sheets[side] = parsePackedTeam(parts.drop(3).joinToString("|"))
+            }
+            // a move called by another (Metronome, Copycat) says where it's from: it isn't one of the Pokémon's
+            "move" -> if (parts.none { it.startsWith("[from]") }) {
+                val move = parts.getOrNull(3)?.trim()?.ifEmpty { null } ?: continue
+                updateMember(parts[2]) { if (move in it.moves) it else it.copy(moves = it.moves + move) }
+            }
+            "-item" -> {
+                val item = parts.getOrNull(3)?.trim()?.ifEmpty { null } ?: continue
+                updateMember(parts[2]) { it.copy(item = item, isItemUsed = false) }
+            }
+            "-enditem" -> {
+                val item = parts.getOrNull(3)?.trim()?.ifEmpty { null } ?: continue
+                updateMember(parts[2]) { it.copy(item = item, isItemUsed = true) }
+            }
+            "-ability" -> {
+                val ability = parts.getOrNull(3)?.trim()?.ifEmpty { null } ?: continue
+                updateMember(parts[2]) { it.copy(ability = ability) }
+            }
+            "clearpoke" -> teams.clear()
+            "poke" -> {
+                val side = parts.getOrNull(2) ?: continue
+                val species = parts.getOrNull(3)?.substringBefore(',')?.trim()?.ifEmpty { null } ?: continue
+                teams.getOrPut(side) { mutableListOf() }.add(TeamPokemon(species))
+            }
+            "-damage", "-heal", "-sethp" -> {
+                val condition = parts.getOrNull(3)?.trim()?.ifEmpty { null } ?: continue
+                updateMember(parts.getOrNull(2)) { it.copy(condition = condition) }
+            }
+            "-status" -> {
+                val status = parts.getOrNull(3)?.trim().orEmpty()
+                updateMember(parts.getOrNull(2)) { it.copy(condition = withStatus(it.condition, status)) }
+            }
+            "-curestatus" -> updateMember(parts.getOrNull(2)) { it.copy(condition = withStatus(it.condition, "")) }
+            "-cureteam" -> {
+                val team = teams[parts.getOrNull(2)?.take(2)] ?: continue
+                for (i in team.indices) team[i] = team[i].copy(condition = withStatus(team[i].condition, ""))
+            }
+            "request" -> parseBattleRequest(line)?.let { state = state.copy(request = it, requestIndex = index) }
+            "player" -> {
+                val side = parts.getOrNull(2)
+                val name = parts.getOrNull(3)
+                if (side != null && !name.isNullOrEmpty()) players[side] = name
+            }
+            "title" -> state = state.copy(title = line.removePrefix("|title|"))
+            "switch", "drag", "replace" -> {
+                val position = position(parts.getOrNull(2)) ?: continue
+                val species = parts.getOrNull(3).orEmpty().substringBefore(',').trim()
+                val name = name(parts[2])
+                val condition = parts.getOrNull(4)?.trim()?.ifEmpty { null }
+                field[position] = FieldPokemon(name, species, isFainted = condition?.endsWith("fnt") == true)
+                // its team member: by its name once sent out, by its species from team preview the first time
+                val team = teams.getOrPut(position.take(2)) { mutableListOf() }
+                val memberIndex = team.indexOfFirst { it.name == name }.takeIf { it >= 0 }
+                    ?: team.indexOfFirst { it.name == null && isSameSpecies(it.species, species) }
+                val member = (team.getOrNull(memberIndex) ?: TeamPokemon(species))
+                    .copy(name = name, species = species, isRevealed = true)
+                    .let { if (condition != null) it.copy(condition = condition) else it }
+                if (memberIndex >= 0) team[memberIndex] = member else team.add(member)
+            }
+            "detailschange", "-formechange" -> {
+                val position = position(parts.getOrNull(2)) ?: continue
+                val species = parts.getOrNull(3).orEmpty().substringBefore(',').trim()
+                field[position]?.let { field[position] = it.copy(species = species) }
+                // a mega evolution is for the rest of the battle, a forme change only while on the field
+                if (parts[1] == "detailschange") updateMember(parts[2]) { it.copy(species = species) }
+            }
+            "faint" -> {
+                val position = position(parts.getOrNull(2)) ?: continue
+                field[position]?.let { field[position] = it.copy(isFainted = true) }
+                updateMember(parts[2]) { it.copy(condition = "0 fnt") }
+            }
+            "swap" -> {
+                // Ally Switch: the Pokémon goes to the given position, the one there to its own
+                val position = position(parts.getOrNull(2)) ?: continue
+                val to = parts.getOrNull(3)?.toIntOrNull() ?: continue
+                val other = position.dropLast(1) + ('a' + to)
+                if (other != position) {
+                    val moved = field[position]
+                    val replaced = field[other]
+                    if (moved != null) field[other] = moved else field.remove(other)
+                    if (replaced != null) field[position] = replaced else field.remove(position)
+                }
+            }
+            "turn" -> state = state.copy(turn = parts.getOrNull(2)?.toIntOrNull() ?: state.turn)
+            "inactive" -> {
+                val message = line.removePrefix("|inactive|")
+                val seconds = SECONDS_LEFT.find(message)?.groupValues?.get(1)?.toIntOrNull()
+                state = state.copy(
+                    timer = if (seconds != null) BattleTimer(true, seconds, message, index)
+                    else state.timer.copy(isOn = true, message = message)
+                )
+            }
+            "inactiveoff" -> {
+                val message = line.removePrefix("|inactiveoff|")
+                // also how Showdown refuses to turn it on, which leaves it as it is
+                val isOff = message.startsWith("Battle timer is now OFF")
+                state = state.copy(timer = if (isOff) BattleTimer(false, null, message) else state.timer.copy(message = message))
+            }
+            "error" -> state = state.copy(lastError = line.removePrefix("|error|"), lastErrorIndex = index)
+            "win" -> state = state.copy(winner = line.removePrefix("|win|"))
+            "tie" -> state = state.copy(isTie = true)
+            "c" -> {
+                // a best-of set asks the players whether they're ready for the next game with a button, as an html
+                // message in the battle's room, which it empties once the game starts
+                val message = parts.drop(3).joinToString("|")
+                if (message.startsWith("/uhtml controls,")) {
+                    val html = message.removePrefix("/uhtml controls,")
+                    val command = READY_COMMAND.find(html)?.groupValues?.get(1)?.replace("&#x2f;", "/")
+                    state = state.copy(
+                        nextGame = when {
+                            command != null -> NextGamePrompt(command)
+                            html.contains("waiting for opponent") -> NextGamePrompt(null)
+                            else -> null
+                        }
+                    )
+                }
+            }
+        }
+    }
+    val activeNames = field.filterValues { !it.isFainted }.map { (position, pokemon) -> position.take(2) to pokemon.name }.toSet()
+    val teamsWithActive = teams.mapValues { (side, team) ->
+        team.map { it.copy(isActive = it.name != null && (side to it.name) in activeNames) }
+    }
+    return state.copy(field = field, players = players, teams = teamsWithActive, sheets = sheets)
+}
+
+// whether a species seen on the field is the one team preview showed: Showdown hides some formes there (Urshifu-*)
+// and a Mega Evolution keeps the Pokémon's name
+internal fun isSameSpecies(previewSpecies: String, species: String): Boolean = when {
+    previewSpecies == species -> true
+    previewSpecies.endsWith("-*") -> previewSpecies.dropLast(2).let { species == it || species.startsWith("$it-") }
+    else -> species.startsWith("$previewSpecies-Mega")
+}
+
+internal fun isFaintedCondition(condition: String): Boolean =
+    condition.endsWith("fnt") || condition.substringBefore(' ').substringBefore('/') == "0"
+
+internal fun hpFraction(condition: String): Float {
+    if (isFaintedCondition(condition)) return 0f
+    val hp = condition.substringBefore(' ')
+    val current = hp.substringBefore('/').toFloatOrNull() ?: return 1f
+    val max = hp.substringAfter('/', "").toFloatOrNull()?.takeIf { it > 0f } ?: 100f
+    return (current / max).coerceIn(0f, 1f)
+}
+
+internal fun statusOf(condition: String): String = condition.substringAfter(' ', "").takeIf { it != "fnt" }.orEmpty()
+
+private fun withStatus(condition: String, status: String): String =
+    if (isFaintedCondition(condition)) condition
+    else condition.substringBefore(' ') + if (status.isEmpty()) "" else " $status"
+
+/** Whether a line of a battle's room is for the app rather than for the field, which would show it as is */
+fun isAppOnlyBattleLine(line: String): Boolean =
+    APP_ONLY_PREFIXES.any { line.startsWith(it) } || line.startsWith("|c|") && line.contains("|/uhtml controls,")
+
+private val APP_ONLY_PREFIXES = listOf(
+    "|request|", "|init|", "|title|", "|noinit|", "|deinit|", "|error|", "|tempnotify", "|controlshtml|",
+    "|fieldhtml|", "|selectorhtml|", "|bigerror|", "|popup|", "|updatesearch|", "|cantleave|", "|allowleave|",
+)
+
+// what Showdown sends the player only at each request, e.g. "Time left: 45 sec this turn | 280 sec total"
+private val SECONDS_LEFT = Regex("^Time left: (\\d+) sec this turn")
+private val READY_COMMAND = Regex("value=\"([^\"]*/confirmready)\"")
+
+// `p2a: Nickname` -> p2a
+private fun position(ident: String?): String? =
+    ident?.substringBefore(':')?.trim()?.takeIf { it.length == 3 && it[0] == 'p' && it[2] in 'a'..'c' }
+
+private fun name(ident: String) = ident.substringAfter(": ").trim()
