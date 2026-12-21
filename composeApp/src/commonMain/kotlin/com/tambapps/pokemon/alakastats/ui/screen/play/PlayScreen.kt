@@ -17,7 +17,12 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import alakastats.composeapp.generated.resources.Res
+import alakastats.composeapp.generated.resources.showdown
 import androidx.compose.material3.ElevatedCard
+import androidx.compose.material3.Icon
+import org.jetbrains.compose.resources.painterResource
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -72,7 +77,15 @@ fun PlayScreen(teamId: Uuid?) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text("Play", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+        // Showdown's icon: it's on Showdown that the user plays
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(
+                painter = painterResource(Res.drawable.showdown),
+                contentDescription = "Pokémon Showdown",
+                modifier = Modifier.size(36.dp).padding(end = 8.dp),
+            )
+            Text("Play", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+        }
         val contentModifier = Modifier.widthIn(max = 600.dp).fillMaxWidth()
         val user = (status as? ShowdownStatus.Connected)?.user
         when {
@@ -250,12 +263,23 @@ private fun SearchCard(viewModel: PlayViewModel, search: ShowdownSearch, modifie
             }
         }
     } else {
+        val isStarting = viewModel.isStartingSearch
         Button(
             onClick = viewModel::searchMatch,
-            enabled = viewModel.selectedTeam != null && !viewModel.isLoadingTeam && viewModel.formatId != null,
+            enabled = !isStarting && viewModel.selectedTeam != null && !viewModel.isLoadingTeam && viewModel.formatId != null,
             modifier = modifier,
         ) {
-            Text("Search for a match")
+            // Showdown checks the team before searching: it can take a few seconds
+            if (isStarting) {
+                CircularProgressIndicator(
+                    Modifier.size(18.dp),
+                    strokeWidth = 2.dp,
+                    color = LocalContentColor.current,
+                )
+                Text("Starting the search…", Modifier.padding(start = 8.dp))
+            } else {
+                Text("Search for a match")
+            }
         }
     }
 }

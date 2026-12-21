@@ -14,10 +14,18 @@ import com.tambapps.pokemon.alakastats.infrastructure.showdown.ShowdownSearch
 import com.tambapps.pokemon.alakastats.infrastructure.showdown.ShowdownStatus
 import com.tambapps.pokemon.alakastats.infrastructure.showdown.toShowdownPackedTeam
 import com.tambapps.pokemon.alakastats.infrastructure.sync.TeamSyncService
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.time.Duration.Companion.seconds
 import kotlin.uuid.Uuid
 
 /**
@@ -56,6 +64,10 @@ class PlayViewModel(
     var isLoadingTeam by mutableStateOf(false)
         private set
     var bestOf3 by mutableStateOf(false)
+
+    /** Whether the search was asked and Showdown hasn't answered yet: it checks the team first */
+    var isStartingSearch by mutableStateOf(false)
+        private set
 
     /** What Showdown told the user, e.g. why it rejected the team, until dismissed */
     var popup by mutableStateOf<String?>(null)
@@ -133,8 +145,26 @@ class PlayViewModel(
     fun searchMatch() {
         val team = selectedTeam ?: return
         val formatId = formatId ?: return
+        if (isStartingSearch) return
+        isStartingSearch = true
         viewModelScope.launch {
-            if (!client.search(formatId, team.pokePaste.toShowdownPackedTeam())) popup = "Not connected to Showdown"
+            try {
+                coroutineScope {
+                    // until Showdown says it searches, refuses the team or starts a battle: listened to before sending,
+                    // for a quick answer not to be missed
+                    val answer = async(start = CoroutineStart.UNDISPATCHED) {
+                        withTimeoutOrNull(30.seconds) {
+                            merge(client.search.filter { it.isSearching }, client.popups, client.battleStarts).first()
+                        }
+                    }
+                    if (!client.search(formatId, team.pokePaste.toShowdownPackedTeam())) {
+                        answer.cancel()
+                        popup = "Not connected to Showdown"
+                    } else answer.await()
+                }
+            } finally {
+                isStartingSearch = false
+            }
         }
     }
 
