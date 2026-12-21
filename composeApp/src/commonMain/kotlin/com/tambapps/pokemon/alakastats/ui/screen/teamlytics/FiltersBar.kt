@@ -57,7 +57,6 @@ import com.tambapps.pokemon.alakastats.ui.LocalSnackBar
 import com.tambapps.pokemon.alakastats.ui.SnackBar
 import com.tambapps.pokemon.alakastats.ui.composables.SelectPokemonDialog
 import com.tambapps.pokemon.alakastats.ui.composables.ClearTextButton
-import com.tambapps.pokemon.alakastats.ui.composables.ExpansionTile
 import com.tambapps.pokemon.alakastats.ui.composables.PokemonFilterChip
 import com.tambapps.pokemon.alakastats.ui.composables.PopularTeamButton
 import com.tambapps.pokemon.alakastats.ui.composables.PokemonWheelPicker
@@ -162,9 +161,6 @@ fun FiltersBar(
 
                 GameOutcomeButton(viewModel)
 
-                parentViewModel.formatData?.popularTeams
-                    ?.takeIf { it.isNotEmpty() }
-                    ?.let { CommonFiltersButton(viewModel, it) }
                 additionalFilters?.invoke()
             }
             Spacer(Modifier.height(16.dp))
@@ -188,6 +184,10 @@ fun FiltersBar(
             },
             // only the Pokémon legal in the team's regulation are proposed
             format = parentViewModel.useCase.originalTeam.format,
+            popularTeams = when (filter) {
+                opponentTeamFilter -> parentViewModel.formatData?.popularTeams.orEmpty()
+                else -> emptyList()
+            },
         )
     }
 }
@@ -200,6 +200,8 @@ internal fun SetPokemonFilterDialog(
     myPokemons: List<PokemonName>? = null,
     // the regulation whose legal Pokémon only can be picked, all of them for none
     format: Format = Format.NONE,
+    // teams applied as the filter in a click, e.g. the popular teams of the format for the opponent's team
+    popularTeams: List<PopularTeam> = emptyList(),
 ) {
     val pokemons = remember { mutableStateListOf<PokemonFilter>().apply { addAll(filter.pokemons) } }
     var showAddPokemonDialog by remember { mutableStateOf(false) }
@@ -209,7 +211,10 @@ internal fun SetPokemonFilterDialog(
             Text(filter.title)
         },
         text = {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+            ) {
                 FlowRow(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -245,6 +250,31 @@ internal fun SetPokemonFilterDialog(
                         )
                         Text("Add Pokemon")
                         Spacer(Modifier.width(8.dp))
+                    }
+                }
+
+                if (popularTeams.isNotEmpty()) {
+                    Spacer(Modifier.height(16.dp))
+                    Text(
+                        "Popular Teams",
+                        style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    FlowRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.Center
+                    ) {
+                        popularTeams.forEach { team ->
+                            PopularTeamButton(team, onClick = {
+                                // the team only, not who leads: any lead of the team matches. A Mega is filtered as
+                                // its base form: as a Mega, a game without OTS only matches if it Mega Evolved
+                                onComplete(team.pokemons.map {
+                                    PokemonFilter(if (it.isMega) MegaUtils.getPokemonOfMega(it) else it, asLead = false)
+                                })
+                                onDismiss()
+                            })
+                        }
                     }
                 }
             }
@@ -481,73 +511,6 @@ private fun GameOutcomeChoiceButton(
             content = label
         )
     }
-}
-
-@Composable
-private fun CommonFiltersButton(
-    viewModel: FiltersViewModel,
-    popularTeams: List<PopularTeam>,
-) {
-    var showDialog by remember { mutableStateOf(false) }
-    FilterBarButton(onClick = { showDialog = true }) {
-        Text("Common filters")
-    }
-
-    if (showDialog) {
-        CommonFiltersDialog(
-            popularTeams=popularTeams,
-            viewModel=viewModel,
-            onDismissRequest= { showDialog = false },
-        )
-    }
-}
-
-@Composable
-private fun CommonFiltersDialog(
-    popularTeams: List<PopularTeam>,
-    viewModel: FiltersViewModel,
-    onDismissRequest: () -> Unit,
-) {
-    AlertDialog(
-        onDismissRequest = onDismissRequest,
-        title = { Text("Common Filters") },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
-                if (popularTeams.isNotEmpty()) {
-                    ExpansionTile(
-                        initiallyExpanded=true, // true for now because this is the only category we have
-                        modifier = Modifier.fillMaxWidth(),
-                        title = {
-                            Text("Opponent Team", style = MaterialTheme.typography.titleMedium)
-                        }
-                    ) {
-                        FlowRow(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.Center
-                        ) {
-                            popularTeams.forEach { team ->
-                                PopularTeamButton(team, onClick = {
-                                    // the team only, not who leads: any lead of the team matches. A Mega is filtered as
-                                    // its base form: as a Mega, a game without OTS only matches if it Mega Evolved
-                                    val opponentTeam = team.pokemons.map {
-                                        PokemonFilter(if (it.isMega) MegaUtils.getPokemonOfMega(it) else it, asLead = false)
-                                    }
-                                    viewModel.applyFilters(viewModel.filters.copy(opponentTeam = opponentTeam))
-                                    onDismissRequest.invoke()
-                                })
-                            }
-                        }
-                    }
-                }
-            }
-        },
-        confirmButton = {},
-        dismissButton = {
-            TextButton(onClick = onDismissRequest) {
-                Text("Cancel")
-            }
-        }
-    )
 }
 
 @Composable
