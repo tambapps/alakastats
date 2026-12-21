@@ -10,6 +10,9 @@ import com.tambapps.pokemon.alakastats.domain.model.TeamlyticsPreview
 import com.tambapps.pokemon.alakastats.domain.usecase.ManageTeamlyticsListUseCase
 import com.tambapps.pokemon.alakastats.infrastructure.cloud.ShareRole
 import com.tambapps.pokemon.alakastats.infrastructure.showdown.ShowdownClient
+import com.tambapps.pokemon.alakastats.infrastructure.showdown.ShowdownRating
+import com.tambapps.pokemon.alakastats.infrastructure.showdown.ShowdownRatingsClient
+import com.tambapps.pokemon.alakastats.infrastructure.showdown.showdownId
 import com.tambapps.pokemon.alakastats.infrastructure.showdown.ShowdownSearch
 import com.tambapps.pokemon.alakastats.infrastructure.showdown.ShowdownStatus
 import com.tambapps.pokemon.alakastats.infrastructure.showdown.toShowdownPackedTeam
@@ -35,6 +38,7 @@ class PlayViewModel(
     private val client: ShowdownClient,
     private val teamsUseCase: ManageTeamlyticsListUseCase,
     private val syncService: TeamSyncService,
+    private val ratingsClient: ShowdownRatingsClient,
 ) : ViewModel() {
 
     val status: StateFlow<ShowdownStatus> = client.status
@@ -82,6 +86,27 @@ class PlayViewModel(
     /** The format's id on Showdown, null when the team's format isn't on Showdown */
     val formatId: String?
         get() = selectedTeam?.format?.let { if (bestOf3) it.showdownBo3Id else it.showdownId }
+
+    /** The logged in user's ratings on Showdown's ladders, by format id, null while not known */
+    var ratings by mutableStateOf<Map<String, ShowdownRating>?>(null)
+        private set
+    private var ratingsUserId: String? = null
+
+    /** The user's rating in the format searched, null when unranked in it (or not known yet) */
+    val rating: ShowdownRating? get() = formatId?.let { ratings?.get(it) }
+
+    /** Reads the user's ratings again, e.g. after a battle: kept until they're read, for the same user */
+    fun loadRatings(userName: String) {
+        val userId = showdownId(userName)
+        if (userId != ratingsUserId) {
+            ratings = null
+            ratingsUserId = userId
+        }
+        viewModelScope.launch {
+            val read = ratingsClient.ratings(userName) ?: return@launch
+            if (ratingsUserId == userId) ratings = read
+        }
+    }
 
     init {
         viewModelScope.launch { client.popups.collect { popup = it } }

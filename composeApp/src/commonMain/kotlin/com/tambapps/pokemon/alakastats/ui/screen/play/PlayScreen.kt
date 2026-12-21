@@ -170,6 +170,8 @@ private fun LoginCard(viewModel: PlayViewModel, modifier: Modifier) {
 private fun Lobby(viewModel: PlayViewModel, user: ShowdownUser, modifier: Modifier) {
     val search by viewModel.search.collectAsState()
     val battleRooms by viewModel.battleRooms.collectAsState()
+    // read again once a battle is left, its result counted
+    LaunchedEffect(user.name, battleRooms.size) { viewModel.loadRatings(user.name) }
     AccountCard(viewModel, user, modifier)
     if (battleRooms.isNotEmpty()) BattlesInProgress(battleRooms, search, modifier)
     TeamCard(viewModel, modifier)
@@ -248,6 +250,19 @@ private fun FormatLine(format: Format, viewModel: PlayViewModel) {
         Column(Modifier.weight(1f)) {
             Text("Format", style = MaterialTheme.typography.bodySmall)
             Text(format.displayedName, fontWeight = FontWeight.Bold)
+            // nothing while the ratings are being read
+            if (viewModel.ratings != null) {
+                val rating = viewModel.rating
+                Text(
+                    if (rating == null) "Not ranked yet in this format"
+                    else buildString {
+                        append("Elo ${rating.elo}")
+                        rating.gxe?.let { append(" · GXE $it%") }
+                        append(" · ${rating.wins}W ${rating.losses}L")
+                    },
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
         }
         Text("Best of 3", Modifier.padding(end = 8.dp))
         Switch(checked = viewModel.bestOf3, onCheckedChange = { viewModel.bestOf3 = it })

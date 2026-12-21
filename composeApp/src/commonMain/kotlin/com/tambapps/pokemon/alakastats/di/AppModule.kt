@@ -124,6 +124,7 @@ import kotlin.uuid.Uuid
 import org.koin.core.qualifier.named
 import org.koin.dsl.module
 import com.tambapps.pokemon.alakastats.infrastructure.showdown.ShowdownClient
+import com.tambapps.pokemon.alakastats.infrastructure.showdown.ShowdownRatingsClient
 import com.tambapps.pokemon.alakastats.ui.screen.play.BattleReplaySaver
 import com.tambapps.pokemon.alakastats.ui.screen.play.PlayBattleViewModel
 import com.tambapps.pokemon.alakastats.ui.screen.play.PlayViewModel
@@ -249,6 +250,7 @@ val appModules = listOf(module {
     // a battle goes on whatever the screen
     // no secure storage on the web, where the login isn't kept
     single { ShowdownClient(get(), getOrNull()) }
+    singleOf(::ShowdownRatingsClient)
     factoryOf(::PlayViewModel)
     single { BattleReplaySaver(get(), get(), get()) }
     factory { (roomId: String) -> PlayBattleViewModel(roomId, get(), get(), get()) }
