@@ -1,8 +1,8 @@
 package com.tambapps.pokemon.alakastats.ui.screen.play
 
 import alakastats.composeapp.generated.resources.Res
-import alakastats.composeapp.generated.resources.group
 import alakastats.composeapp.generated.resources.notes
+import alakastats.composeapp.generated.resources.pokeball_icon
 import alakastats.composeapp.generated.resources.skip_next
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -274,7 +274,7 @@ private fun BattleTopBar(
         }
         if (onShowTeams != null) {
             IconButton(onClick = onShowTeams) {
-                Icon(painterResource(Res.drawable.group), contentDescription = "Show the teams", modifier = Modifier.size(24.dp))
+                Icon(painterResource(Res.drawable.pokeball_icon), contentDescription = "Show the teams", modifier = Modifier.size(24.dp))
             }
         }
         if (showLogButton) {
