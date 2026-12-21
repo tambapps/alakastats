@@ -86,9 +86,4 @@ Built entirely with **Kotlin Multiplatform**, Alakastats delivers a native-feeli
 The scripts generating the data files (images, mappings, the damage calc's sets) are documented in
 [SCRIPTS.md](./SCRIPTS.md).
 
-Sprites can be found with the following URLs patterns
-
-```text
-https://s3.pokeos.com/pokeos-uploads/assets/pokemon/home/768.png?v=3
-https://s3.pokeos.com/pokeos-uploads/assets/pokemon/fallback/768-mega.png?v=3
-```
+Where the Pokémon sprites and artworks come from, and how to add new ones, is documented in [IMAGES.md](./IMAGES.md).

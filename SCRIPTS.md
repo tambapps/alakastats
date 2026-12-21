@@ -41,9 +41,11 @@ marcl download_pokemon_images.mcl pokemon-sprites.yaml
 
 Downloads the sprite and the artwork of every Pokémon of the mapping, to
 `composeApp/src/wasmJsMain/resources/images/pokemons/sprite/<key>.png` and `.../artwork/<key>.png`: the web app serves
-its images itself, rather than fetching them from the URLs of the mapping like the mobile apps do.
+these images, and every platform loads them from it (alakastats.com), not from the URLs of the mapping.
 
 - Every image is downloaded again, overwriting the existing ones.
+- **Don't use it for the sprites anymore**: the mapping still has the old pokemondb URLs, while the sprites were
+  replaced by high-resolution ones from other sources. See [IMAGES.md](./IMAGES.md).
 - A URL answering an error is printed and skipped, any other failure stops the script.
 - The output folder is an absolute path of the script, to update if the repository is cloned elsewhere.
 - The images are versioned, for the GitHub Action deploying the web app: commit the new and changed ones.
