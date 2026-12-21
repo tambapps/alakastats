@@ -12,6 +12,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -46,6 +47,45 @@ internal fun BattleReplays(viewModel: PlayBattleViewModel, modifier: Modifier = 
         }
     }
     TeamPicker(viewModel)
+    NotesDialog(viewModel)
+}
+
+/** The notes of a game's replay added to its team, as the team's replays have, written right after the game */
+@Composable
+private fun NotesDialog(viewModel: PlayBattleViewModel) {
+    val game = viewModel.notesGame ?: return
+    val teamName = (game.save as? ReplaySave.Added)?.teamName
+    val isBusy = viewModel.isNotesBusy
+    AlertDialog(
+        onDismissRequest = { if (!isBusy) viewModel.closeNotes() },
+        title = { Text(game.bestOf?.let { "Notes on game ${it.number}" } ?: "Notes on the game") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                teamName?.let {
+                    Text(
+                        "Saved with the replay in $it",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                OutlinedTextField(
+                    value = viewModel.notesText,
+                    onValueChange = { viewModel.notesText = it },
+                    enabled = !isBusy,
+                    placeholder = { Text("What went well, what to change…") },
+                    minLines = 5,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                viewModel.notesError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = viewModel::saveNotes, enabled = !isBusy) {
+                if (isBusy) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp) else Text("Save")
+            }
+        },
+        dismissButton = { TextButton(onClick = viewModel::closeNotes, enabled = !isBusy) { Text("Cancel") } },
+    )
 }
 
 @Composable
@@ -67,6 +107,11 @@ private fun GameReplayRow(viewModel: PlayBattleViewModel, game: GameReplay, show
         }
         Text(text, color = color, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f, fill = false))
         save.replayUrl?.let { url -> CopyReplayUrlsButton(urls = { listOf(url) }) }
+        if (save is ReplaySave.Added) {
+            FilledTonalButton(onClick = { viewModel.openNotes(game) }) {
+                Text(if (game.roomId in viewModel.notedRooms) "Edit notes" else "Notes")
+            }
+        }
         if (viewModel.canRetry(game)) TextButton(onClick = { viewModel.retry(game) }) { Text("Retry") }
     }
 }

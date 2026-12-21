@@ -28,8 +28,17 @@ sealed interface ReplaySave {
     /** Saved on Showdown, without a team to add it to: the app doesn't know the team played with */
     data class Saved(val url: String) : ReplaySave
     data class Adding(val url: String, val teamName: String) : ReplaySave
-    /** @param wasAlreadyIn whether the team had it already, e.g. saved twice */
-    data class Added(val url: String, val teamName: String, val wasAlreadyIn: Boolean) : ReplaySave
+    /**
+     * @param replayRef the replay's reference in the team, for its notes
+     * @param wasAlreadyIn whether the team had it already, e.g. saved twice
+     */
+    data class Added(
+        val url: String,
+        val teamId: Uuid,
+        val teamName: String,
+        val replayRef: String,
+        val wasAlreadyIn: Boolean,
+    ) : ReplaySave
     data class AddFailed(val url: String, val teamId: Uuid, val teamName: String, val message: String) : ReplaySave
     /** Showdown didn't save it */
     data class SaveFailed(val message: String) : ReplaySave
@@ -114,12 +123,20 @@ class BattleReplaySaver(
                 // one at a time: each reads the team then saves it with its replay, which another would overwrite
                 teamWrites.withLock { addReplaysToTeam.add(teamId, listOf(replay)) }.fold(
                     ifLeft = { ReplaySave.AddFailed(url, teamId, teamName, "Couldn't add it to $teamName: ${it.message}") },
-                    ifRight = { added -> ReplaySave.Added(url, teamName, wasAlreadyIn = added == 0) },
+                    ifRight = { added -> ReplaySave.Added(url, teamId, teamName, replay.reference, wasAlreadyIn = added == 0) },
                 )
             },
         )
         set(roomId, result)
     }
+
+    /** The notes of a game's replay added to its team, null when it has none */
+    suspend fun notesOf(added: ReplaySave.Added): Either<DomainError, String?> =
+        addReplaysToTeam.notesOf(added.teamId, added.replayRef)
+
+    /** Sets the notes of a game's replay added to its team */
+    suspend fun setNotes(added: ReplaySave.Added, notes: String): Either<DomainError, Unit> =
+        teamWrites.withLock { addReplaysToTeam.setNotes(added.teamId, added.replayRef, notes) }
 
     // the replay just saved may not be served yet: tried again a little later
     private suspend fun fetch(url: String): Either<DomainError, ReplayAnalytics> {

@@ -153,7 +153,10 @@ fun PlayBattleScreen(roomId: String) {
             )
             val fieldView: @Composable (Modifier) -> Unit = { modifier ->
                 if (html != null) {
-                    HtmlView(html, LIVE_BATTLE_BASE_URL, field.bridge, modifier, obscured = askForfeit || showTeams || shownPokemon != null || showOts)
+                    // the end card's dialogs too: the notes, the team to add the replay to
+                    val obscured = askForfeit || showTeams || shownPokemon != null || showOts ||
+                        viewModel.notesGame != null || viewModel.teamsToPick != null
+                    HtmlView(html, LIVE_BATTLE_BASE_URL, field.bridge, modifier, obscured = obscured)
                 } else Box(modifier, contentAlignment = Alignment.Center) { Waiting("Joining the battle…", Modifier) }
             }
             when {

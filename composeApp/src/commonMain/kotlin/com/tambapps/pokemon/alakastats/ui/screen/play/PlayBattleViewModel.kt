@@ -196,6 +196,59 @@ class PlayBattleViewModel(
         if (canRetry(game)) replaySaver.save(game.roomId, game.bestOf)
     }
 
+    /** The game whose replay's notes are being written, once added to its team, null when the dialog is closed */
+    var notesGame by mutableStateOf<GameReplay?>(null)
+        private set
+    var notesText by mutableStateOf("")
+    /** Whether the notes the replay has already are being read, or the notes written saved */
+    var isNotesBusy by mutableStateOf(false)
+        private set
+    var notesError by mutableStateOf<String?>(null)
+        private set
+    /** The rooms of the games whose replay has notes, as far as this screen knows */
+    var notedRooms by mutableStateOf<Set<String>>(emptySet())
+        private set
+
+    /** Opens the notes of the game's replay, with the notes it already has */
+    fun openNotes(game: GameReplay) {
+        val added = game.save as? ReplaySave.Added ?: return
+        notesGame = game
+        notesText = ""
+        notesError = null
+        isNotesBusy = true
+        viewModelScope.launch {
+            replaySaver.notesOf(added).fold(
+                ifLeft = { notesError = "Couldn't read the replay's notes: ${it.message}" },
+                ifRight = { notesText = it.orEmpty() },
+            )
+            isNotesBusy = false
+        }
+    }
+
+    fun closeNotes() {
+        notesGame = null
+    }
+
+    /** Saves the notes written on the replay, in its team */
+    fun saveNotes() {
+        val game = notesGame ?: return
+        val added = game.save as? ReplaySave.Added ?: return
+        if (isNotesBusy) return
+        isNotesBusy = true
+        notesError = null
+        viewModelScope.launch {
+            val notes = notesText
+            replaySaver.setNotes(added, notes).fold(
+                ifLeft = { notesError = "Couldn't save the notes: ${it.message}" },
+                ifRight = {
+                    notedRooms = if (notes.isBlank()) notedRooms - game.roomId else notedRooms + game.roomId
+                    notesGame = null
+                },
+            )
+            isNotesBusy = false
+        }
+    }
+
     /** Opens the team picker, to add the replays saved without a team to one */
     fun askTeam() {
         viewModelScope.launch { teamsToPick = replaySaver.listTeams() }
