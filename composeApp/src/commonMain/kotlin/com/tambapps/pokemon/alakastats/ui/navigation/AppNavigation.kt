@@ -31,6 +31,7 @@ import com.tambapps.pokemon.alakastats.ui.screen.championsusage.ChampionsUsageSc
 import com.tambapps.pokemon.alakastats.ui.screen.championsusage.PokemonUsageScreen
 import com.tambapps.pokemon.alakastats.ui.screen.ladder.LadderScreen
 import com.tambapps.pokemon.alakastats.ui.screen.manualreplay.ManualReplayScreen
+import com.tambapps.pokemon.alakastats.ui.screen.play.PlayScreen
 import com.tambapps.pokemon.alakastats.ui.screen.pokedex.PokedexHomeScreen
 import com.tambapps.pokemon.alakastats.ui.screen.pokedex.PokedexMoveScreen
 import com.tambapps.pokemon.alakastats.ui.screen.pokedex.PokedexMovesScreen
@@ -74,6 +75,10 @@ sealed interface AppRoute : NavKey {
 
     @Serializable
     data object ShowdownReplays : AppRoute
+
+    /** Playing on Showdown from the app, only on Android and iOS */
+    @Serializable
+    data object Play : AppRoute
 
     /** The top trainers of Pokémon Champions' ladders */
     @Serializable
@@ -257,6 +262,7 @@ fun AppNavDisplay(startRoutes: List<AppRoute>, backStackEffect: @Composable (Nav
                 entryProvider = entryProvider {
                     entry<AppRoute.Home> { HomeScreen() }
                     entry<AppRoute.ShowdownReplays> { ShowdownReplaysScreen() }
+                    entry<AppRoute.Play> { PlayScreen() }
                     entry<AppRoute.Ladder> { LadderScreen() }
                     entry<AppRoute.ChampionsUsage> { ChampionsUsageScreen() }
                     entry<AppRoute.ChampionsUsagePokemon> { PokemonUsageScreen(it.id) }

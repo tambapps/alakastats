@@ -137,6 +137,7 @@ class AppNavigationTest {
         val routes = listOf(
             AppRoute.Home,
             AppRoute.ShowdownReplays,
+            AppRoute.Play,
             AppRoute.Ladder,
             AppRoute.ChampionsUsage,
             AppRoute.ChampionsUsagePokemon("indeedee-f"),

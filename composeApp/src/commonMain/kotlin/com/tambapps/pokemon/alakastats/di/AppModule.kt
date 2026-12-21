@@ -123,6 +123,8 @@ import kotlinx.serialization.json.Json
 import kotlin.uuid.Uuid
 import org.koin.core.qualifier.named
 import org.koin.dsl.module
+import com.tambapps.pokemon.alakastats.infrastructure.showdown.ShowdownClient
+import com.tambapps.pokemon.alakastats.ui.screen.play.PlayViewModel
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.plugins.HttpTimeout
@@ -242,6 +244,9 @@ val appModules = listOf(module {
     factoryOf(::SpeedStatQuizSetupViewModel)
     factoryOf(::SpeedInteractionsHomeSetupViewModel)
     factoryOf(::ShowdownReplaysViewModel)
+    // a battle goes on whatever the screen
+    single { ShowdownClient(get(), get()) }
+    factoryOf(::PlayViewModel)
     factory { LadderViewModel(get()) }
     factory { ChampionsUsageViewModel(get(), get()) }
     factory { (id: String) -> PokemonUsageViewModel(id, get(), get()) }
