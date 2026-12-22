@@ -237,7 +237,7 @@ class PlayBattleViewModel(
 
     /** Saves this game's replay and adds it to the team played with, again after it failed */
     fun saveReplay() {
-        replaySaver.save(roomId, log?.lines?.let(::parseBestOfGame))
+        replaySaver.save(roomId, log?.lines?.let(::parseBestOfGame), hasWon)
     }
 
     /**
@@ -247,7 +247,7 @@ class PlayBattleViewModel(
     fun canRetry(game: GameReplay) = game.save is ReplaySave.AddFailed || game.save is ReplaySave.SaveFailed && game.roomId == roomId
 
     fun retry(game: GameReplay) {
-        if (canRetry(game)) replaySaver.save(game.roomId, game.bestOf)
+        if (canRetry(game)) replaySaver.save(game.roomId, game.bestOf, game.hasWon)
     }
 
     /** The game whose replay's notes are being written, once added to its team, null when the dialog is closed */

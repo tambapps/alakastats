@@ -58,7 +58,8 @@ sealed interface ReplaySave {
  * A game whose replay is saved
  * @param bestOf its place in its best-of set, null when it's not in one
  */
-data class GameReplay(val roomId: String, val bestOf: BestOfGame?, val save: ReplaySave)
+/** @property hasWon whether the player won the game, null for a tie or when not known */
+data class GameReplay(val roomId: String, val bestOf: BestOfGame?, val save: ReplaySave, val hasWon: Boolean? = null)
 
 /**
  * Saves each game played as a Showdown replay, and adds it to the app's team it was played with, as a replay link pasted
@@ -81,8 +82,9 @@ class BattleReplaySaver(
     /**
      * Saves the game's replay on Showdown, then adds it to the team it was played with, if the app knows it. Once a
      * game: again only when it failed
+     * @param hasWon whether the player won the game, for the end card of the set's next games
      */
-    fun save(roomId: String, bestOf: BestOfGame?) {
+    fun save(roomId: String, bestOf: BestOfGame?, hasWon: Boolean?) {
         when (val save = _games.value[roomId]?.save) {
             null, is ReplaySave.SaveFailed -> Unit
             is ReplaySave.AddFailed -> {
@@ -91,7 +93,7 @@ class BattleReplaySaver(
             }
             else -> return
         }
-        set(roomId, ReplaySave.Saving, bestOf)
+        set(roomId, ReplaySave.Saving, bestOf, hasWon)
         scope.launch {
             client.saveReplay(roomId).fold(
                 ifLeft = { set(roomId, ReplaySave.SaveFailed(it)) },
@@ -149,10 +151,10 @@ class BattleReplaySaver(
         return result
     }
 
-    private fun set(roomId: String, save: ReplaySave, bestOf: BestOfGame? = null) {
+    private fun set(roomId: String, save: ReplaySave, bestOf: BestOfGame? = null, hasWon: Boolean? = null) {
         _games.update { games ->
             val game = games[roomId]
-            games + (roomId to GameReplay(roomId, bestOf ?: game?.bestOf, save))
+            games + (roomId to GameReplay(roomId, bestOf ?: game?.bestOf, save, hasWon ?: game?.hasWon))
         }
     }
 

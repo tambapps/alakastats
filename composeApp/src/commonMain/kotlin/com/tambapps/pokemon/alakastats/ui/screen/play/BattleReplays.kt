@@ -21,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.tambapps.pokemon.alakastats.ui.composables.CopyReplayUrlsButton
+import com.tambapps.pokemon.alakastats.ui.composables.LOOSE_COLOR
 import com.tambapps.pokemon.alakastats.ui.composables.WIN_COLOR
 import com.tambapps.pokemon.alakastats.ui.screen.showdownreplays.TeamChoice
 
@@ -93,7 +94,13 @@ private fun GameReplayRow(viewModel: PlayBattleViewModel, game: GameReplay, show
     val save = game.save
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         if (showNumber) {
-            Text(game.bestOf?.let { "Game ${it.number}" } ?: "Replay", fontWeight = FontWeight.Bold)
+            // green for a game won, red for one lost
+            val outcomeColor = when (game.hasWon) {
+                true -> WIN_COLOR
+                false -> LOOSE_COLOR
+                null -> MaterialTheme.colorScheme.onSurface
+            }
+            Text(game.bestOf?.let { "Game ${it.number}" } ?: "Replay", fontWeight = FontWeight.Bold, color = outcomeColor)
         }
         if (save is ReplaySave.Saving || save is ReplaySave.Adding) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
         val (text, color) = when (save) {
