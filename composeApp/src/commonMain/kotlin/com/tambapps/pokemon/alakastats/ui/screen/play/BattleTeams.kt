@@ -44,6 +44,7 @@ import com.tambapps.pokemon.alakastats.domain.model.OtsPokemon
 import com.tambapps.pokemon.alakastats.infrastructure.showdown.TeamPokemon
 import com.tambapps.pokemon.alakastats.infrastructure.showdown.TeamSheetPokemon
 import com.tambapps.pokemon.alakastats.infrastructure.showdown.sheetOf
+import com.tambapps.pokemon.alakastats.ui.screen.damagecalc.natureText
 import com.tambapps.pokemon.alakastats.ui.service.ItemImage
 import com.tambapps.pokemon.alakastats.ui.service.MoveSpecImages
 import com.tambapps.pokemon.alakastats.ui.service.PokemonSprite
@@ -180,7 +181,11 @@ fun TeamPokemonDialog(viewModel: PlayBattleViewModel, ref: TeamMemberRef, onDism
                     )
                 }
                 InfoLine("Ability") { Text(sheet?.ability ?: pokemon.ability ?: "Not revealed") }
-                sheet?.nature?.let { nature -> InfoLine("Nature") { Text(nature) } }
+                sheet?.nature?.let { name ->
+                    // with its boosted and lowered stats when the name is one
+                    val nature = Nature.entries.find { it.name.equals(name, ignoreCase = true) }
+                    InfoLine("Nature") { if (nature != null) Text(natureText(nature)) else Text(name) }
+                }
                 SpeedLine(viewModel, pokemon, sheet, item, isMine = ref.isMine)
                 val moves = sheet?.moves ?: pokemon.moves
                 Text(

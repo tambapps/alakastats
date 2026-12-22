@@ -64,7 +64,7 @@ import com.tambapps.pokemon.alakastats.ui.service.TeraTypeImage
 import com.tambapps.pokemon.alakastats.ui.theme.LocalIsCompact
 import com.tambapps.pokemon.alakastats.ui.theme.isDarkThemeEnabled
 import com.tambapps.pokemon.alakastats.ui.viewmodels.PokepasteEditingViewModel
-import com.tambapps.pokemon.alakastats.util.titlecase
+import com.tambapps.pokemon.alakastats.ui.screen.damagecalc.natureText
 import com.tambapps.pokemon.pokepaste.parser.PokePaste
 import com.tambapps.pokemon.util.MegaUtils
 import org.jetbrains.compose.resources.painterResource
@@ -346,7 +346,8 @@ private fun PokepastePokemonCard(
             PokepastePokemonItemAndAbility(pokemon)
             Spacer(Modifier.height(16.dp))
             pokemon.nature?.takeIf { isOts }?.let { nature ->
-                Text(nature.name.titlecase(), style = MaterialTheme.typography.bodyLarge)
+                // its name, then its boosted stat in red and its lowered one in blue, as in the damage calc
+                Text(natureText(nature), style = MaterialTheme.typography.bodyLarge)
                 Spacer(Modifier.height(16.dp))
             }
 
