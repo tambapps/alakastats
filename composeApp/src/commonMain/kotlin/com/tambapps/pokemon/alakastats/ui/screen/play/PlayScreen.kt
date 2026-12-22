@@ -1,6 +1,7 @@
 package com.tambapps.pokemon.alakastats.ui.screen.play
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -112,10 +113,11 @@ fun PlayScreen(teamId: Uuid?) {
 }
 
 @Composable
-internal fun Waiting(text: String, modifier: Modifier) {
+internal fun Waiting(text: String, modifier: Modifier, showsProgress: Boolean = true) {
     Row(modifier.padding(vertical = 24.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
-        CircularProgressIndicator(Modifier.size(24.dp))
-        Text(text, Modifier.padding(start = 12.dp))
+        // nothing moving in a battle, where it would distract
+        if (showsProgress) CircularProgressIndicator(Modifier.size(24.dp))
+        Text(text, Modifier.padding(start = if (showsProgress) 12.dp else 0.dp))
     }
 }
 
@@ -184,7 +186,10 @@ private fun AccountCard(viewModel: PlayViewModel, user: ShowdownUser, modifier: 
         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text("Logged in as", style = MaterialTheme.typography.bodySmall)
-                Text(user.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                // to copy it, e.g. to send to a friend who challenges it
+                SelectionContainer {
+                    Text(user.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                }
             }
             OutlinedButton(onClick = viewModel::logout) { Text("Log out") }
         }

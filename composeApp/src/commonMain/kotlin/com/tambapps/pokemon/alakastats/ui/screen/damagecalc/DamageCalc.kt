@@ -28,6 +28,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -64,6 +65,7 @@ import org.jetbrains.compose.resources.painterResource
  * @param team if provided, allows to fill the attacker/defender with a pokemon of this team
  * @param pagerSwipeEnabled whether the mobile pager can be swiped. Should be disabled when the component
  * is itself displayed inside a horizontal pager
+ * @param battle the battle the calc is opened from, whose Pokémon it picks rather than fills
  */
 @Composable
 fun DamageCalc(
@@ -71,12 +73,15 @@ fun DamageCalc(
     modifier: Modifier = Modifier,
     team: Teamlytics? = null,
     pagerSwipeEnabled: Boolean = true,
+    battle: DamageCalcBattle? = null,
 ) {
     val isCompact = LocalIsCompact.current
-    if (isCompact) {
-        DamageCalcMobile(viewModel, modifier, team, pagerSwipeEnabled)
-    } else {
-        DamageCalcDesktop(viewModel, modifier, team)
+    CompositionLocalProvider(LocalDamageCalcBattle provides battle) {
+        if (isCompact) {
+            DamageCalcMobile(viewModel, modifier, team, pagerSwipeEnabled)
+        } else {
+            DamageCalcDesktop(viewModel, modifier, team)
+        }
     }
 }
 

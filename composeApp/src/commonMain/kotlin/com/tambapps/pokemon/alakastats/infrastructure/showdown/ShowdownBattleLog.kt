@@ -11,8 +11,47 @@ data class ShowdownBattleLog(val generation: Int, val lines: List<String>)
 /**
  * A Pokémon on the field, as the battle's lines say it
  * @property species e.g. `Charizard-Mega-Y` once it mega evolved
+ * @property boosts its stat stages by Showdown's stat id (atk, def, spa, spd, spe, accuracy, evasion), the ones at 0
+ * left out: lost on switching out, as a Pokémon switching in is a new [FieldPokemon]
+ * @property volatiles the effects it has until it switches out, by their name without their kind, e.g. `Charge`,
+ * `Flash Fire`, `Leech Seed`, `Salt Cure`
  */
-data class FieldPokemon(val name: String, val species: String, val isFainted: Boolean = false)
+data class FieldPokemon(
+    val name: String,
+    val species: String,
+    val isFainted: Boolean = false,
+    val boosts: Map<String, Int> = emptyMap(),
+    val volatiles: Set<String> = emptySet(),
+) {
+    fun boost(stat: String): Int = boosts[stat] ?: 0
+}
+
+/**
+ * The conditions of one side of the field
+ * @property conditions what lasts on it by name, e.g. `Reflect`, `Light Screen`, `Aurora Veil`, `Tailwind`,
+ * `Stealth Rock`
+ * @property spikesLayers the layers of Spikes on it
+ */
+data class SideState(val conditions: Set<String> = emptySet(), val spikesLayers: Int = 0) {
+    fun has(condition: String) = condition in conditions
+}
+
+/**
+ * The conditions of the whole field
+ * @property weather Showdown's id of the weather, e.g. `RainDance`, `SunnyDay`, `Sandstorm`, `Snowscape`, null for none
+ * @property fieldConditions what lasts on the whole field by name, e.g. `Electric Terrain`, `Gravity`, `Trick Room`
+ * @property sides each side's conditions (p1, p2)
+ */
+data class FieldState(
+    val weather: String? = null,
+    val fieldConditions: Set<String> = emptySet(),
+    val sides: Map<String, SideState> = emptyMap(),
+) {
+    fun side(side: String): SideState = sides[side] ?: SideState()
+
+    /** The terrain on the field by name, e.g. `Electric Terrain`, null for none */
+    val terrain: String? get() = fieldConditions.firstOrNull { it.endsWith(" Terrain") }
+}
 
 /**
  * The state of the battle's timer
@@ -86,6 +125,8 @@ data class ShowdownBattleState(
     val isTie: Boolean = false,
     val nextGame: NextGamePrompt? = null,
     val title: String? = null,
+    /** The weather, terrains and other conditions of the field and of each side */
+    val conditions: FieldState = FieldState(),
 ) {
     val isEnded: Boolean get() = winner != null || isTie
 
@@ -117,6 +158,7 @@ fun readBattleLog(lines: List<String>): ShowdownBattleState {
         if (index >= 0) team[index] = update(team[index])
     }
     val sheets = mutableMapOf<String, List<TeamSheetPokemon>>()
+    var conditions = FieldState()
     for ((index, line) in lines.withIndex()) {
         if (!line.startsWith('|')) continue
         val parts = line.split('|')
@@ -215,6 +257,84 @@ fun readBattleLog(lines: List<String>): ShowdownBattleState {
                     if (replaced != null) field[position] = replaced else field.remove(position)
                 }
             }
+            "-boost", "-unboost" -> {
+                val position = position(parts.getOrNull(2)) ?: continue
+                val stat = parts.getOrNull(3)?.trim()?.ifEmpty { null } ?: continue
+                val amount = parts.getOrNull(4)?.trim()?.toIntOrNull() ?: continue
+                val sign = if (parts[1] == "-boost") 1 else -1
+                field[position]?.let { field[position] = it.withBoost(stat, it.boost(stat) + sign * amount) }
+            }
+            // Belly Drum, Anger Point
+            "-setboost" -> {
+                val position = position(parts.getOrNull(2)) ?: continue
+                val stat = parts.getOrNull(3)?.trim()?.ifEmpty { null } ?: continue
+                val amount = parts.getOrNull(4)?.trim()?.toIntOrNull() ?: continue
+                field[position]?.let { field[position] = it.withBoost(stat, amount) }
+            }
+            // Clear Smog, Haze (all of them), White Herb (the negative ones), Spectral Thief (the target's positive ones)
+            "-clearboost", "-clearnegativeboost", "-clearpositiveboost" -> {
+                val position = position(parts.getOrNull(2)) ?: continue
+                val keep: (Int) -> Boolean = when (parts[1]) {
+                    "-clearnegativeboost" -> { stage -> stage > 0 }
+                    "-clearpositiveboost" -> { stage -> stage < 0 }
+                    else -> { _ -> false }
+                }
+                field[position]?.let { pokemon -> field[position] = pokemon.copy(boosts = pokemon.boosts.filterValues(keep)) }
+            }
+            "-clearallboost" -> for ((position, pokemon) in field.toMap()) field[position] = pokemon.copy(boosts = emptyMap())
+            // Psych Up: the second Pokémon's boosts copied to the first
+            "-copyboost" -> {
+                val position = position(parts.getOrNull(2)) ?: continue
+                val source = field[position(parts.getOrNull(3)) ?: continue] ?: continue
+                field[position]?.let { field[position] = it.copy(boosts = source.boosts) }
+            }
+            // Topsy-Turvy
+            "-invertboost" -> {
+                val position = position(parts.getOrNull(2)) ?: continue
+                field[position]?.let { pokemon -> field[position] = pokemon.copy(boosts = pokemon.boosts.mapValues { -it.value }) }
+            }
+            "-start", "-end" -> {
+                val position = position(parts.getOrNull(2)) ?: continue
+                val effect = effectName(parts.getOrNull(3)) ?: continue
+                field[position]?.let { pokemon ->
+                    field[position] = pokemon.copy(
+                        volatiles = if (parts[1] == "-start") pokemon.volatiles + effect else pokemon.volatiles - effect
+                    )
+                }
+            }
+            "-weather" -> {
+                val weather = parts.getOrNull(2)?.trim()?.takeIf { it.isNotEmpty() && it != "none" }
+                conditions = conditions.copy(weather = weather)
+            }
+            "-fieldstart" -> {
+                val effect = effectName(parts.getOrNull(2)) ?: continue
+                // a new terrain replaces the previous one
+                val kept = if (effect.endsWith(" Terrain")) conditions.fieldConditions.filterNot { it.endsWith(" Terrain") }
+                else conditions.fieldConditions
+                conditions = conditions.copy(fieldConditions = kept.toSet() + effect)
+            }
+            "-fieldend" -> {
+                val effect = effectName(parts.getOrNull(2)) ?: continue
+                conditions = conditions.copy(fieldConditions = conditions.fieldConditions - effect)
+            }
+            "-sidestart", "-sideend" -> {
+                val side = parts.getOrNull(2)?.take(2)?.takeIf { it.length == 2 && it[0] == 'p' } ?: continue
+                val effect = effectName(parts.getOrNull(3)) ?: continue
+                val sideState = conditions.side(side)
+                val updated = when {
+                    parts[1] == "-sideend" -> sideState.copy(
+                        conditions = sideState.conditions - effect,
+                        spikesLayers = if (effect == SPIKES) 0 else sideState.spikesLayers,
+                    )
+                    effect == SPIKES -> sideState.copy(spikesLayers = minOf(sideState.spikesLayers + 1, MAX_SPIKES_LAYERS))
+                    else -> sideState.copy(conditions = sideState.conditions + effect)
+                }
+                conditions = conditions.copy(sides = conditions.sides + (side to updated))
+            }
+            // Court Change
+            "-swapsideconditions" -> conditions = conditions.copy(
+                sides = mapOf("p1" to conditions.side("p2"), "p2" to conditions.side("p1"))
+            )
             "turn" -> state = state.copy(turn = parts.getOrNull(2)?.toIntOrNull() ?: state.turn)
             "inactive" -> {
                 val message = line.removePrefix("|inactive|")
@@ -255,8 +375,21 @@ fun readBattleLog(lines: List<String>): ShowdownBattleState {
     val teamsWithActive = teams.mapValues { (side, team) ->
         team.map { it.copy(isActive = it.name != null && (side to it.name) in activeNames) }
     }
-    return state.copy(field = field, players = players, teams = teamsWithActive, sheets = sheets)
+    return state.copy(field = field, players = players, teams = teamsWithActive, sheets = sheets, conditions = conditions)
 }
+
+private const val SPIKES = "Spikes"
+private const val MAX_SPIKES_LAYERS = 3
+private const val MAX_BOOST_STAGE = 6
+
+private fun FieldPokemon.withBoost(stat: String, stage: Int): FieldPokemon {
+    val clamped = stage.coerceIn(-MAX_BOOST_STAGE, MAX_BOOST_STAGE)
+    return copy(boosts = if (clamped == 0) boosts - stat else boosts + (stat to clamped))
+}
+
+// an effect's name without its kind: `move: Light Screen` -> Light Screen, `ability: Flash Fire` -> Flash Fire
+private fun effectName(effect: String?): String? =
+    effect?.trim()?.substringAfter(": ")?.trim()?.ifEmpty { null }
 
 // whether a species seen on the field is the one team preview showed: Showdown hides some formes there (Urshifu-*)
 // and a Mega Evolution keeps the Pokémon's name

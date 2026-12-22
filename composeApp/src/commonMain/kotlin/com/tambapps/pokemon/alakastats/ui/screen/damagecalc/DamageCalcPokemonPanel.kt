@@ -57,6 +57,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.tambapps.pokemon.PokemonName
 import com.tambapps.pokemon.Stat
 import com.tambapps.pokemon.alakastats.domain.model.Teamlytics
 import com.tambapps.pokemon.alakastats.ui.composables.ExpansionTile
@@ -133,8 +134,16 @@ internal fun DamageCalcPokemonPanel(
             alignment = if (side == DamageCalcSide.ATTACKER) Alignment.Start else Alignment.End,
             modifier = Modifier.fillMaxWidth(),
         )
-        // the team's pokemon, to fill one in a single tap, sharing the width equally
-        if (team != null) {
+        // the team's pokemon, to fill one in a single tap, sharing the width equally. In a battle, the player's Pokémon
+        // of the battle, put on this side as they are in it
+        val battle = LocalDamageCalcBattle.current
+        if (battle != null) {
+            Row(horizontalArrangement = Arrangement.spacedBy(TEAM_BUTTONS_SPACING)) {
+                battle.myPokemon.forEach { pokemon ->
+                    BattlePokemonButton(battle, pokemon, state, side, SMALL_SPRITE_SIZE, Modifier.weight(1f))
+                }
+            }
+        } else if (team != null) {
             Row(horizontalArrangement = Arrangement.spacedBy(TEAM_BUTTONS_SPACING)) {
                 team.pokePaste.pokemons.forEach { pokemon ->
                     TeamPokemonButton(
@@ -309,7 +318,17 @@ internal fun DamageCalcPokemonPanel(
         )
     }
 
-    if (showPokemonDialog) {
+    val battle = LocalDamageCalcBattle.current
+    if (showPokemonDialog && battle != null) {
+        // the opponent's Pokémon alone, the player's being in the row of buttons
+        SelectPokemonDialog(
+            onSelect = { name -> battle.opponentNamed(name.value)?.let { battle.pick(side, it) } },
+            onDismissRequest = { showPokemonDialog = false },
+            title = "Select ${side.displayName}",
+            confirmButtonText = "Select",
+            allPokemons = battle.opponentNames.map(::PokemonName),
+        )
+    } else if (showPokemonDialog) {
         SelectPokemonDialog(
             onSelect = { state.pickSpecies(it) },
             onDismissRequest = { showPokemonDialog = false },

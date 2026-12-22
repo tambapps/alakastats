@@ -1,9 +1,9 @@
 package com.tambapps.pokemon.alakastats.ui.screen.play
 
 import alakastats.composeapp.generated.resources.Res
+import alakastats.composeapp.generated.resources.calculate
 import alakastats.composeapp.generated.resources.notes
 import alakastats.composeapp.generated.resources.pokeball_icon
-import alakastats.composeapp.generated.resources.skip_next
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -129,6 +129,7 @@ fun PlayBattleScreen(roomId: String) {
     var shownPokemon by remember { mutableStateOf<TeamMemberRef?>(null) }
     var showOts by remember { mutableStateOf(false) }
     val showPokemon: (TeamMemberRef) -> Unit = { shownPokemon = it }
+    var fullCalc by remember { mutableStateOf<FullCalcRequest?>(null) }
     val html = field.html
     BoxWithConstraints(
         Modifier.fillMaxSize()
@@ -139,6 +140,8 @@ fun PlayBattleScreen(roomId: String) {
         // wide enough for the log beside the field (see liveBattleHtml), and the teams beside the actions below it
         val width = maxWidth
         val isWide = !isCompact && width >= LOG_BESIDE_MIN_WIDTH
+        // as Showdown's "Skip animation": the field as the battle is now, only while it plays a turn
+        val skipAnimations = if (field.isAnimating) field::skipAnimations else null
         Column(Modifier.fillMaxSize()) {
             BattleTopBar(
                 viewModel,
@@ -148,16 +151,18 @@ fun PlayBattleScreen(roomId: String) {
                 showLog = showLog,
                 onShowLogChange = { showLog = it },
                 onShowTeams = if (isWide) null else ({ showTeams = true }),
-                onSkipAnimations = field::skipAnimations,
                 onShowOts = { showOts = true },
+                // the Pokémon whose turn it is, else the first on the field, against the first opponent on the field
+                onOpenCalc = viewModel.calc.calcOf(isMine = true, index = -1, viewModel.currentSlotPokemonName() ?: viewModel.calc.mine.firstOrNull { it.isActive }?.key)
+                    ?.let { request -> { fullCalc = request } },
             )
             val fieldView: @Composable (Modifier) -> Unit = { modifier ->
                 if (html != null) {
                     // the end card's dialogs too: the notes, the team to add the replay to
                     val obscured = askForfeit || showTeams || shownPokemon != null || showOts ||
-                        viewModel.notesGame != null || viewModel.teamsToPick != null
+                        viewModel.notesGame != null || viewModel.teamsToPick != null || fullCalc != null
                     HtmlView(html, LIVE_BATTLE_BASE_URL, field.bridge, modifier, obscured = obscured)
-                } else Box(modifier, contentAlignment = Alignment.Center) { Waiting("Joining the battle…", Modifier) }
+                } else Box(modifier, contentAlignment = Alignment.Center) { Waiting("Joining the battle…", Modifier, showsProgress = false) }
             }
             when {
                 isCompact -> {
@@ -169,6 +174,7 @@ fun PlayBattleScreen(roomId: String) {
                             viewModel,
                             onLeave = leave,
                             wide = false,
+                            onSkipAnimations = skipAnimations,
                             modifier = Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(12.dp),
                         )
                     }
@@ -183,8 +189,11 @@ fun PlayBattleScreen(roomId: String) {
                             viewModel,
                             onLeave = leave,
                             wide = true,
+                            onSkipAnimations = skipAnimations,
                             modifier = Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState())
                                 .padding(vertical = 12.dp),
+                            // its skip button under the field, not under the log
+                            fieldWidth = FIELD_MAX_WIDTH,
                         )
                     }
                     BattleTeams(
@@ -206,6 +215,7 @@ fun PlayBattleScreen(roomId: String) {
                             viewModel,
                             onLeave = leave,
                             wide = true,
+                            onSkipAnimations = skipAnimations,
                             modifier = Modifier.width(FIELD_MAX_WIDTH).fillMaxHeight().verticalScroll(rememberScrollState())
                                 .padding(vertical = 12.dp),
                         )
@@ -229,6 +239,7 @@ fun PlayBattleScreen(roomId: String) {
                             viewModel,
                             onLeave = leave,
                             wide = true,
+                            onSkipAnimations = skipAnimations,
                             modifier = Modifier.widthIn(max = FIELD_MAX_WIDTH).fillMaxWidth().padding(vertical = 12.dp),
                         )
                     }
@@ -245,7 +256,29 @@ fun PlayBattleScreen(roomId: String) {
             )
         }
     }
-    shownPokemon?.let { ref -> TeamPokemonDialog(viewModel, ref, onDismiss = { shownPokemon = null }) }
+    shownPokemon?.let { ref ->
+        val calcPokemonName = viewModel.team(ref.isMine).getOrNull(ref.index)?.name
+        TeamPokemonDialog(
+            viewModel,
+            ref,
+            onDismiss = { shownPokemon = null },
+            // the full calc, filled from the battle, on this Pokémon against one of the other side on the field
+            onOpenCalc = viewModel.calc.calcOf(ref.isMine, ref.index, calcPokemonName)?.let { request ->
+                {
+                    shownPokemon = null
+                    showTeams = false
+                    fullCalc = request
+                }
+            },
+        )
+    }
+    fullCalc?.let { request ->
+        FullCalcDialog(viewModel.calc, request, onDismiss = { fullCalc = null }) {
+            // the time left to choose, not to forget it while calculating
+            val state = viewModel.state
+            if (!state.isEnded) TimerChip(state.timer, onToggle = { viewModel.setTimer(!state.timer.isOn) })
+        }
+    }
     val opponentSheet = viewModel.opponentSheet
     if (showOts && opponentSheet != null) {
         OtsDialog(
@@ -266,24 +299,25 @@ private fun BattleTopBar(
     showLog: Boolean,
     onShowLogChange: (Boolean) -> Unit,
     onShowTeams: (() -> Unit)?,
-    onSkipAnimations: () -> Unit,
     onShowOts: () -> Unit,
+    onOpenCalc: (() -> Unit)?,
 ) {
     val state = viewModel.state
     // no title: the field already shows the players and the turn
     Row(Modifier.fillMaxWidth().padding(end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         BackIconButton(onClick = onBack)
+        // apart from the buttons used during a turn
+        if (!state.isEnded) TextButton(onClick = onForfeit) { Text("Forfeit", color = MaterialTheme.colorScheme.error) }
         Spacer(Modifier.weight(1f))
         // the opponent's whole open team sheet at once, rather than a Pokémon at a time
         if (viewModel.opponentSheet != null) TextButton(onClick = onShowOts) { Text("OTS") }
-        // as Showdown's "Skip animation": the field as the battle is now, not to miss a turn while it plays
-        IconButton(onClick = onSkipAnimations) {
-            Icon(painterResource(Res.drawable.skip_next), contentDescription = "Skip the animations", modifier = Modifier.size(24.dp))
+        // the full damage calc, filled from the battle
+        if (onOpenCalc != null && !state.isEnded) {
+            IconButton(onClick = onOpenCalc) {
+                Icon(painterResource(Res.drawable.calculate), contentDescription = "Damage calc", modifier = Modifier.size(24.dp))
+            }
         }
-        if (!state.isEnded) {
-            TimerChip(state.timer, onToggle = { viewModel.setTimer(!state.timer.isOn) })
-            TextButton(onClick = onForfeit) { Text("Forfeit", color = MaterialTheme.colorScheme.error) }
-        }
+        if (!state.isEnded) TimerChip(state.timer, onToggle = { viewModel.setTimer(!state.timer.isOn) })
         if (onShowTeams != null) {
             IconButton(onClick = onShowTeams) {
                 Icon(painterResource(Res.drawable.pokeball_icon), contentDescription = "Show the teams", modifier = Modifier.size(24.dp))
@@ -302,7 +336,7 @@ private fun BattleTopBar(
  * turns it on, or asks to turn it off (Showdown keeps it on while the opponent wants it)
  */
 @Composable
-private fun TimerChip(timer: BattleTimer, onToggle: () -> Unit) {
+internal fun TimerChip(timer: BattleTimer, onToggle: () -> Unit) {
     var secondsLeft by remember { mutableIntStateOf(timer.secondsLeft ?: 0) }
     LaunchedEffect(timer.secondsLeftIndex, timer.isOn) {
         secondsLeft = timer.secondsLeft ?: return@LaunchedEffect

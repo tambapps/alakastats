@@ -217,4 +217,75 @@ class ShowdownBattleLogTest {
         assertEquals("psn", rillaboom.status)
         assertFalse(rillaboom.isActive)
     }
+
+    @Test
+    fun followsTheBoostsUntilTheSwitch() {
+        val state = readBattleLog(
+            start + listOf(
+                "|-unboost|p2a: Rillaboom|atk|1",
+                "|-unboost|p2b: Amoonguss|atk|1",
+                "|-boost|p1b: Zard|spa|2",
+                "|-boost|p1b: Zard|spa|6",
+                "|-setboost|p1a: Incineroar|atk|6",
+                "|-unboost|p1a: Incineroar|def|1",
+                "|-clearnegativeboost|p1a: Incineroar",
+                "|switch|p2b: Gholdengo|Gholdengo, L50|100/100",
+            )
+        )
+        assertEquals(mapOf("atk" to -1), state.field["p2a"]?.boosts)
+        // capped at +6
+        assertEquals(6, state.field["p1b"]?.boost("spa"))
+        assertEquals(mapOf("atk" to 6), state.field["p1a"]?.boosts)
+        // a Pokémon switching in has none
+        assertEquals(emptyMap(), state.field["p2b"]?.boosts)
+        val hazed = readBattleLog(start + listOf("|-boost|p1b: Zard|spa|1", "|-clearallboost"))
+        assertEquals(0, hazed.field["p1b"]?.boost("spa"))
+        // kept by a mega evolution and an Ally Switch
+        val moved = readBattleLog(
+            start + listOf(
+                "|-boost|p1b: Zard|spa|1",
+                "|detailschange|p1b: Zard|Charizard-Mega-Y, L50, M",
+                "|swap|p1b: Zard|0",
+            )
+        )
+        assertEquals(1, moved.field["p1a"]?.boost("spa"))
+        assertEquals("Charizard-Mega-Y", moved.field["p1a"]?.species)
+    }
+
+    @Test
+    fun followsTheWeatherTerrainsAndSides() {
+        val state = readBattleLog(
+            start + listOf(
+                "|-weather|SunnyDay|[from] ability: Drought|[of] p1b: Zard",
+                "|-fieldstart|move: Grassy Terrain|[from] ability: Grassy Surge|[of] p2a: Rillaboom",
+                "|-fieldstart|move: Psychic Terrain",
+                "|-fieldstart|move: Gravity",
+                "|-sidestart|p2: Opponent|Reflect",
+                "|-sidestart|p2: Opponent|move: Light Screen",
+                "|-sidestart|p1: Tambapps|move: Tailwind",
+                "|-sidestart|p1: Tambapps|Spikes",
+                "|-sidestart|p1: Tambapps|Spikes",
+                "|-sideend|p2: Opponent|Reflect",
+                "|-start|p1a: Incineroar|move: Leech Seed",
+                "|-start|p1b: Zard|Charge",
+                "|-end|p1b: Zard|Charge",
+            )
+        )
+        val conditions = state.conditions
+        assertEquals("SunnyDay", conditions.weather)
+        assertEquals("Psychic Terrain", conditions.terrain)
+        assertTrue("Gravity" in conditions.fieldConditions)
+        assertEquals(setOf("Light Screen"), conditions.side("p2").conditions)
+        assertTrue(conditions.side("p1").has("Tailwind"))
+        assertEquals(2, conditions.side("p1").spikesLayers)
+        assertEquals(setOf("Leech Seed"), state.field["p1a"]?.volatiles)
+        assertEquals(emptySet(), state.field["p1b"]?.volatiles)
+        // the Drought revealed the ability as before
+        assertEquals("Drought", state.teams.getValue("p1")[1].ability)
+        val ended = readBattleLog(
+            start + listOf("|-weather|RainDance", "|-weather|none", "|-fieldstart|move: Gravity", "|-fieldend|move: Gravity")
+        )
+        assertNull(ended.conditions.weather)
+        assertTrue(ended.conditions.fieldConditions.isEmpty())
+    }
 }

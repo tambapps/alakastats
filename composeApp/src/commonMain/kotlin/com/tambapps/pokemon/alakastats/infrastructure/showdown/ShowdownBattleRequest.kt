@@ -48,6 +48,7 @@ data class RequestSide(val name: String, val id: String, val pokemon: List<Reque
  * @property condition e.g. `120/202 par`, `0 fnt`
  * @property commanding whether it's a Tatsugiri in a Dondozo, which can't act
  * @property speed its Speed stat, without boosts, as Showdown computed it (that of its Mega once mega evolved)
+ * @property stats its stats but HP, without boosts, as Showdown computed them, by stat id (atk, def, spa, spd, spe)
  */
 data class RequestPokemon(
     val ident: String,
@@ -59,7 +60,12 @@ data class RequestPokemon(
     val moves: List<String> = emptyList(),
     val commanding: Boolean = false,
     val speed: Int? = null,
+    val stats: Map<String, Int> = emptyMap(),
 ) {
+    /** Its max HP, from its condition, null when fainted */
+    val maxHp: Int? get() = condition.substringBefore(' ').substringAfter('/', "").toIntOrNull()
+    /** Its current HP, from its condition */
+    val currentHp: Int get() = if (isFainted) 0 else condition.substringBefore(' ').substringBefore('/').toIntOrNull() ?: 0
     val name: String get() = ident.substringAfter(": ")
     val species: String get() = details.substringBefore(',').trim()
     val isFainted: Boolean get() = condition.endsWith(" fnt") || condition.startsWith("0 ") || condition == "0"
@@ -141,6 +147,9 @@ private fun JsonObject.toRequestPokemon() = RequestPokemon(
     moves = (this["moves"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.contentOrNull },
     commanding = boolean("commanding"),
     speed = ((this["stats"] as? JsonObject)?.get("spe") as? JsonPrimitive)?.intOrNull,
+    stats = (this["stats"] as? JsonObject).orEmpty().mapNotNull { (stat, value) ->
+        (value as? JsonPrimitive)?.intOrNull?.let { stat to it }
+    }.toMap(),
 )
 
 private fun JsonObject.toActiveRequest() = ActiveRequest(

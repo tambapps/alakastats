@@ -133,12 +133,16 @@ internal fun DamageCalcPokemonColumn(
             // the team next to the set's fields, to switch between its pokemon in one click. On the side of the field
             // (right of the attacker, left of the defender), mirrored like the header. The stats and the HP are next to
             // it too, the team being taller than the set's fields alone
+            // in a battle, the player's Pokémon of the battle, put on this side as they are in it
+            val battle = LocalDamageCalcBattle.current
+            val teamButtons = @Composable {
+                if (battle != null) BattlePokemonButtons(battle, state, side)
+                else if (team != null) TeamPokemonButtons(team, state, side)
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                if (team != null && !isAttacker) {
-                    TeamPokemonButtons(team, state, side)
-                }
+                if (!isAttacker) teamButtons()
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    SetFields(state, team, onPasteClick = { showPasteDialog = true })
+                    SetFields(state, side, team, onPasteClick = { showPasteDialog = true })
                     // separating the stats from the set's fields
                     Spacer(Modifier.height(8.dp))
                     StatPointsHeader(state)
@@ -152,9 +156,7 @@ internal fun DamageCalcPokemonColumn(
                     }
                     ResetBattleStateButton(state, Modifier.align(Alignment.End))
                 }
-                if (team != null && isAttacker) {
-                    TeamPokemonButtons(team, state, side)
-                }
+                if (isAttacker) teamButtons()
             }
             Text("Moves", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             state.moves.forEachIndexed { index, move ->
@@ -194,24 +196,37 @@ internal fun DamageCalcPokemonColumn(
 @Composable
 private fun SetFields(
     state: DamageCalcPokemonState,
+    side: DamageCalcSide,
     // the team whose regulation's Pokémon are suggested, all of them without
     team: Teamlytics?,
     onPasteClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        val battle = LocalDamageCalcBattle.current
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            CatalogTextField(
-                label = "Pokémon",
-                value = ChampionsDex.speciesOrNull(state.name)?.name?.value ?: state.name.value,
-                catalog = rememberPokemonCatalog(team),
-                onValueSelected = { state.pickSpecies(PokemonName(it)) },
-                modifier = Modifier.weight(1f),
-            )
-            OutlinedButton(onClick = onPasteClick, contentPadding = PaddingValues(horizontal = 12.dp)) {
-                Icon(painterResource(Res.drawable.content_paste), contentDescription = null, modifier = Modifier.size(16.dp))
-                Spacer(Modifier.width(6.dp))
-                Text("From Paste", maxLines = 1, softWrap = false)
+            if (battle != null) {
+                // the opponent's Pokémon alone, the player's being in the column of buttons; no pokepaste in a battle
+                CatalogTextField(
+                    label = "Pokémon",
+                    value = ChampionsDex.speciesOrNull(state.name)?.name?.value ?: state.name.value,
+                    catalog = rememberOpponentCatalog(battle),
+                    onValueSelected = { name -> battle.opponentNamed(name)?.let { battle.pick(side, it) } },
+                    modifier = Modifier.weight(1f),
+                )
+            } else {
+                CatalogTextField(
+                    label = "Pokémon",
+                    value = ChampionsDex.speciesOrNull(state.name)?.name?.value ?: state.name.value,
+                    catalog = rememberPokemonCatalog(team),
+                    onValueSelected = { state.pickSpecies(PokemonName(it)) },
+                    modifier = Modifier.weight(1f),
+                )
+                OutlinedButton(onClick = onPasteClick, contentPadding = PaddingValues(horizontal = 12.dp)) {
+                    Icon(painterResource(Res.drawable.content_paste), contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("From Paste", maxLines = 1, softWrap = false)
+                }
             }
         }
         // a grid of 2 columns, a field alone on its row taking the whole width
@@ -386,6 +401,16 @@ private fun TeamPokemonButtons(team: Teamlytics, state: DamageCalcPokemonState, 
     Column(verticalArrangement = Arrangement.spacedBy(TEAM_BUTTONS_SPACING)) {
         team.pokePaste.pokemons.forEach { pokemon ->
             TeamPokemonButton(pokemon, state, side, TEAM_SPRITE_SIZE, Modifier.size(TEAM_SPRITE_SIZE + 8.dp))
+        }
+    }
+}
+
+/** One button per Pokémon of the player in the battle, putting it on [side] */
+@Composable
+private fun BattlePokemonButtons(battle: DamageCalcBattle, state: DamageCalcPokemonState, side: DamageCalcSide) {
+    Column(verticalArrangement = Arrangement.spacedBy(TEAM_BUTTONS_SPACING)) {
+        battle.myPokemon.forEach { pokemon ->
+            BattlePokemonButton(battle, pokemon, state, side, TEAM_SPRITE_SIZE, Modifier.size(TEAM_SPRITE_SIZE + 8.dp))
         }
     }
 }

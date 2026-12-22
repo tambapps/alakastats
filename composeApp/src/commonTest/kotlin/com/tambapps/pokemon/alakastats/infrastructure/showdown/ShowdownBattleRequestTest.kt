@@ -39,6 +39,10 @@ class ShowdownBattleRequestTest {
         assertEquals("Fake Out", request.active[0].moves[0].name)
         // the Speed of the player's Pokémon, for its dialog
         assertEquals(100, request.side.pokemon[0].speed)
+        // all its stats and HP, for the damage calc
+        assertEquals(mapOf("atk" to 100, "def" to 100, "spa" to 100, "spd" to 100, "spe" to 100), request.side.pokemon[0].stats)
+        assertEquals(100, request.side.pokemon[0].maxHp)
+        assertEquals(100, request.side.pokemon[0].currentHp)
         assertTrue(request.active[0].moves[1].disabled)
         assertEquals(0, request.active[0].moves[1].pp)
         assertNull(request.active[0].megaEvolution)

@@ -91,7 +91,7 @@ private val PlayBattleViewModel.opponentSide get() = if ((mySide ?: "p1") == "p1
  * The player's team is the request's, the Pokémon they brought with their exact HP, with what the battle revealed of
  * them; the opponent's all those team preview showed
  */
-private fun PlayBattleViewModel.team(isMine: Boolean): List<TeamPokemon> {
+internal fun PlayBattleViewModel.team(isMine: Boolean): List<TeamPokemon> {
     val mySide = mySide ?: "p1"
     if (!isMine) return state.teams[opponentSide].orEmpty()
     val seen = state.teams[mySide].orEmpty()
@@ -127,9 +127,10 @@ private fun TeamSection(title: String, team: List<TeamPokemon>, exactHp: Boolean
 /**
  * All that is known of a Pokémon of the teams: its HP and status, then its team sheet (the player's own team, the
  * opponent's open team sheet) or else what the battle revealed (moves used, item, ability)
+ * @param onOpenCalc opens the damage calc on this Pokémon, with its nickname, null when it can't yet
  */
 @Composable
-fun TeamPokemonDialog(viewModel: PlayBattleViewModel, ref: TeamMemberRef, onDismiss: () -> Unit) {
+fun TeamPokemonDialog(viewModel: PlayBattleViewModel, ref: TeamMemberRef, onDismiss: () -> Unit, onOpenCalc: ((String?) -> Unit)?) {
     val pokemon = viewModel.team(ref.isMine).getOrNull(ref.index) ?: return
     val sheets = if (ref.isMine) viewModel.mySheet else viewModel.state.sheets[viewModel.opponentSide].orEmpty()
     // the player's Pokémon always have one: Showdown's request's, without the nature
@@ -138,6 +139,7 @@ fun TeamPokemonDialog(viewModel: PlayBattleViewModel, ref: TeamMemberRef, onDism
     AlertDialog(
         onDismissRequest = onDismiss,
         confirmButton = { TextButton(onClick = onDismiss) { Text("Close") } },
+        dismissButton = onOpenCalc?.let { open -> { TextButton(onClick = { open(pokemon.name) }) { Text("Damage calc") } } },
         title = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 PokemonSprite(PokemonName(species), Modifier.size(56.dp))

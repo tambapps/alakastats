@@ -21,6 +21,9 @@ const val LIVE_BATTLE_BASE_URL = "$SHOWDOWN_CLIENT/"
 private const val HIDE_LOG_CLASS = "hide-log"
 // what the page posts once its battle exists, to be given the lines that came since it was built
 private const val READY_MESSAGE = "battle-ready"
+// what the page posts when its battle starts playing lines, and when it played them all
+private const val ANIMATING_MESSAGE = "animating"
+private const val CAUGHT_UP_MESSAGE = "caught-up"
 // what the page posts, followed by the command, when one of Showdown's buttons in the log is clicked
 private const val SEND_PREFIX = "send:"
 // the commands of Showdown's buttons the app sends for the page, those answering the open team sheets request
@@ -92,15 +95,29 @@ ${SHOWDOWN_SCRIPTS.joinToString("\n") { """<script src="$SHOWDOWN_CLIENT/$it"></
   });
   // mutes the music and the sound effects
   battle.setMute(true);
+  // fast animations, as Showdown's "Fast" speed (replay-embed.js's)
+  battle.messageShownTime = 1;
+  battle.messageFadeTime = 50;
+  battle.scene.updateAcceleration();
   ${viewpoint?.let { "battle.setViewpoint(${JsonPrimitive(it)});" }.orEmpty()}
   // what happened so far, at once, as Showdown's client does when joining a battle, then the lines to come animated
   battle.seekTurn(Infinity, true);
   battle.play();
+  // tells the app when the field is playing lines and when it caught up, for its button skipping them
+  var wasAnimating = null;
+  function postAnimating() {
+    var animating = !battle.atQueueEnd;
+    if (animating === wasAnimating) return;
+    wasAnimating = animating;
+    postToApp(animating ? '$ANIMATING_MESSAGE' : '$CAUGHT_UP_MESSAGE');
+  }
+  battle.subscribe(postAnimating);
 
   // catchUp: shows the lines at once rather than animated, for those that came while the page was loading
   function addLines(lines, catchUp) {
     for (var i = 0; i < lines.length; i++) battle.add(lines[i]);
     if (catchUp) battle.seekTurn(Infinity, true);
+    postAnimating();
   }
   // Showdown's buttons in the log (open team sheets) send a command, which the app sends for them
   document.addEventListener('click', function (event) {
@@ -110,6 +127,7 @@ ${SHOWDOWN_SCRIPTS.joinToString("\n") { """<script src="$SHOWDOWN_CLIENT/$it"></
     postToApp('$SEND_PREFIX' + button.value);
   });
   postToApp('$READY_MESSAGE');
+  postAnimating();
 </script>
 </body>
 </html>
@@ -155,10 +173,16 @@ class LiveBattleField(
             // what changed while it was loading, at once: a page loaded again mustn't replay the turns since
             applyShowLog()
             addNewLines(catchUp = true)
+        } else if (message == ANIMATING_MESSAGE || message == CAUGHT_UP_MESSAGE) {
+            isAnimating = message == ANIMATING_MESSAGE
         } else if (message.startsWith(SEND_PREFIX)) {
             message.removePrefix(SEND_PREFIX).takeIf { it in FIELD_COMMANDS }?.let(onCommand)
         }
     }
+
+    /** Whether the field is playing lines, which [skipAnimations] skips */
+    var isAnimating by mutableStateOf(false)
+        private set
 
     /** Skips the animations going on, to the battle as it is now */
     fun skipAnimations() {
@@ -170,6 +194,7 @@ class LiveBattleField(
         if (log.generation != generation || html == null) {
             generation = log.generation
             isReady = false
+            isAnimating = false
             linesInHtml = lines.size
             linesInPage = 0
             html = liveBattleHtml(roomId, lines.filterNot(::isAppOnlyBattleLine), viewpoint, dark, showLog)

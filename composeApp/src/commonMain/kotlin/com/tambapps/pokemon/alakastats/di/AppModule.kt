@@ -126,6 +126,7 @@ import org.koin.dsl.module
 import com.tambapps.pokemon.alakastats.infrastructure.showdown.ShowdownClient
 import com.tambapps.pokemon.alakastats.infrastructure.showdown.ShowdownRatingsClient
 import com.tambapps.pokemon.alakastats.ui.screen.play.BattleReplaySaver
+import com.tambapps.pokemon.alakastats.ui.screen.play.BattleCalcMemory
 import com.tambapps.pokemon.alakastats.ui.screen.play.PlayBattleViewModel
 import com.tambapps.pokemon.alakastats.ui.screen.play.PlayViewModel
 import io.ktor.client.HttpClient
@@ -253,7 +254,11 @@ val appModules = listOf(module {
     singleOf(::ShowdownRatingsClient)
     factoryOf(::PlayViewModel)
     single { BattleReplaySaver(get(), get(), get()) }
-    factory { (roomId: String) -> PlayBattleViewModel(roomId, get(), get(), get()) }
+    // the spreads assumed for the opponents' Pokémon, kept from a game to the next of a best-of set
+    single { BattleCalcMemory() }
+    factory { (roomId: String) ->
+        PlayBattleViewModel(roomId, get(), get(), get(), get<PresetSetRepository>(), get<TeamlyticsRepository>(), get())
+    }
     factory { LadderViewModel(get()) }
     factory { ChampionsUsageViewModel(get(), get()) }
     factory { (id: String) -> PokemonUsageViewModel(id, get(), get()) }

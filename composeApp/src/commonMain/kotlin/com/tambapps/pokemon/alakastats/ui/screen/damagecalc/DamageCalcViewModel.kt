@@ -7,7 +7,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.tambapps.pokemon.Gender
 import com.tambapps.pokemon.Nature
 import com.tambapps.pokemon.PokemonName
 import com.tambapps.pokemon.alakastats.domain.model.PresetSets
@@ -15,14 +14,10 @@ import com.tambapps.pokemon.alakastats.domain.repository.PresetSetRepository
 import kotlinx.coroutines.launch
 import com.tambapps.pokemon.champions.data.Ability
 import com.tambapps.pokemon.alakastats.ui.util.VoidSignal
-import com.tambapps.pokemon.champions.data.ChampionsCalcException
-import com.tambapps.pokemon.champions.data.MoveCategory
 import com.tambapps.pokemon.champions.engine.BattleFormat
 import com.tambapps.pokemon.champions.engine.Battlefield
-import com.tambapps.pokemon.champions.engine.DamageCalculator
 import com.tambapps.pokemon.champions.engine.Terrain
 import com.tambapps.pokemon.champions.engine.Weather
-import com.tambapps.pokemon.champions.engine.effectiveTypeOf
 import com.tambapps.pokemon.champions.engine.terrainSetOnField
 import com.tambapps.pokemon.champions.engine.weatherSetOnField
 
@@ -80,6 +75,32 @@ class DamageCalcViewModel(
         // like the source calculator when loading the pokemons
         onAbilityChange(attacker, isAbilityChange = true)
         onAbilityChange(defender, isAbilityChange = true)
+    }
+
+    /**
+     * Opens the calc on two Pokémon of a battle and its field, the move of the attacker at [moveIndex] selected. The
+     * Pokémon are the battle's own states, so that what is changed here stays in the battle's calc. The field set by
+     * their abilities is the battle's: their abilities changing don't change it
+     */
+    fun loadBattle(attacker: DamageCalcPokemonState, defender: DamageCalcPokemonState, field: Battlefield, moveIndex: Int) {
+        this.attacker = attacker
+        this.defender = defender
+        this.field = field
+        selectMove(DamageCalcSide.ATTACKER, moveIndex)
+    }
+
+    /**
+     * Puts another Pokémon of the battle on [side], [field] being the battle's between it and the other one, see
+     * [loadBattle]. Picking the other side's Pokémon swaps them
+     */
+    fun loadBattlePokemon(side: DamageCalcSide, pokemon: DamageCalcPokemonState, field: (attacker: DamageCalcPokemonState, defender: DamageCalcPokemonState) -> Battlefield) {
+        val (newAttacker, newDefender) = when {
+            side == DamageCalcSide.ATTACKER && pokemon === defender -> defender to attacker
+            side == DamageCalcSide.ATTACKER -> pokemon to defender
+            pokemon === attacker -> defender to attacker
+            else -> attacker to pokemon
+        }
+        loadBattle(newAttacker, newDefender, field(newAttacker, newDefender), moveIndex = 0)
     }
 
     /**
@@ -187,56 +208,7 @@ class DamageCalcViewModel(
         // the field as seen by the pokemon using the move: its own side is the attacker side
         val calcField = if (side == DamageCalcSide.ATTACKER) field
         else field.copy(attackerSide = field.defenderSide, defenderSide = field.attackerSide)
-        val (userGender, targetGender) = rivalryGenders(user, target)
-        val userPokemon = user.toBattlePokemon()?.copy(gender = userGender)
-            ?: return DamageCalcResult.Error("${user.form.pretty} isn't a Champions Pokemon")
-        val targetPokemon = target.toBattlePokemon()?.copy(gender = targetGender)
-            ?: return DamageCalcResult.Error("${target.form.pretty} isn't a Champions Pokemon")
-        val moveName = user.moves.getOrNull(moveIndex)?.takeIf { it.isNotBlank() }
-            ?: return DamageCalcResult.Error("Select a move")
-        val move = user.championsMove(moveIndex)
-            ?: return DamageCalcResult.Error("$moveName isn't a Champions move")
-        if (move.category == MoveCategory.STATUS) {
-            return DamageCalcResult.Error("${move.name.value} is a status move")
-        }
-        return try {
-            val damage = DamageCalculator.calculateMove(
-                attacker = userPokemon,
-                defender = targetPokemon,
-                moveUse = user.moveUse(
-                    index = moveIndex,
-                    // Counter-like moves return the target's move, with the target's settings for it
-                    counteredMove = target.moveUse(user.counteredMoveIndex(moveIndex)),
-                )!!,
-                field = calcField,
-                hits = user.hitCount(moveIndex),
-            )
-            DamageCalcResult.Success(
-                attacker = userPokemon,
-                defender = targetPokemon,
-                move = move,
-                moveType = effectiveTypeOf(move, userPokemon, calcField),
-                damage = damage,
-            )
-        } catch (e: ChampionsCalcException) {
-            DamageCalcResult.Error(e.message ?: "Couldn't run the calc")
-        }
-    }
-
-    /**
-     * The genders of the pokemon using the move and its target. The source calculator's Rivalry setting relates the
-     * Rivalry pokemon's gender to its target's, while the engine takes genders: genderless unless a Rivalry setting is
-     * on (the user's one first, as only the user's Rivalry affects its damage)
-     */
-    private fun rivalryGenders(user: DamageCalcPokemonState, target: DamageCalcPokemonState): Pair<Gender, Gender> {
-        val relation = listOf(user, target)
-            .firstOrNull { it.resolvedAbility == Ability.RIVALRY && it.rivalry != RivalryRelation.OFF }
-            ?.rivalry
-        return when (relation) {
-            RivalryRelation.SAME -> Gender.MALE to Gender.MALE
-            RivalryRelation.OPPOSITE -> Gender.MALE to Gender.FEMALE
-            RivalryRelation.OFF, null -> Gender.ASEXUAL to Gender.ASEXUAL
-        }
+        return calcMoveResult(user, target, moveIndex, calcField)
     }
 
     fun pokemonState(side: DamageCalcSide) = when (side) {

@@ -12,6 +12,8 @@ import com.tambapps.pokemon.alakastats.domain.model.Format
 import com.tambapps.pokemon.alakastats.domain.model.Pokedex
 import com.tambapps.pokemon.alakastats.domain.model.TeamlyticsPreview
 import com.tambapps.pokemon.alakastats.domain.repository.PokedexRepository
+import com.tambapps.pokemon.alakastats.domain.repository.PresetSetRepository
+import com.tambapps.pokemon.alakastats.domain.repository.TeamlyticsRepository
 import com.tambapps.pokemon.alakastats.infrastructure.showdown.BattleChoice
 import com.tambapps.pokemon.alakastats.infrastructure.showdown.BattleRequest
 import com.tambapps.pokemon.alakastats.infrastructure.showdown.ShowdownBattleLog
@@ -45,7 +47,13 @@ class PlayBattleViewModel(
     private val client: ShowdownClient,
     private val pokedexRepository: PokedexRepository,
     private val replaySaver: BattleReplaySaver,
+    presetSetRepository: PresetSetRepository,
+    teamlyticsRepository: TeamlyticsRepository,
+    calcMemory: BattleCalcMemory,
 ) : ViewModel() {
+
+    /** The damage calc of the battle, filled from it */
+    val calc = BattleCalc(calcMemory)
 
     /**
      * The replays of the games ended: this game's, after the previous games' of its best-of set, in the set's order.
@@ -76,8 +84,23 @@ class PlayBattleViewModel(
         private set
     var pendingMove by mutableStateOf<PendingMove?>(null)
         private set
-    /** Whether the Pokémon of the current slot mega evolves with the move picked */
-    var megaEvolve by mutableStateOf(false)
+    private var megaEvolveState by mutableStateOf(false)
+    /**
+     * Whether the Pokémon of the current slot mega evolves with the move picked. The player turning it on or off shows
+     * it mega evolved or not in the calc, which stays so once the choice is made, until it mega evolves
+     */
+    var megaEvolve: Boolean
+        get() = megaEvolveState
+        set(value) {
+            megaEvolveState = value
+            calc.setMegaPreview(currentSlotPokemonName(), value)
+        }
+
+    /** The nickname of the Pokémon whose choice is being made, null when there's none */
+    fun currentSlotPokemonName(): String? {
+        val turn = turnChoices ?: return null
+        return turn.currentSlot?.let { turn.request.side.pokemon.getOrNull(it)?.name }
+    }
 
     /** The index of the line of the request the choice was sent for: the player waits for the opponent */
     private var answeredRequestIndex by mutableStateOf(-1)
@@ -146,7 +169,15 @@ class PlayBattleViewModel(
         viewModelScope.launch {
             client.battleLog(roomId).collect { log -> if (log != null) onLog(log) }
         }
-        viewModelScope.launch { pokedex = pokedexRepository.getPokedex().getOrNull() }
+        viewModelScope.launch {
+            val loaded = pokedexRepository.getPokedex().getOrNull()
+            pokedex = loaded
+            if (loaded != null) calc.onItemNamesLoaded { id -> loaded.item(ItemName(id))?.name?.en }
+        }
+        viewModelScope.launch { presetSetRepository.get().onRight(calc::onPresetSetsLoaded) }
+        client.teamIdOf(roomId)?.let { teamId ->
+            viewModelScope.launch { teamlyticsRepository.get(teamId).onRight { calc.onTeamLoaded(it.pokePaste.pokemons) } }
+        }
         viewModelScope.launch {
             replaySaver.games.collect { games ->
                 val game = games[roomId]
@@ -166,6 +197,7 @@ class PlayBattleViewModel(
         log = newLog
         val newState = readBattleLog(newLog.lines)
         state = newState
+        calc.update(newState, mySide, opponentName)
         if (isRestart) {
             answeredRequestIndex = -1
             answeredAtLine = -1
@@ -187,7 +219,8 @@ class PlayBattleViewModel(
     private fun startRequest(request: BattleRequest?) {
         teamOrder = emptyList()
         pendingMove = null
-        megaEvolve = false
+        // the calc keeps showing the Mega chosen until it evolves
+        megaEvolveState = false
         turnChoices = request
             ?.takeIf { it.kind == BattleRequest.Kind.MOVE || it.kind == BattleRequest.Kind.FORCE_SWITCH }
             ?.let(TurnChoices::of)
@@ -326,7 +359,7 @@ class PlayBattleViewModel(
     /** Back to the choice of the previous Pokémon of the turn */
     fun previousSlot() {
         pendingMove = null
-        megaEvolve = false
+        megaEvolveState = false
         turnChoices = turnChoices?.back()
     }
 
@@ -335,7 +368,7 @@ class PlayBattleViewModel(
     private fun choose(choice: BattleChoice) {
         val turn = turnChoices?.choose(choice) ?: return
         pendingMove = null
-        megaEvolve = false
+        megaEvolveState = false
         turnChoices = turn
         if (turn.isComplete) send(turn.command())
     }

@@ -29,6 +29,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.tambapps.pokemon.MoveName
 import com.tambapps.pokemon.PokemonName
@@ -52,9 +53,32 @@ import com.tambapps.pokemon.alakastats.ui.service.PokemonSprite
  * opponent, and the result at the end
  * @param onLeave goes back to the lobby once the battle ended
  * @param wide whether to put the moves and the switches side by side
+ * @param onSkipAnimations skips the turn the field is playing, null when it plays none: a button in the top corner,
+ * over the actions rather than above them, not to move them each turn
+ * @param fieldWidth the width of the field above the actions when they are wider (the log beside the field), for that
+ * button to be under the field
  */
 @Composable
-fun BattleActions(viewModel: PlayBattleViewModel, onLeave: () -> Unit, wide: Boolean, modifier: Modifier = Modifier) {
+fun BattleActions(
+    viewModel: PlayBattleViewModel,
+    onLeave: () -> Unit,
+    wide: Boolean,
+    onSkipAnimations: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+    fieldWidth: Dp? = null,
+) {
+    Box(modifier) {
+        BattleActionsContent(viewModel, onLeave, wide, Modifier.fillMaxWidth())
+        if (onSkipAnimations != null) {
+            Box(if (fieldWidth != null) Modifier.width(fieldWidth) else Modifier.fillMaxWidth()) {
+                TextButton(onClick = onSkipAnimations, modifier = Modifier.align(Alignment.TopEnd)) { Text("Skip animation") }
+            }
+        }
+    }
+}
+
+@Composable
+private fun BattleActionsContent(viewModel: PlayBattleViewModel, onLeave: () -> Unit, wide: Boolean, modifier: Modifier) {
     val state = viewModel.state
     val request = state.request
     Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -66,10 +90,10 @@ fun BattleActions(viewModel: PlayBattleViewModel, onLeave: () -> Unit, wide: Boo
         }
         when {
             state.isEnded -> BattleEnd(viewModel, onLeave)
-            request == null -> Waiting("Waiting for the battle to start…", Modifier.fillMaxWidth())
-            viewModel.isSending -> Waiting("Sending…", Modifier.fillMaxWidth())
+            request == null -> Waiting("Waiting for the battle to start…", Modifier.fillMaxWidth(), showsProgress = false)
+            viewModel.isSending -> Waiting("Sending…", Modifier.fillMaxWidth(), showsProgress = false)
             viewModel.isWaiting -> {
-                Waiting("Waiting for the opponent…", Modifier.fillMaxWidth())
+                Waiting("Waiting for the opponent…", Modifier.fillMaxWidth(), showsProgress = false)
                 val canUndo = request.kind != BattleRequest.Kind.WAIT && !request.noCancel
                 if (canUndo) {
                     OutlinedButton(onClick = viewModel::undo, modifier = Modifier.align(Alignment.CenterHorizontally)) {
@@ -99,7 +123,7 @@ private fun BattleEnd(viewModel: PlayBattleViewModel, onLeave: () -> Unit) {
         if (nextGame != null) {
             if (nextGame.command != null) {
                 Button(onClick = viewModel::readyForNextGame) { Text("Ready for the next game") }
-            } else Waiting("Waiting for the opponent to be ready…", Modifier.fillMaxWidth())
+            } else Waiting("Waiting for the opponent to be ready…", Modifier.fillMaxWidth(), showsProgress = false)
         }
         OutlinedButton(onClick = onLeave) { Text("Back to the lobby") }
     }
