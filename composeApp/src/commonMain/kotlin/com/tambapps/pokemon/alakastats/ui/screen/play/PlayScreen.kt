@@ -273,7 +273,7 @@ private fun FormatLine(format: Format, viewModel: PlayViewModel) {
             }
         }
         Text("Best of 3", Modifier.padding(end = 8.dp))
-        Switch(checked = viewModel.bestOf3, onCheckedChange = { viewModel.bestOf3 = it })
+        Switch(checked = viewModel.bestOf3, onCheckedChange = viewModel::changeBestOf3)
     }
 }
 

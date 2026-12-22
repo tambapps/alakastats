@@ -72,7 +72,14 @@ class PlayViewModel(
         private set
     var isLoadingTeam by mutableStateOf(false)
         private set
-    var bestOf3 by mutableStateOf(false)
+    /** Whether the matches searched are best of 3, kept between launches */
+    var bestOf3 by mutableStateOf(AppPreferences().playBestOf3)
+        private set
+
+    fun changeBestOf3(bestOf3: Boolean) {
+        this.bestOf3 = bestOf3
+        viewModelScope.launch { preferences.update { it.copy(playBestOf3 = bestOf3) } }
+    }
 
     /** Whether the search may match the user with a bot, kept between launches */
     var allowBots by mutableStateOf(AppPreferences().playAllowBots)
@@ -122,7 +129,11 @@ class PlayViewModel(
 
     init {
         viewModelScope.launch { client.popups.collect { popup = it } }
-        viewModelScope.launch { allowBots = preferences.get().playAllowBots }
+        viewModelScope.launch {
+            val saved = preferences.get()
+            allowBots = saved.playAllowBots
+            bestOf3 = saved.playBestOf3
+        }
         client.connect()
     }
 
