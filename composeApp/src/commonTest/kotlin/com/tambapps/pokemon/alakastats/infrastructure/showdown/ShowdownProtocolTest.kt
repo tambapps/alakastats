@@ -30,6 +30,11 @@ class ShowdownProtocolTest {
         // a voiced user's name starts with their rank
         assertEquals(ShowdownUser("Someone", true), parseUpdateUser("|updateuser|+Someone|1|1|{}"))
         assertNull(parseUpdateUser("|challstr|4|abc"))
+        // whether the ladder may match them with a bot, from the settings
+        assertEquals(
+            ShowdownUser("Tambapps", true, allowsLadderBots = true),
+            parseUpdateUser("|updateuser| Tambapps|1|102|{\"blockChallenges\":false,\"allowLadderBots\":true,\"hideLogins\":false}"),
+        )
     }
 
     @Test

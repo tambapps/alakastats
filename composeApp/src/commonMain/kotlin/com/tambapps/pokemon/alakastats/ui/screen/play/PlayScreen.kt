@@ -20,7 +20,10 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import alakastats.composeapp.generated.resources.Res
 import alakastats.composeapp.generated.resources.showdown
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ElevatedCard
+import androidx.compose.ui.semantics.Role
 import androidx.compose.material3.Icon
 import org.jetbrains.compose.resources.painterResource
 import androidx.compose.material3.LocalContentColor
@@ -286,6 +289,19 @@ private fun SearchCard(viewModel: PlayViewModel, search: ShowdownSearch, modifie
         }
     } else {
         val isStarting = viewModel.isStartingSearch
+        // as Showdown's /allowbots, kept for the next searches
+        Row(
+            modifier.toggleable(
+                value = viewModel.allowBots,
+                enabled = !isStarting,
+                role = Role.Checkbox,
+                onValueChange = viewModel::changeAllowBots,
+            ),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Checkbox(checked = viewModel.allowBots, onCheckedChange = null, enabled = !isStarting)
+            Text("Allow matches against bots", Modifier.padding(start = 8.dp))
+        }
         Button(
             onClick = viewModel::searchMatch,
             enabled = !isStarting && viewModel.selectedTeam != null && !viewModel.isLoadingTeam && viewModel.formatId != null,

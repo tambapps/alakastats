@@ -9,6 +9,8 @@ import com.tambapps.pokemon.alakastats.domain.model.Teamlytics
 import com.tambapps.pokemon.alakastats.domain.model.TeamlyticsPreview
 import com.tambapps.pokemon.alakastats.domain.usecase.ManageTeamlyticsListUseCase
 import com.tambapps.pokemon.alakastats.infrastructure.cloud.ShareRole
+import com.tambapps.pokemon.alakastats.infrastructure.preferences.AppPreferences
+import com.tambapps.pokemon.alakastats.infrastructure.preferences.AppPreferencesRepository
 import com.tambapps.pokemon.alakastats.infrastructure.showdown.ShowdownClient
 import com.tambapps.pokemon.alakastats.infrastructure.showdown.ShowdownRating
 import com.tambapps.pokemon.alakastats.infrastructure.showdown.ShowdownRatingsClient
@@ -39,6 +41,7 @@ class PlayViewModel(
     private val teamsUseCase: ManageTeamlyticsListUseCase,
     private val syncService: TeamSyncService,
     private val ratingsClient: ShowdownRatingsClient,
+    private val preferences: AppPreferencesRepository,
 ) : ViewModel() {
 
     val status: StateFlow<ShowdownStatus> = client.status
@@ -70,6 +73,15 @@ class PlayViewModel(
     var isLoadingTeam by mutableStateOf(false)
         private set
     var bestOf3 by mutableStateOf(false)
+
+    /** Whether the search may match the user with a bot, kept between launches */
+    var allowBots by mutableStateOf(AppPreferences().playAllowBots)
+        private set
+
+    fun changeAllowBots(allow: Boolean) {
+        allowBots = allow
+        viewModelScope.launch { preferences.update { it.copy(playAllowBots = allow) } }
+    }
 
     /** Whether the search was asked and Showdown hasn't answered yet: it checks the team first */
     var isStartingSearch by mutableStateOf(false)
@@ -110,6 +122,7 @@ class PlayViewModel(
 
     init {
         viewModelScope.launch { client.popups.collect { popup = it } }
+        viewModelScope.launch { allowBots = preferences.get().playAllowBots }
         client.connect()
     }
 
@@ -184,7 +197,7 @@ class PlayViewModel(
                             merge(client.search.filter { it.isSearching }, client.popups, client.battleStarts).first()
                         }
                     }
-                    if (!client.search(formatId, team.pokePaste.toShowdownPackedTeam(), team.id)) {
+                    if (!client.search(formatId, team.pokePaste.toShowdownPackedTeam(), team.id, allowBots)) {
                         answer.cancel()
                         popup = "Not connected to Showdown"
                     } else answer.await()

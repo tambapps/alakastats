@@ -16,6 +16,8 @@ data class AppPreferences(
     val speedTiersColumns: List<String>? = null,
     /** in the speed tiers, the Megas are listed */
     val speedTiersIncludeMegas: Boolean = true,
+    /** the matches searched on Showdown may be against a bot, as Showdown's /allowbots: yes by default, unlike there */
+    val playAllowBots: Boolean = true,
 )
 
 class AppPreferencesRepository(private val store: KStore<AppPreferences>) {

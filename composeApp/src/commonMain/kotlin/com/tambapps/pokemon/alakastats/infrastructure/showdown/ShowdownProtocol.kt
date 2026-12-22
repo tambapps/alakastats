@@ -20,8 +20,10 @@ data class ShowdownMessage(val roomId: String, val lines: List<String>)
 /**
  * The user Showdown says the connection is
  * @param isNamed false for a guest, true once logged in with a name
+ * @param allowsLadderBots whether the ladder's search may match the user with a bot (`/allowbots`, `/blockbots`): no
+ * for each new connection
  */
-data class ShowdownUser(val name: String, val isNamed: Boolean)
+data class ShowdownUser(val name: String, val isNamed: Boolean, val allowsLadderBots: Boolean = false)
 
 /**
  * Parses what Showdown sends in a websocket frame: an optional `>roomid` line, then the room's lines
@@ -35,14 +37,16 @@ fun parseShowdownMessage(data: String): ShowdownMessage {
 
 /**
  * The user of an `|updateuser|USER|NAMED|AVATAR|SETTINGS` line, null for another line. USER starts with the user's
- * rank, a space for most of them
+ * rank, a space for most of them. SETTINGS is JSON, e.g. `{"allowLadderBots":true,…}`
  */
 fun parseUpdateUser(line: String): ShowdownUser? {
     if (!line.startsWith("|updateuser|")) return null
     val parts = line.split('|')
     val user = parts.getOrNull(2)?.trim() ?: return null
     val name = if (user.firstOrNull()?.isLetterOrDigit() == false) user.drop(1).trim() else user
-    return ShowdownUser(name, parts.getOrNull(3) == "1")
+    val settings = runCatching { Json.parseToJsonElement(parts.drop(5).joinToString("|")) }.getOrNull() as? JsonObject
+    val allowsLadderBots = (settings?.get("allowLadderBots") as? JsonPrimitive)?.booleanOrNull == true
+    return ShowdownUser(name, parts.getOrNull(3) == "1", allowsLadderBots)
 }
 
 /**

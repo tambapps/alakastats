@@ -219,12 +219,20 @@ class ShowdownClient(
     /**
      * Looks for a match of the format with the team
      * @param packedTeam the team in Showdown's packed format, see [toShowdownPackedTeam]
+     * @param allowBots whether the ladder may match the user with a bot, set with `/allowbots` or `/blockbots` when
+     * Showdown's setting differs (it refuses to set it to what it already is)
      * @return false when not connected
      */
-    suspend fun search(formatId: String, packedTeam: String, teamId: Uuid?): Boolean {
+    suspend fun search(formatId: String, packedTeam: String, teamId: Uuid?, allowBots: Boolean): Boolean {
         searchedTeam = packedTeam
         searchedTeamId = teamId
-        return send("", "/utm $packedTeam") && send("", "/search $formatId")
+        val allowsBots = (status.value as? ShowdownStatus.Connected)?.user?.allowsLadderBots == true
+        val botsCommand = when {
+            allowBots == allowsBots -> null
+            allowBots -> "/allowbots"
+            else -> "/blockbots"
+        }
+        return (botsCommand == null || send("", botsCommand)) && send("", "/utm $packedTeam") && send("", "/search $formatId")
     }
 
     /**
