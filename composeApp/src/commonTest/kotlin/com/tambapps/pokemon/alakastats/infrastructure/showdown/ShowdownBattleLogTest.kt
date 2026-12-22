@@ -101,8 +101,9 @@ class ShowdownBattleLogTest {
 
     @Test
     fun recognizesTheRoomOfABestOfSet() {
-        assertTrue(isBestOfSetInit(ShowdownMessage("battle-gen9vgcbo3-1", listOf("|init|battle", "|title|[Gen 9] VGC (Bo3) (Best-of-3)"))))
-        assertFalse(isBestOfSetInit(ShowdownMessage("battle-gen9vgcbo3-2", listOf("|init|battle", "|title|Tambapps vs. Opponent"))))
+        // titled with the players' names as its games are
+        assertTrue(isBestOfSetInit(ShowdownMessage("game-bestof3-gen9championsvgc2026regmbbo3-1", listOf("|init|battle", "|title|Tambapps vs. Opponent"))))
+        assertFalse(isBestOfSetInit(ShowdownMessage("battle-gen9championsvgc2026regmbbo3-2", listOf("|init|battle", "|title|Tambapps vs. Opponent"))))
     }
 
     private val preview = listOf(

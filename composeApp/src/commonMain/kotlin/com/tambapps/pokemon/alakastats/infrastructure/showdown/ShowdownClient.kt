@@ -494,8 +494,9 @@ class ShowdownClient(
             _battleRooms.update { it - message.roomId }
             bestOfRooms = bestOfRooms - message.roomId
         }
-        // not the room's end, once left
-        if (message.roomId.startsWith("battle-") && message.roomId !in bestOfRooms && !isRoomDeinit(message)) {
+        // not the room's end, nor what follows leaving it (e.g. "|l|", the user leaving), which would bring back a log
+        // without the battle's start: a battle showing nothing, never ending
+        if (message.roomId in _battleRooms.value && !isRoomDeinit(message)) {
             keepBattleLines(message)
         }
         _messages.tryEmit(message)
