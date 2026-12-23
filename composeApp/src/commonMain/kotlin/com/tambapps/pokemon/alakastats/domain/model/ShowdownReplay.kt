@@ -112,7 +112,8 @@ data class ShowdownBotCheck(
  * @param broughtPokemons Pokémon all brought by a player, those as lead among the first 2 that went on the field
  * @param userName a part of a player's name, whatever its case
  * @param minRating the battle's minimum rating: the replays without one are left out
- * @param winnerOnly whether the player meeting the criteria must be the winner, e.g. to see what won
+ * @param gameOutcome whether the player meeting the criteria must have won (WIN) or lost (LOOSE), e.g. to see what won
+ * or how a team lost: the replays without a winner are left out. UNKNOWN isn't a choice: it is taken as no outcome
  * @param noBots whether the replays with a bot are left out, whichever player it is
  */
 data class ShowdownReplayFilters(
@@ -120,11 +121,13 @@ data class ShowdownReplayFilters(
     val broughtPokemons: List<PokemonFilter> = emptyList(),
     val userName: String? = null,
     val minRating: Int? = null,
-    val winnerOnly: Boolean = false,
+    val gameOutcome: GameOutcome? = null,
     val noBots: Boolean = false,
 ) {
+    private val outcome get() = gameOutcome?.takeIf { it != GameOutcome.UNKNOWN }
+
     private val hasPlayerCriteria get() =
-        teamPokemons.isNotEmpty() || broughtPokemons.isNotEmpty() || !userName.isNullOrBlank() || winnerOnly
+        teamPokemons.isNotEmpty() || broughtPokemons.isNotEmpty() || !userName.isNullOrBlank() || outcome != null
 
     val isEmpty get() = !hasPlayerCriteria && minRating == null && !noBots
 
@@ -133,8 +136,11 @@ data class ShowdownReplayFilters(
         if (minRating != null && (replay.rating ?: return false) < minRating) return false
         if (noBots && replay.players.any { toShowdownUserId(it.name.value) in bots }) return false
         if (!hasPlayerCriteria) return true
-        val players = if (winnerOnly) replay.players.filter { player -> replay.winner?.matches(player.name) == true }
-        else replay.players
+        val outcome = outcome
+        val players = if (outcome == null) replay.players else {
+            val winner = replay.winner ?: return false
+            replay.players.filter { player -> winner.matches(player.name) == (outcome == GameOutcome.WIN) }
+        }
         return players.any(::matches)
     }
 

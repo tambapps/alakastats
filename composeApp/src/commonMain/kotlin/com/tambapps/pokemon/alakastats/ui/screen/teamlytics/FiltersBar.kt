@@ -417,23 +417,39 @@ private fun FilterSpriteGrid(pokemons: List<PokemonFilter>, iconSize: Dp) {
 
 @Composable
 private fun GameOutcomeButton(viewModel: FiltersViewModel) {
+    GameOutcomeFilterButton(viewModel.filters.gameOutcome) { viewModel.applyFilters(viewModel.filters.copy(gameOutcome = it)) }
+}
+
+/**
+ * The game outcome's filter button, also on the Showdown replays' screen, where only a win or a loss can be picked
+ *
+ * @param outcomes those the dialog offers
+ * @param onChange called with null when the filter is cleared
+ */
+@Composable
+internal fun GameOutcomeFilterButton(
+    outcome: GameOutcome?,
+    outcomes: List<GameOutcome> = GameOutcome.entries,
+    onChange: (GameOutcome?) -> Unit,
+) {
     val text = "Game Outcome"
     var showDialog by remember { mutableStateOf(false) }
     FilterBarButton(onClick = { showDialog = true }) {
-        when (val outcome = viewModel.filters.gameOutcome) {
+        when (outcome) {
             null -> Text(text)
             else -> {
                 Text("$text: ")
                 Text(outcome.displayName, color = outcome.color, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.width(18.dp))
-                ClearIcon(onClick = { viewModel.applyFilters(viewModel.filters.copy(gameOutcome = null)) })
+                ClearIcon(onClick = { onChange(null) })
             }
         }
     }
     if (showDialog) {
         GameOutcomeDialog(
-            selected = viewModel.filters.gameOutcome,
-            onPicked = { viewModel.applyFilters(viewModel.filters.copy(gameOutcome = it)) },
+            selected = outcome,
+            outcomes = outcomes,
+            onPicked = onChange,
             onDismissRequest = { showDialog = false }
         )
     }
@@ -446,6 +462,7 @@ private fun GameOutcomeButton(viewModel: FiltersViewModel) {
 @Composable
 private fun GameOutcomeDialog(
     selected: GameOutcome?,
+    outcomes: List<GameOutcome>,
     onPicked: (GameOutcome) -> Unit,
     onDismissRequest: () -> Unit,
 ) {
@@ -455,7 +472,7 @@ private fun GameOutcomeDialog(
         title = { Text("Game Outcome") },
         text = {
             val buttons: @Composable (Modifier) -> Unit = { modifier ->
-                GameOutcome.entries.forEach { outcome ->
+                outcomes.forEach { outcome ->
                     GameOutcomeChoiceButton(outcome, isSelected = outcome == selected, modifier) {
                         onPicked(outcome)
                         onDismissRequest()

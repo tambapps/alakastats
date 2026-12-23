@@ -40,6 +40,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.tambapps.pokemon.alakastats.domain.model.GameOutcome
 import com.tambapps.pokemon.alakastats.domain.model.ShowdownBotCheck
 import com.tambapps.pokemon.alakastats.domain.model.ShowdownReplayFilters
 import com.tambapps.pokemon.alakastats.ui.composables.FormatSelector
@@ -51,6 +52,7 @@ import com.tambapps.pokemon.alakastats.ui.model.ShowdownReplaySortCriterion
 import com.tambapps.pokemon.alakastats.ui.screen.quizzes.QuizOptionCheckbox
 import com.tambapps.pokemon.alakastats.ui.screen.teamlytics.ClearIcon
 import com.tambapps.pokemon.alakastats.ui.screen.teamlytics.FilterBarButton
+import com.tambapps.pokemon.alakastats.ui.screen.teamlytics.GameOutcomeFilterButton
 import com.tambapps.pokemon.alakastats.ui.screen.teamlytics.PokemonFilterButton
 import com.tambapps.pokemon.alakastats.ui.screen.teamlytics.PokemonsFilter
 import com.tambapps.pokemon.alakastats.ui.screen.teamlytics.SetPokemonFilterDialog
@@ -417,12 +419,10 @@ internal fun ShowdownReplayFiltersCard(viewModel: ShowdownReplaysViewModel, modi
                 )
                 UsernameFilterButton(filters.userName) { apply(filters.copy(userName = it)) }
                 MinEloFilterButton(filters.minRating) { apply(filters.copy(minRating = it)) }
-                FilterChip(
-                    selected = filters.winnerOnly,
-                    onClick = { apply(filters.copy(winnerOnly = !filters.winnerOnly)) },
-                    label = { Text("Winner only") },
-                    modifier = Modifier.padding(horizontal = 4.dp),
-                )
+                // of the player the other filters look for: unknown makes no sense for a replay
+                GameOutcomeFilterButton(filters.gameOutcome, outcomes = listOf(GameOutcome.WIN, GameOutcome.LOOSE)) {
+                    apply(filters.copy(gameOutcome = it))
+                }
                 FilterChip(
                     selected = filters.noBots,
                     onClick = { apply(filters.copy(noBots = !filters.noBots)) },

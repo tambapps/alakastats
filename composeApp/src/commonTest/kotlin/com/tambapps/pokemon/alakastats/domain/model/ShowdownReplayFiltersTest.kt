@@ -171,11 +171,28 @@ class ShowdownReplayFiltersTest {
     }
 
     @Test
-    fun winnerOnlyLooksForThePokemonsOnTheWinnersSide() {
-        assertTrue(ShowdownReplayFilters(teamPokemons = names("whimsicott"), winnerOnly = true).matches(replay))
-        assertFalse(ShowdownReplayFilters(teamPokemons = names("pelipper"), winnerOnly = true).matches(replay))
-        assertFalse(ShowdownReplayFilters(winnerOnly = true).matches(replay.copy(winner = null)))
-        assertFalse(ShowdownReplayFilters(winnerOnly = true).isEmpty)
+    fun aWinLooksForThePokemonsOnTheWinnersSide() {
+        assertTrue(ShowdownReplayFilters(teamPokemons = names("whimsicott"), gameOutcome = GameOutcome.WIN).matches(replay))
+        assertFalse(ShowdownReplayFilters(teamPokemons = names("pelipper"), gameOutcome = GameOutcome.WIN).matches(replay))
+        assertFalse(ShowdownReplayFilters(gameOutcome = GameOutcome.WIN).matches(replay.copy(winner = null)))
+        assertFalse(ShowdownReplayFilters(gameOutcome = GameOutcome.WIN).isEmpty)
+    }
+
+    @Test
+    fun aLossLooksForThePokemonsOnTheLosersSide() {
+        assertTrue(ShowdownReplayFilters(teamPokemons = names("pelipper"), gameOutcome = GameOutcome.LOOSE).matches(replay))
+        assertFalse(ShowdownReplayFilters(teamPokemons = names("whimsicott"), gameOutcome = GameOutcome.LOOSE).matches(replay))
+        assertTrue(ShowdownReplayFilters(userName = "opponent", gameOutcome = GameOutcome.LOOSE).matches(replay))
+        assertFalse(ShowdownReplayFilters(userName = "alaka", gameOutcome = GameOutcome.LOOSE).matches(replay))
+        // no loser without a winner
+        assertFalse(ShowdownReplayFilters(gameOutcome = GameOutcome.LOOSE).matches(replay.copy(winner = null)))
+        assertFalse(ShowdownReplayFilters(gameOutcome = GameOutcome.LOOSE).isEmpty)
+    }
+
+    @Test
+    fun anUnknownOutcomeFiltersNothing() {
+        assertTrue(ShowdownReplayFilters(gameOutcome = GameOutcome.UNKNOWN).isEmpty)
+        assertTrue(ShowdownReplayFilters(gameOutcome = GameOutcome.UNKNOWN).matches(replay.copy(winner = null)))
     }
 
     @Test
@@ -185,7 +202,7 @@ class ShowdownReplayFiltersTest {
         assertTrue(noBots.matches(replay, bots = setOf("someone")))
         assertFalse(noBots.matches(replay, bots = setOf("opponent")))
         // the other criteria being about the other player
-        assertFalse(noBots.copy(userName = "alaka", winnerOnly = true).matches(replay, bots = setOf("opponent")))
+        assertFalse(noBots.copy(userName = "alaka", gameOutcome = GameOutcome.WIN).matches(replay, bots = setOf("opponent")))
         assertTrue(ShowdownReplayFilters().matches(replay, bots = setOf("opponent")))
         // a name is written in several ways, its id being the same
         val bot = replay.copy(players = listOf(player("Pimplup-VGC", listOf("pelipper"), listOf("pelipper"))))
