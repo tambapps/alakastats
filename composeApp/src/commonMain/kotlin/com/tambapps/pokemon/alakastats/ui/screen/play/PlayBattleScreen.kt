@@ -184,16 +184,14 @@ fun PlayBattleScreen(roomId: String) {
                 width >= THREE_COLUMNS_MIN_WIDTH -> Row(Modifier.weight(1f).align(Alignment.CenterHorizontally)) {
                     Column(Modifier.width(FIELD_MAX_WIDTH + LOG_MAX_WIDTH).fillMaxHeight()) {
                         fieldView(Modifier.fillMaxWidth().height(FIELD_MAX_HEIGHT))
-                        BattleChat(viewModel, Modifier.fillMaxWidth().padding(start = FIELD_MAX_WIDTH + LOG_GAP, top = 8.dp))
+                        SkipAndChatRow(viewModel, skipAnimations)
                         BattleActions(
                             viewModel,
                             onLeave = leave,
                             wide = true,
-                            onSkipAnimations = skipAnimations,
+                            onSkipAnimations = null,
                             modifier = Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState())
                                 .padding(vertical = 12.dp),
-                            // its skip button under the field, not under the log
-                            fieldWidth = FIELD_MAX_WIDTH,
                         )
                     }
                     BattleTeams(
@@ -210,24 +208,22 @@ fun PlayBattleScreen(roomId: String) {
                     Modifier.widthIn(max = FIELD_MAX_WIDTH + LOG_MAX_WIDTH).weight(1f).align(Alignment.CenterHorizontally)
                 ) {
                     fieldView(Modifier.fillMaxWidth().height(FIELD_MAX_HEIGHT))
+                    SkipAndChatRow(viewModel, skipAnimations)
                     Row(Modifier.fillMaxWidth().weight(1f)) {
                         BattleActions(
                             viewModel,
                             onLeave = leave,
                             wide = true,
-                            onSkipAnimations = skipAnimations,
+                            onSkipAnimations = null,
                             modifier = Modifier.width(FIELD_MAX_WIDTH).fillMaxHeight().verticalScroll(rememberScrollState())
                                 .padding(vertical = 12.dp),
                         )
-                        Column(Modifier.weight(1f).fillMaxHeight().padding(start = LOG_GAP)) {
-                            BattleChat(viewModel, Modifier.fillMaxWidth().padding(top = 8.dp))
-                            BattleTeams(
-                                viewModel,
-                                onPokemonClick = showPokemon,
-                                modifier = Modifier.weight(1f).verticalScroll(rememberScrollState())
-                                    .padding(start = 12.dp, top = 12.dp, bottom = 12.dp),
-                            )
-                        }
+                        BattleTeams(
+                            viewModel,
+                            onPokemonClick = showPokemon,
+                            modifier = Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState())
+                                .padding(start = LOG_GAP + 12.dp, top = 12.dp, bottom = 12.dp),
+                        )
                     }
                 }
                 // a tablet in portrait: the log below the field, the chat under it, the teams in a sheet
@@ -287,6 +283,20 @@ fun PlayBattleScreen(roomId: String) {
             ots = opponentSheet.toOpenTeamSheet(),
             onDismissRequest = { showOts = false },
         )
+    }
+}
+
+/**
+ * Under the field and its log beside it: the button skipping the field's animations at the field's right, while it
+ * plays a turn (its room always kept, not to move what's below), and the chat under the log, on the same line
+ */
+@Composable
+private fun SkipAndChatRow(viewModel: PlayBattleViewModel, onSkipAnimations: (() -> Unit)?) {
+    Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.width(FIELD_MAX_WIDTH + LOG_GAP), contentAlignment = Alignment.CenterEnd) {
+            if (onSkipAnimations != null) TextButton(onClick = onSkipAnimations) { Text("Skip animation") }
+        }
+        BattleChat(viewModel, Modifier.weight(1f))
     }
 }
 

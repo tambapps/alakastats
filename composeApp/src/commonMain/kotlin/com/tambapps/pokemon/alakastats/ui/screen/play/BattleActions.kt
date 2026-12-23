@@ -29,7 +29,6 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.tambapps.pokemon.MoveName
 import com.tambapps.pokemon.PokemonName
@@ -54,9 +53,8 @@ import com.tambapps.pokemon.alakastats.ui.service.PokemonSprite
  * @param onLeave goes back to the lobby once the battle ended
  * @param wide whether to put the moves and the switches side by side
  * @param onSkipAnimations skips the turn the field is playing, null when it plays none: a button in the top corner,
- * over the actions rather than above them, not to move them each turn
- * @param fieldWidth the width of the field above the actions when they are wider (the log beside the field), for that
- * button to be under the field
+ * over the actions rather than above them, not to move them each turn. Null too when the screen shows it elsewhere
+ * (by the chat, on wide screens)
  */
 @Composable
 fun BattleActions(
@@ -65,14 +63,11 @@ fun BattleActions(
     wide: Boolean,
     onSkipAnimations: (() -> Unit)?,
     modifier: Modifier = Modifier,
-    fieldWidth: Dp? = null,
 ) {
     Box(modifier) {
         BattleActionsContent(viewModel, onLeave, wide, Modifier.fillMaxWidth())
         if (onSkipAnimations != null) {
-            Box(if (fieldWidth != null) Modifier.width(fieldWidth) else Modifier.fillMaxWidth()) {
-                TextButton(onClick = onSkipAnimations, modifier = Modifier.align(Alignment.TopEnd)) { Text("Skip animation") }
-            }
+            TextButton(onClick = onSkipAnimations, modifier = Modifier.align(Alignment.TopEnd)) { Text("Skip animation") }
         }
     }
 }
