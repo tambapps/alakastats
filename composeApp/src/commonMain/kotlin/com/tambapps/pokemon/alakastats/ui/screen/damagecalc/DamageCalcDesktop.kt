@@ -262,9 +262,11 @@ private fun DesktopResultCard(viewModel: DamageCalcViewModel, modifier: Modifier
             // each pokemon's moves above its column: pokemon 1's on the left, pokemon 2's on the right
             Row(Modifier.height(IntrinsicSize.Min)) {
                 SideMoveResults(viewModel, DamageCalcSide.ATTACKER, Modifier.weight(1f))
-                // separating the two pokemon, like the field's sides
+                // separating the two pokemon, thicker and brighter than the moves' borders to stand out from them. Not
+                // the primary color, which is the selected move's
                 VerticalDivider(
-                    color = MaterialTheme.colorScheme.outlineVariant,
+                    thickness = 2.dp,
+                    color = MaterialTheme.colorScheme.outline,
                     modifier = Modifier.padding(horizontal = MOVE_HALVES_SPACING / 2),
                 )
                 SideMoveResults(viewModel, DamageCalcSide.DEFENDER, Modifier.weight(1f))
