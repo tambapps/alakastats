@@ -67,7 +67,7 @@
 <body>
 <main>
     <h1>Privacy Policy – Alakastats (Android/iOS/Web)</h1>
-    <p class="updated"><strong>Last updated: October 22, 2026</strong></p>
+    <p class="updated"><strong>Last updated: December 24, 2026</strong></p>
 
     <hr>
 
@@ -79,7 +79,8 @@
     <hr>
 
     <h2>2. Data Collection</h2>
-    <p><strong>Alakastats does not collect any personal data.</strong> The developer has no server and never receives your data.</p>
+    <p><strong>Alakastats does not collect any personal data.</strong> The developer has no server and never receives your data, except the e-mails you choose to send them, such as the report of a message in a battle's chat (see section 5).</p>
+    <p>If you play on Pokémon Showdown from the application (see section 5), what playing needs (your Showdown name, your team, your choices and your chat messages) goes directly from your device to Pokémon Showdown, as when you play on its own website.</p>
     <p>Specifically:</p>
     <ul>
         <li>No personal identification data (name, email address, device identifiers)</li>
@@ -99,7 +100,7 @@
     <ul>
         <li>Is stored <strong>locally on your device</strong> (in your browser for the web version)</li>
         <li>Is never sent to a server of the developer</li>
-        <li>Is never shared with third parties</li>
+        <li>Is never shared with third parties, except the team you play with on Pokémon Showdown (see section 5)</li>
         <li>Is accessible only by you, unless you share a team with other people (see section 4)</li>
     </ul>
     <p>If you choose to enable the optional Google Drive sync (see section 4), a copy of this data is also stored in <strong>your own</strong> Google Drive.</p>
@@ -140,7 +141,29 @@
 
     <hr>
 
-    <h2>5. Advertising</h2>
+    <h2>5. Playing on Pokémon Showdown</h2>
+    <p>Alakastats lets you play battles on Pokémon Showdown, with your Showdown account and your teams. <strong>This feature is only used if you log in on the Play screen.</strong> The application then talks directly to Pokémon Showdown's servers: nothing goes through a server of the developer. The data Pokémon Showdown receives is governed by <a href="https://pokemonshowdown.com/privacy">Pokémon Showdown's privacy policy</a>.</p>
+    <h3>Logging in</h3>
+    <ul>
+        <li>Your Showdown name and password are sent to Pokémon Showdown's login server only, to log you in. <strong>Your password is never stored.</strong> You can also play with a name without an account, without a password.</li>
+        <li>Pokémon Showdown gives the application a session, so that you stay logged in. It's kept on your device only, in the system's secure storage (the Keychain on iOS, encrypted with the Android Keystore on Android). On the web, it isn't kept: you stay logged in until the page is reloaded.</li>
+        <li>Logging out ends the session on Pokémon Showdown and deletes it from your device.</li>
+    </ul>
+    <h3>Playing</h3>
+    <ul>
+        <li>When you search for a match, the team you picked is sent to Pokémon Showdown. During a battle, your choices and the messages you write in the battle's chat are sent to Pokémon Showdown. As on Showdown's own website, your opponent and the spectators of the battle see your Showdown name, your Pokémon as the battle reveals them (all of them, if both players accept to show their open team sheets) and your chat messages.</li>
+        <li>At the end of each game, the application asks Pokémon Showdown to save its replay, as Showdown's "Upload and share replay" button does, then adds it to the team you played with, on your device.</li>
+        <li>The application reads your public ratings on Pokémon Showdown's ladders, to show them on the Play screen.</li>
+    </ul>
+    <h3>Hiding and reporting players</h3>
+    <ul>
+        <li>The players whose chat messages you hide are kept on your device only, in the application's preferences. You can show their messages again from the Play screen.</li>
+        <li>When you report a message, the application opens your e-mail application with a message to the developer, written for you: the player's Showdown name, the battle's link and the message. <strong>Nothing is sent until you send the e-mail yourself.</strong> The developer then receives this e-mail, with your e-mail address, and uses it only to handle the report: the player's name, the battle and the message may be passed on to Pokémon Showdown's moderators, never your e-mail address. The e-mail is kept only as long as handling the report needs.</li>
+    </ul>
+
+    <hr>
+
+    <h2>6. Advertising</h2>
     <p>Alakastats:</p>
     <ul>
         <li>Displays no advertisements</li>
@@ -150,41 +173,42 @@
 
     <hr>
 
-    <h2>6. Third-Party Services</h2>
+    <h2>7. Third-Party Services</h2>
     <p>The application:</p>
     <ul>
         <li>Does not use analytics services</li>
         <li>Does not use tracking services</li>
         <li>Downloads public data (battle replays from Pokémon Showdown, Pokémon data from PokéAPI), without sending any personal data</li>
         <li>Only uses Google services (Google Sign-In and the Google Drive API) if you enable the Google Drive sync. Their use is governed by <a href="https://policies.google.com/privacy">Google's Privacy Policy</a>.</li>
+        <li>Only sends data to Pokémon Showdown if you log in on the Play screen, as described in section 5. Its use is governed by <a href="https://pokemonshowdown.com/privacy">Pokémon Showdown's privacy policy</a>.</li>
     </ul>
 
     <hr>
 
-    <h2>7. Permissions</h2>
+    <h2>8. Permissions</h2>
     <p>Alakastats does not request any sensitive permissions.<br>
         If standard system permissions are required by your device for basic functionality, they are never used to collect or transmit personal data.</p>
 
     <hr>
 
-    <h2>8. Security</h2>
-    <p>The developer has no server: no data is processed outside of your device, except by Google if you enable the Google Drive sync, in which case the data is sent to your Drive over encrypted (HTTPS) connections.<br>
+    <h2>9. Security</h2>
+    <p>The developer has no server: no data is processed outside of your device, except by Google if you enable the Google Drive sync, and by Pokémon Showdown if you play from the application. The data is sent to them over encrypted connections (HTTPS, and a secure WebSocket for Pokémon Showdown's battles).<br>
         The security of locally stored data depends on your device's protection mechanisms (screen lock, encryption, etc.), and the security of synced data on your Google account's protection.</p>
 
     <hr>
 
-    <h2>9. Children's Privacy</h2>
+    <h2>10. Children's Privacy</h2>
     <p>The application does not collect any data and can be used without providing personal information.<br>
-        No data related to children is collected.</p>
+        No data related to children is collected. Playing on Pokémon Showdown from the application lets you talk with other players in the battles' chat: it's subject to <a href="https://pokemonshowdown.com/rules">Pokémon Showdown's rules</a>, and to the age Pokémon Showdown requires to use it.</p>
 
     <hr>
 
-    <h2>10. Changes to This Policy</h2>
+    <h2>11. Changes to This Policy</h2>
     <p>If this Privacy Policy is updated, the "Last updated" date at the top of this document will be revised accordingly.</p>
 
     <hr>
 
-    <h2>11. Contact</h2>
+    <h2>12. Contact</h2>
     <p>For any questions regarding this Privacy Policy:</p>
     <ul>
         <li>Email: <a href="mailto:tambapps@gmail.com">tambapps@gmail.com</a></li>
@@ -194,7 +218,7 @@
     <hr>
 
     <h3>Summary</h3>
-    <p>Alakastats is a local-first application, with no data collection and no advertising. If you choose to, your teams can be synced through a hidden folder of your own Google Drive, and shared with the people you invite through Google Drive. The developer never has access to any of it.</p>
+    <p>Alakastats is a local-first application, with no data collection and no advertising. If you choose to, your teams can be synced through a hidden folder of your own Google Drive, and shared with the people you invite through Google Drive. The developer never has access to any of it. If you play on Pokémon Showdown from the application, what playing needs goes directly to Pokémon Showdown, and the developer only receives the reports you choose to send them by e-mail.</p>
 </main>
 </body>
 </html>
