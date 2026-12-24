@@ -3,6 +3,7 @@ package com.tambapps.pokemon.alakastats.ui.screen.play
 import androidx.compose.foundation.background
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -19,7 +20,12 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import alakastats.composeapp.generated.resources.Res
+import alakastats.composeapp.generated.resources.help
 import alakastats.composeapp.generated.resources.showdown
+import androidx.compose.material3.IconButton
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ElevatedCard
@@ -74,6 +80,8 @@ fun PlayScreen(teamId: Uuid?) {
     val status by viewModel.status.collectAsState()
     val isRestoringSession by viewModel.isRestoringSession.collectAsState()
     val isCompact = LocalIsCompact.current
+    var showHelp by remember { mutableStateOf(false) }
+    if (showHelp) PlayHelpDialog(onDismiss = { showHelp = false })
     Column(
         Modifier.fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
@@ -82,14 +90,21 @@ fun PlayScreen(teamId: Uuid?) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        // Showdown's icon: it's on Showdown that the user plays
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(
-                painter = painterResource(Res.drawable.showdown),
-                contentDescription = "Pokémon Showdown",
-                modifier = Modifier.size(36.dp).padding(end = 8.dp),
-            )
-            Text("Play", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+        Box(Modifier.fillMaxWidth()) {
+            // Showdown's icon: it's on Showdown that the user plays
+            Row(Modifier.align(Alignment.Center), verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    painter = painterResource(Res.drawable.showdown),
+                    contentDescription = "Pokémon Showdown",
+                    modifier = Modifier.size(36.dp).padding(end = 8.dp),
+                )
+                Text("Play", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+            }
+            // at the top right, apart from the title: how it works, above all hiding or reporting a player of the
+            // chat, which the battle's screen doesn't tell
+            IconButton(onClick = { showHelp = true }, modifier = Modifier.align(Alignment.CenterEnd)) {
+                Icon(painterResource(Res.drawable.help), contentDescription = "Help", modifier = Modifier.size(24.dp))
+            }
         }
         val contentModifier = Modifier.widthIn(max = 600.dp).fillMaxWidth()
         val user = (status as? ShowdownStatus.Connected)?.user
