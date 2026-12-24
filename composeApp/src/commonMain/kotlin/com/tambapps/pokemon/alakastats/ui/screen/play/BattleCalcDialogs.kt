@@ -26,7 +26,9 @@ import androidx.compose.ui.window.DialogProperties
 import com.tambapps.pokemon.alakastats.ui.screen.damagecalc.DamageCalc
 import com.tambapps.pokemon.alakastats.ui.screen.damagecalc.DamageCalcBattle
 import com.tambapps.pokemon.alakastats.ui.screen.damagecalc.DamageCalcPokemonState
+import com.tambapps.pokemon.alakastats.ui.screen.damagecalc.DamageCalcSide
 import com.tambapps.pokemon.alakastats.ui.screen.damagecalc.DamageCalcViewModel
+import com.tambapps.pokemon.alakastats.ui.theme.LocalIsCompact
 import org.jetbrains.compose.resources.painterResource
 
 /** The full damage calc opened on two Pokémon of the battle */
@@ -37,12 +39,13 @@ data class FullCalcRequest(val attacker: BattleCalcPokemon, val defender: Battle
  * player sees and sets everything there, the opponent's stat points first, which the battle never tells. What they
  * change of an opponent's Pokémon stays for the next calcs against this opponent.
  *
- * Its Pokémon are picked among the battle's, as they are in it: the player's in a row (a column on desktop) of buttons,
- * the opponent's in the Pokémon's field, which suggests them alone
+ * Its Pokémon are picked among the battle's, as they are in it, in rows of buttons: both teams' for each side on mobile,
+ * the player's on the left and the opponent's on the right on desktop
  * @param timer the battle's timer, shown in the title row
  */
 @Composable
 fun FullCalcDialog(calc: BattleCalc, request: FullCalcRequest, onDismiss: () -> Unit, timer: @Composable () -> Unit) {
+    val isCompact = LocalIsCompact.current
     val viewModel = remember(request) {
         DamageCalcViewModel().apply {
             loadBattle(
@@ -51,12 +54,19 @@ fun FullCalcDialog(calc: BattleCalc, request: FullCalcRequest, onDismiss: () -> 
                 field = calc.battlefield(request.attacker, request.defender, request.attacker.state.championsMove(request.moveIndex)),
                 moveIndex = request.moveIndex,
             )
+            // on desktop, the player's Pokémon is always on the left, where its team's buttons are: opened from an
+            // opponent's, that one is on the right, its move still the one selected
+            if (!isCompact && !request.attacker.isMine && request.defender.isMine) {
+                swap()
+                selectMove(DamageCalcSide.DEFENDER, request.moveIndex)
+            }
         }
     }
     val battlePokemonOf: (DamageCalcPokemonState) -> BattleCalcPokemon? = { state -> (calc.mine + calc.foes).find { it.state === state } }
     val battle = DamageCalcBattle(
         myPokemon = calc.mine.filterNot { it.isFainted }.map { it.state },
         opponentPokemon = calc.foes.map { it.state },
+        remainingOpponentPokemon = calc.remainingFoes.map { it.state },
         pick = { side, state ->
             viewModel.loadBattlePokemon(side, state) { attacker, defender ->
                 val attackerPokemon = battlePokemonOf(attacker)

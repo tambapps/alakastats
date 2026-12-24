@@ -135,14 +135,11 @@ internal fun DamageCalcPokemonPanel(
             modifier = Modifier.fillMaxWidth(),
         )
         // the team's pokemon, to fill one in a single tap, sharing the width equally. In a battle, the player's Pokémon
-        // of the battle, put on this side as they are in it
+        // of the battle then the opponent's, put on this side as they are in it
         val battle = LocalDamageCalcBattle.current
         if (battle != null) {
-            Row(horizontalArrangement = Arrangement.spacedBy(TEAM_BUTTONS_SPACING)) {
-                battle.myPokemon.forEach { pokemon ->
-                    BattlePokemonButton(battle, pokemon, state, side, SMALL_SPRITE_SIZE, Modifier.weight(1f))
-                }
-            }
+            BattlePokemonRow(battle, isMine = true, state, side, SMALL_SPRITE_SIZE, TEAM_BUTTONS_SPACING)
+            BattlePokemonRow(battle, isMine = false, state, side, SMALL_SPRITE_SIZE, TEAM_BUTTONS_SPACING)
         } else if (team != null) {
             Row(horizontalArrangement = Arrangement.spacedBy(TEAM_BUTTONS_SPACING)) {
                 team.pokePaste.pokemons.forEach { pokemon ->

@@ -136,6 +136,22 @@ class BattleCalcTest {
     }
 
     @Test
+    fun keepsOnlyTheFoesBroughtOnceTheyAreAllKnown() {
+        val calc = BattleCalc(BattleCalcMemory())
+        fun remainingFoes(lines: List<String>): List<String> {
+            calc.update(readBattleLog(lines), mySide = "p1", opponentName = "Opponent")
+            return calc.remainingFoes.map { it.baseSpecies.value }
+        }
+        // one of the two the opponent brought was sent out: the other could be any of team preview's
+        val oneSentOut = lines.filterNot { "p2b" in it }
+        assertEquals(listOf("Rillaboom", "Amoonguss", "Gholdengo"), remainingFoes(oneSentOut))
+        assertEquals(listOf("Amoonguss", "Gholdengo"), remainingFoes(oneSentOut + "|faint|p2a: Rillaboom"))
+        // both were, as many as the player brought: Gholdengo stayed behind
+        assertEquals(listOf("Rillaboom", "Amoonguss"), remainingFoes(lines))
+        assertEquals(listOf("Amoonguss"), remainingFoes(lines + "|faint|p2a: Rillaboom"))
+    }
+
+    @Test
     fun keepsWhatThePlayerChangedUntilTheBattleChangesIt() {
         val memory = BattleCalcMemory()
         val calc = battleCalc(memory)

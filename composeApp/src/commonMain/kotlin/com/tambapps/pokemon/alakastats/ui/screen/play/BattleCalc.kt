@@ -189,6 +189,17 @@ class BattleCalc(private val memory: BattleCalcMemory) {
     /** The opponent's Pokémon, in team preview's order */
     val foes = mutableStateListOf<BattleCalcPokemon>()
 
+    /**
+     * The opponent's Pokémon that can still battle: all those of team preview until as many were sent out as the player
+     * brought, then only those, the others having stayed behind
+     */
+    val remainingFoes: List<BattleCalcPokemon>
+        get() {
+            val revealed = foes.filter { it.isRevealed }
+            val brought = if (mine.isNotEmpty() && revealed.size >= mine.size) revealed else foes
+            return brought.filterNot { it.isFainted }
+        }
+
     var conditions by mutableStateOf(CalcConditions())
         private set
     private var battleConditions: CalcConditions? = null

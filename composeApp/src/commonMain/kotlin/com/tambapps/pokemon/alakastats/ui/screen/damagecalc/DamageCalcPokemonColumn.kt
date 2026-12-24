@@ -130,14 +130,20 @@ internal fun DamageCalcPokemonColumn(
                 alignment = if (isAttacker) Alignment.Start else Alignment.End,
                 modifier = Modifier.fillMaxWidth(),
             )
+            // in a battle, the player's Pokémon on the left and the opponent's on the right, put on this side as they are
+            // in it. A team each is enough: the moves of both sides are calculated, there's no need to swap them
+            val battle = LocalDamageCalcBattle.current
+            if (battle != null) {
+                BattlePokemonRow(
+                    battle, isMine = isAttacker, state, side, TEAM_SPRITE_SIZE, TEAM_BUTTONS_SPACING,
+                    maxButtonSize = TEAM_SPRITE_SIZE + 8.dp,
+                )
+            }
             // the team next to the set's fields, to switch between its pokemon in one click. On the side of the field
             // (right of the attacker, left of the defender), mirrored like the header. The stats and the HP are next to
             // it too, the team being taller than the set's fields alone
-            // in a battle, the player's Pokémon of the battle, put on this side as they are in it
-            val battle = LocalDamageCalcBattle.current
             val teamButtons = @Composable {
-                if (battle != null) BattlePokemonButtons(battle, state, side)
-                else if (team != null) TeamPokemonButtons(team, state, side)
+                if (battle == null && team != null) TeamPokemonButtons(team, state, side)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (!isAttacker) teamButtons()
@@ -206,12 +212,12 @@ private fun SetFields(
         val battle = LocalDamageCalcBattle.current
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (battle != null) {
-                // the opponent's Pokémon alone, the player's being in the column of buttons; no pokepaste in a battle
+                // both teams, e.g. for a move on the player's own ally; no pokepaste in a battle
                 CatalogTextField(
                     label = "Pokémon",
-                    value = ChampionsDex.speciesOrNull(state.name)?.name?.value ?: state.name.value,
-                    catalog = rememberOpponentCatalog(battle),
-                    onValueSelected = { name -> battle.opponentNamed(name)?.let { battle.pick(side, it) } },
+                    value = battle.nameOf(state),
+                    catalog = rememberBattleCatalog(battle),
+                    onValueSelected = { name -> battle.named(name)?.let { battle.pick(side, it) } },
                     modifier = Modifier.weight(1f),
                 )
             } else {
@@ -401,16 +407,6 @@ private fun TeamPokemonButtons(team: Teamlytics, state: DamageCalcPokemonState, 
     Column(verticalArrangement = Arrangement.spacedBy(TEAM_BUTTONS_SPACING)) {
         team.pokePaste.pokemons.forEach { pokemon ->
             TeamPokemonButton(pokemon, state, side, TEAM_SPRITE_SIZE, Modifier.size(TEAM_SPRITE_SIZE + 8.dp))
-        }
-    }
-}
-
-/** One button per Pokémon of the player in the battle, putting it on [side] */
-@Composable
-private fun BattlePokemonButtons(battle: DamageCalcBattle, state: DamageCalcPokemonState, side: DamageCalcSide) {
-    Column(verticalArrangement = Arrangement.spacedBy(TEAM_BUTTONS_SPACING)) {
-        battle.myPokemon.forEach { pokemon ->
-            BattlePokemonButton(battle, pokemon, state, side, TEAM_SPRITE_SIZE, Modifier.size(TEAM_SPRITE_SIZE + 8.dp))
         }
     }
 }
