@@ -90,6 +90,15 @@ class PlayViewModel(
         viewModelScope.launch { preferences.update { it.copy(playAllowBots = allow) } }
     }
 
+    /** The names of the players whose messages the battles' chat hides, kept between launches */
+    var hiddenChatUsers by mutableStateOf<List<String>>(emptyList())
+        private set
+
+    /** Shows the messages of a player hidden from the battles' chat again */
+    fun showChatFrom(name: String) {
+        viewModelScope.launch { preferences.update { it.copy(playHiddenChatUsers = it.playHiddenChatUsers - name) } }
+    }
+
     /** Whether the search was asked and Showdown hasn't answered yet: it checks the team first */
     var isStartingSearch by mutableStateOf(false)
         private set
@@ -134,6 +143,8 @@ class PlayViewModel(
             allowBots = saved.playAllowBots
             bestOf3 = saved.playBestOf3
         }
+        // also those hidden from a battle's screen, opened from the lobby
+        viewModelScope.launch { preferences.updates.collect { hiddenChatUsers = it.playHiddenChatUsers } }
         client.connect()
     }
 

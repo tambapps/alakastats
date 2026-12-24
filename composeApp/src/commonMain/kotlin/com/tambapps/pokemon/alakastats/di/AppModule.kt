@@ -257,7 +257,7 @@ val appModules = listOf(module {
     // the spreads assumed for the opponents' Pokémon, kept from a game to the next of a best-of set
     single { BattleCalcMemory() }
     factory { (roomId: String) ->
-        PlayBattleViewModel(roomId, get(), get(), get(), get<PresetSetRepository>(), get<TeamlyticsRepository>(), get())
+        PlayBattleViewModel(roomId, get(), get(), get(), get<PresetSetRepository>(), get<TeamlyticsRepository>(), get(), get())
     }
     factory { LadderViewModel(get()) }
     factory { ChampionsUsageViewModel(get(), get()) }

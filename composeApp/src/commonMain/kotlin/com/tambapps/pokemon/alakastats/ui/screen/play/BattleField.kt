@@ -1,6 +1,7 @@
 package com.tambapps.pokemon.alakastats.ui.screen.play
 
 import com.tambapps.pokemon.alakastats.infrastructure.showdown.ShowdownBattleLog
+import com.tambapps.pokemon.alakastats.infrastructure.showdown.chatSenderId
 import com.tambapps.pokemon.alakastats.infrastructure.showdown.isAppOnlyBattleLine
 import com.tambapps.pokemon.alakastats.ui.composables.HTML_BRIDGE_JS
 import com.tambapps.pokemon.alakastats.ui.composables.HtmlBridge
@@ -13,6 +14,8 @@ import androidx.compose.runtime.setValue
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 
 /** The URL the web views give the page of [liveBattleHtml] */
 const val LIVE_BATTLE_BASE_URL = "$SHOWDOWN_CLIENT/"
@@ -28,6 +31,15 @@ private const val CAUGHT_UP_MESSAGE = "caught-up"
 private const val SEND_PREFIX = "send:"
 // the commands of Showdown's buttons the app sends for the page, those answering the open team sheets request
 private val FIELD_COMMANDS = setOf("/acceptopenteamsheets", "/rejectopenteamsheets")
+// what the page posts, followed by the message as JSON (userId, name, message), when a message of the chat is clicked
+private const val CHAT_MESSAGE_PREFIX = "chat-message:"
+
+/**
+ * A message of the battle's chat, as the log shows it
+ * @param userId the id of its writer on Showdown
+ * @param name its writer's name
+ */
+data class BattleChatMessage(val userId: String, val name: String, val message: String)
 
 /**
  * Builds a page showing a battle being played with Showdown's battle engine (battle.js), as Showdown's own client
@@ -126,6 +138,25 @@ ${SHOWDOWN_SCRIPTS.joinToString("\n") { """<script src="$SHOWDOWN_CLIENT/$it"></
     event.preventDefault();
     postToApp('$SEND_PREFIX' + button.value);
   });
+  // a message of the chat clicked (battle.js gives its line the class chatmessage-<the writer's id>), not one of its
+  // links or buttons: the app offers to hide its writer's messages or to report it
+  document.addEventListener('click', function (event) {
+    if (!event.target.closest || event.target.closest('a, button')) return;
+    var line = event.target.closest('.battle-log .chat');
+    if (!line) return;
+    var userId = line.className.split(' ').filter(function (c) { return c.indexOf('chatmessage-') === 0; })
+      .map(function (c) { return c.slice('chatmessage-'.length); })[0];
+    // Showdown's own messages (~) have no id
+    if (!userId) return;
+    // the name, without the rank before it
+    var username = line.querySelector('.username');
+    var rank = username && username.querySelector('.groupsymbol');
+    var name = username ? username.textContent.slice(rank ? rank.textContent.length : 0) : userId;
+    var message = line.querySelector('em');
+    postToApp('$CHAT_MESSAGE_PREFIX' + JSON.stringify({
+      userId: userId, name: name, message: message ? message.textContent : ''
+    }));
+  });
   postToApp('$READY_MESSAGE');
   postAnimating();
 </script>
@@ -144,12 +175,14 @@ private fun linesJson(lines: List<String>): String =
  * otherwise adds the new lines to its battle, keeping those that come before the page is ready
  * @param onCommand sends to the battle's room the command of one of Showdown's buttons in the log (accepting the
  * open team sheets), only those the app knows
+ * @param onChatMessageClick when a message of the chat is clicked, to hide its writer's messages or report it
  */
 class LiveBattleField(
     private val roomId: String,
     private val dark: Boolean,
     showLog: Boolean,
     private val onCommand: (String) -> Unit,
+    private val onChatMessageClick: (BattleChatMessage) -> Unit,
 ) {
     /** The page to show, null until the battle's first lines */
     var html by mutableStateOf<String?>(null)
@@ -177,7 +210,53 @@ class LiveBattleField(
             isAnimating = message == ANIMATING_MESSAGE
         } else if (message.startsWith(SEND_PREFIX)) {
             message.removePrefix(SEND_PREFIX).takeIf { it in FIELD_COMMANDS }?.let(onCommand)
+        } else if (message.startsWith(CHAT_MESSAGE_PREFIX)) {
+            parseChatMessage(message.removePrefix(CHAT_MESSAGE_PREFIX))?.let(onChatMessageClick)
         }
+    }
+
+    // the ids of the users whose messages the field doesn't show
+    private var hiddenChatUsers: Set<String> = emptySet()
+
+    /**
+     * Hides the messages of users from the chat, as Showdown's /ignore: those to come aren't given to the page, those
+     * it shows are hidden
+     * @param userIds the ids of all the users hidden
+     */
+    fun setHiddenChatUsers(userIds: Set<String>) {
+        val newlyHidden = userIds - hiddenChatUsers
+        hiddenChatUsers = userIds
+        if (newlyHidden.isEmpty()) return
+        if (isReady) {
+            // the ids are only letters and digits
+            val rules = newlyHidden.joinToString(" ") { ".battle-log .chatmessage-$it { display: none !important; }" }
+            bridge.evaluate(
+                "var hiddenChat = document.createElement('style'); hiddenChat.textContent = ${JsonPrimitive(rules)};" +
+                    " document.head.appendChild(hiddenChat);"
+            )
+        } else if (html != null) {
+            // a page being loaded can't run scripts yet: built again without their messages
+            linesInHtml = lines.size
+            html = liveBattleHtml(roomId, fieldLines(lines), viewpoint, dark, showLog)
+        }
+    }
+
+    // the lines for the page: neither the app's only nor the messages of the users hidden
+    private fun fieldLines(lines: List<String>): List<String> =
+        lines.filterNot { isAppOnlyBattleLine(it) || chatSenderId(it) in hiddenChatUsers }
+
+    private fun parseChatMessage(json: String): BattleChatMessage? = try {
+        val fields = Json.parseToJsonElement(json).jsonObject
+        val userId = fields["userId"]?.jsonPrimitive?.content?.takeIf { it.isNotEmpty() }
+        userId?.let {
+            BattleChatMessage(
+                userId = it,
+                name = fields["name"]?.jsonPrimitive?.content?.trim()?.ifEmpty { null } ?: it,
+                message = fields["message"]?.jsonPrimitive?.content.orEmpty().trim(),
+            )
+        }
+    } catch (_: IllegalArgumentException) {
+        null
     }
 
     /** Whether the field is playing lines, which [skipAnimations] skips */
@@ -197,7 +276,7 @@ class LiveBattleField(
             isAnimating = false
             linesInHtml = lines.size
             linesInPage = 0
-            html = liveBattleHtml(roomId, lines.filterNot(::isAppOnlyBattleLine), viewpoint, dark, showLog)
+            html = liveBattleHtml(roomId, fieldLines(lines), viewpoint, dark, showLog)
         } else addNewLines()
     }
 
@@ -209,7 +288,7 @@ class LiveBattleField(
         if (isReady) bridge.evaluate("battle.setViewpoint(${JsonPrimitive(side)})")
         else if (html != null) {
             linesInHtml = lines.size
-            html = liveBattleHtml(roomId, lines.filterNot(::isAppOnlyBattleLine), viewpoint, dark, showLog)
+            html = liveBattleHtml(roomId, fieldLines(lines), viewpoint, dark, showLog)
         }
     }
 
@@ -223,7 +302,7 @@ class LiveBattleField(
 
     private fun addNewLines(catchUp: Boolean = false) {
         if (!isReady || linesInPage >= lines.size) return
-        val newLines = lines.subList(linesInPage, lines.size).filterNot(::isAppOnlyBattleLine)
+        val newLines = fieldLines(lines.subList(linesInPage, lines.size))
         linesInPage = lines.size
         if (newLines.isNotEmpty()) bridge.evaluate("addLines(${linesJson(newLines)}, $catchUp)")
     }

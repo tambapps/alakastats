@@ -14,6 +14,7 @@ import com.tambapps.pokemon.alakastats.domain.model.TeamlyticsPreview
 import com.tambapps.pokemon.alakastats.domain.repository.PokedexRepository
 import com.tambapps.pokemon.alakastats.domain.repository.PresetSetRepository
 import com.tambapps.pokemon.alakastats.domain.repository.TeamlyticsRepository
+import com.tambapps.pokemon.alakastats.infrastructure.preferences.AppPreferencesRepository
 import com.tambapps.pokemon.alakastats.infrastructure.showdown.BattleChoice
 import com.tambapps.pokemon.alakastats.infrastructure.showdown.BattleRequest
 import com.tambapps.pokemon.alakastats.infrastructure.showdown.ShowdownBattleLog
@@ -22,6 +23,8 @@ import com.tambapps.pokemon.alakastats.infrastructure.showdown.ShowdownClient
 import com.tambapps.pokemon.alakastats.infrastructure.showdown.ShowdownStatus
 import com.tambapps.pokemon.alakastats.infrastructure.showdown.TeamSheetPokemon
 import com.tambapps.pokemon.alakastats.infrastructure.showdown.TurnChoices
+import com.tambapps.pokemon.alakastats.infrastructure.showdown.chatSenderId
+import com.tambapps.pokemon.alakastats.infrastructure.showdown.isAppOnlyBattleLine
 import com.tambapps.pokemon.alakastats.infrastructure.showdown.parseBestOfGame
 import com.tambapps.pokemon.alakastats.infrastructure.showdown.parsePackedTeam
 import com.tambapps.pokemon.alakastats.infrastructure.showdown.needsTarget
@@ -50,7 +53,38 @@ class PlayBattleViewModel(
     presetSetRepository: PresetSetRepository,
     teamlyticsRepository: TeamlyticsRepository,
     calcMemory: BattleCalcMemory,
+    private val preferences: AppPreferencesRepository,
 ) : ViewModel() {
+
+    /** The ids of the users whose messages the chat hides, kept between launches, as Showdown's /ignore */
+    var hiddenChatUsers by mutableStateOf<Set<String>>(emptySet())
+        private set
+
+    /** Hides the messages of a user from the chat, those shown and those to come, in all the battles */
+    fun hideChatFrom(name: String) {
+        val userId = showdownId(name)
+        if (userId.isEmpty() || userId in hiddenChatUsers) return
+        hiddenChatUsers = hiddenChatUsers + userId
+        viewModelScope.launch {
+            preferences.update { saved ->
+                if (saved.playHiddenChatUsers.any { showdownId(it) == userId }) saved
+                else saved.copy(playHiddenChatUsers = saved.playHiddenChatUsers + name)
+            }
+        }
+    }
+
+    /**
+     * The messages of the chat written by other players (not Showdown's own, nor those of the users hidden) so far,
+     * for the log's button to tell when one came while the log is hidden
+     */
+    val othersChatMessageCount: Int
+        get() = log?.lines.orEmpty().count { line ->
+            val userId = chatSenderId(line)
+            !userId.isNullOrEmpty() && userId !in hiddenChatUsers && !isMe(userId) && !isAppOnlyBattleLine(line)
+        }
+
+    /** Whether a user is the player, whose own messages have nothing to hide or report */
+    fun isMe(userId: String): Boolean = userName?.let(::showdownId) == userId
 
     /** The damage calc of the battle, filled from it */
     val calc = BattleCalc(calcMemory)
@@ -166,6 +200,9 @@ class PlayBattleViewModel(
         get() = state.winner?.let { winner -> userName != null && showdownId(winner) == showdownId(userName!!) }
 
     init {
+        viewModelScope.launch {
+            hiddenChatUsers = preferences.get().playHiddenChatUsers.mapTo(mutableSetOf(), ::showdownId) + hiddenChatUsers
+        }
         viewModelScope.launch {
             client.battleLog(roomId).collect { log -> if (log != null) onLog(log) }
         }

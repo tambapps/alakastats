@@ -23,6 +23,8 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -87,8 +89,23 @@ fun PlayBattleScreen(roomId: String) {
     val isCompact = LocalIsCompact.current
     val dark = isDarkThemeEnabled()
     var showLog by rememberSaveable { mutableStateOf(false) }
+    // the message of the chat clicked, to hide its writer's messages or report it
+    var chatMessage by remember { mutableStateOf<BattleChatMessage?>(null) }
     val field = remember(roomId) {
-        LiveBattleField(roomId, dark, showLog = !isCompact || showLog, onCommand = viewModel::sendFieldCommand)
+        LiveBattleField(
+            roomId,
+            dark,
+            showLog = !isCompact || showLog,
+            onCommand = viewModel::sendFieldCommand,
+            onChatMessageClick = { message -> if (!viewModel.isMe(message.userId)) chatMessage = message },
+        )
+    }
+    LaunchedEffect(viewModel.hiddenChatUsers) { field.setHiddenChatUsers(viewModel.hiddenChatUsers) }
+    // the other players' messages read: those that came while the log was shown
+    val chatMessageCount = remember(viewModel.log, viewModel.hiddenChatUsers) { viewModel.othersChatMessageCount }
+    var readChatMessageCount by rememberSaveable { mutableIntStateOf(0) }
+    LaunchedEffect(isCompact, showLog, chatMessageCount) {
+        if (!isCompact || showLog) readChatMessageCount = chatMessageCount
     }
     var askForfeit by remember { mutableStateOf(false) }
 
@@ -150,6 +167,7 @@ fun PlayBattleScreen(roomId: String) {
                 showLogButton = isCompact,
                 showLog = showLog,
                 onShowLogChange = { showLog = it },
+                hasUnreadChat = chatMessageCount > readChatMessageCount,
                 onShowTeams = if (isWide) null else ({ showTeams = true }),
                 onShowOts = { showOts = true },
                 // the Pokémon whose turn it is, else the first on the field, against the first opponent on the field
@@ -160,7 +178,8 @@ fun PlayBattleScreen(roomId: String) {
                 if (html != null) {
                     // the end card's dialogs too: the notes, the team to add the replay to
                     val obscured = askForfeit || showTeams || shownPokemon != null || showOts ||
-                        viewModel.notesGame != null || viewModel.teamsToPick != null || fullCalc != null
+                        viewModel.notesGame != null || viewModel.teamsToPick != null || fullCalc != null ||
+                        chatMessage != null
                     HtmlView(html, LIVE_BATTLE_BASE_URL, field.bridge, modifier, obscured = obscured)
                 } else Box(modifier, contentAlignment = Alignment.Center) { Waiting("Joining the battle…", Modifier, showsProgress = false) }
             }
@@ -275,6 +294,14 @@ fun PlayBattleScreen(roomId: String) {
             if (!state.isEnded) TimerChip(state.timer, onToggle = { viewModel.setTimer(!state.timer.isOn) })
         }
     }
+    chatMessage?.let { message ->
+        ChatMessageDialog(
+            message,
+            roomId,
+            onHide = { viewModel.hideChatFrom(message.name) },
+            onDismiss = { chatMessage = null },
+        )
+    }
     val opponentSheet = viewModel.opponentSheet
     if (showOts && opponentSheet != null) {
         OtsDialog(
@@ -308,6 +335,7 @@ private fun BattleTopBar(
     showLogButton: Boolean,
     showLog: Boolean,
     onShowLogChange: (Boolean) -> Unit,
+    hasUnreadChat: Boolean,
     onShowTeams: (() -> Unit)?,
     onShowOts: () -> Unit,
     onOpenCalc: (() -> Unit)?,
@@ -335,7 +363,18 @@ private fun BattleTopBar(
         }
         if (showLogButton) {
             IconToggleButton(checked = showLog, onCheckedChange = onShowLogChange) {
-                Icon(painterResource(Res.drawable.notes), contentDescription = if (showLog) "Hide the log" else "Show the log", modifier = Modifier.size(24.dp))
+                // a dot, as a notification's: a message of the chat came while the log was hidden
+                BadgedBox(badge = { if (hasUnreadChat) Badge() }) {
+                    Icon(
+                        painterResource(Res.drawable.notes),
+                        contentDescription = when {
+                            showLog -> "Hide the log"
+                            hasUnreadChat -> "Show the log, new messages in the chat"
+                            else -> "Show the log"
+                        },
+                        modifier = Modifier.size(24.dp),
+                    )
+                }
             }
         }
     }

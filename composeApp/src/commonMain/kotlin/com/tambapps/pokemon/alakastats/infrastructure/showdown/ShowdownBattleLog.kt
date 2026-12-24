@@ -420,6 +420,21 @@ private fun withStatus(condition: String, status: String): String =
 fun isAppOnlyBattleLine(line: String): Boolean =
     APP_ONLY_PREFIXES.any { line.startsWith(it) } || line.startsWith("|c|") && line.contains("|/uhtml controls,")
 
+/**
+ * The id of the user who wrote a chat message line (`|c|name|message`, `|c:|timestamp|name|message`, `|chat|name|message`),
+ * null for another line. The name may start with the user's rank (`+name`, ` name`), which the id leaves out. Showdown's
+ * own messages are written by `~`, whose id is empty
+ */
+fun chatSenderId(line: String): String? {
+    val parts = line.split('|', limit = 5)
+    val name = when (parts.getOrNull(1)) {
+        "c", "chat" -> parts.getOrNull(2)
+        "c:" -> parts.getOrNull(3)
+        else -> null
+    } ?: return null
+    return showdownId(name)
+}
+
 private val APP_ONLY_PREFIXES = listOf(
     "|request|", "|init|", "|title|", "|noinit|", "|deinit|", "|error|", "|tempnotify", "|controlshtml|",
     "|fieldhtml|", "|selectorhtml|", "|bigerror|", "|popup|", "|updatesearch|", "|cantleave|", "|allowleave|",

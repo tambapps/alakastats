@@ -181,6 +181,23 @@ private fun Lobby(viewModel: PlayViewModel, user: ShowdownUser, modifier: Modifi
     if (battleRooms.isNotEmpty()) BattlesInProgress(battleRooms, search, modifier)
     TeamCard(viewModel, modifier)
     SearchCard(viewModel, search, modifier)
+    if (viewModel.hiddenChatUsers.isNotEmpty()) HiddenChatUsersCard(viewModel, modifier)
+}
+
+/** The players whose messages the battles' chat hides (from a message clicked in a battle), to show them again */
+@Composable
+private fun HiddenChatUsersCard(viewModel: PlayViewModel, modifier: Modifier) {
+    ElevatedCard(modifier) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Hidden from the chat", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            for (name in viewModel.hiddenChatUsers) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(name, Modifier.weight(1f))
+                    OutlinedButton(onClick = { viewModel.showChatFrom(name) }) { Text("Show") }
+                }
+            }
+        }
+    }
 }
 
 @Composable

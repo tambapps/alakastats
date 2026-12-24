@@ -289,4 +289,16 @@ class ShowdownBattleLogTest {
         assertNull(ended.conditions.weather)
         assertTrue(ended.conditions.fieldConditions.isEmpty())
     }
+
+    @Test
+    fun chatSenderId_readsTheWriterOfAChatMessage() {
+        assertEquals("opponent", chatSenderId("|c| Opponent|gl hf"))
+        assertEquals("tambapps", chatSenderId("|c|+Tam Bapps|a | in the message"))
+        assertEquals("opponent", chatSenderId("|c:|1734950000|☆Opponent|gg"))
+        assertEquals("opponent", chatSenderId("|chat|Opponent|gg"))
+        // Showdown's own messages
+        assertEquals("", chatSenderId("|c|~|/uhtml bestof,<b>Game 1</b>"))
+        assertNull(chatSenderId("|turn|1"))
+        assertNull(chatSenderId("|c"))
+    }
 }
