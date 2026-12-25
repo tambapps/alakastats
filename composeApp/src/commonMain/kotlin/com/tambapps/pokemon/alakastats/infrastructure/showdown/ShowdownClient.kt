@@ -257,16 +257,19 @@ class ShowdownClient(
     /**
      * Saves the battle's replay on Showdown, as its client's "Upload and share replay" does. Saving it again, e.g.
      * once more of the battle was played, updates it
+     * @param isPrivate whether the replay isn't listed on Showdown, only opened with its link, which has a password.
+     * Showdown tells it in the battle's room. Once private, a battle's replay stays so
      * @return the replay's link, or why it couldn't be saved
      */
-    suspend fun saveReplay(roomId: String): Either<String, String> = coroutineScope {
+    suspend fun saveReplay(roomId: String, isPrivate: Boolean): Either<String, String> = coroutineScope {
         // Showdown answers in a popup of the global room, which doesn't say its battle: listened to before sending
         val answer = async(start = CoroutineStart.UNDISPATCHED) {
             withTimeoutOrNull(REPLAY_UPLOAD_TIMEOUT) {
                 _replayUploads.first { it !is ShowdownReplayUpload.Saved || isReplayOfRoom(it.url, roomId) }
             }
         }
-        if (!send(roomId, "/savereplay")) {
+        // hidden before it's saved, for it to never be public
+        if ((isPrivate && !send(roomId, "/hidereplay")) || !send(roomId, "/savereplay")) {
             answer.cancel()
             return@coroutineScope "Not connected to Showdown".left()
         }

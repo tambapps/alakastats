@@ -22,6 +22,8 @@ data class AppPreferences(
     val playAllowBots: Boolean = false,
     /** the matches searched on Showdown are best of 3 */
     val playBestOf3: Boolean = false,
+    /** the replays of the battles played are private on Showdown: opened with their link only, not listed there */
+    val playPrivateReplays: Boolean = false,
     /** the names of the players whose messages the battles' chat hides, as Showdown's /ignore */
     val playHiddenChatUsers: List<String> = emptyList(),
 )

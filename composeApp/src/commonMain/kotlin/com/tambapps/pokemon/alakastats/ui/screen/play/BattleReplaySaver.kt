@@ -5,6 +5,7 @@ import com.tambapps.pokemon.alakastats.domain.error.DomainError
 import com.tambapps.pokemon.alakastats.domain.model.ReplayAnalytics
 import com.tambapps.pokemon.alakastats.domain.model.TeamlyticsPreview
 import com.tambapps.pokemon.alakastats.domain.usecase.AddReplaysToTeamUseCase
+import com.tambapps.pokemon.alakastats.infrastructure.preferences.AppPreferencesRepository
 import com.tambapps.pokemon.alakastats.infrastructure.service.ReplayAnalyticsService
 import com.tambapps.pokemon.alakastats.infrastructure.showdown.BestOfGame
 import com.tambapps.pokemon.alakastats.infrastructure.showdown.ShowdownClient
@@ -70,6 +71,7 @@ class BattleReplaySaver(
     private val client: ShowdownClient,
     private val replayService: ReplayAnalyticsService,
     private val addReplaysToTeam: AddReplaysToTeamUseCase,
+    private val preferences: AppPreferencesRepository,
 ) {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -95,7 +97,7 @@ class BattleReplaySaver(
         }
         set(roomId, ReplaySave.Saving, bestOf, hasWon)
         scope.launch {
-            client.saveReplay(roomId).fold(
+            client.saveReplay(roomId, isPrivate = preferences.get().playPrivateReplays).fold(
                 ifLeft = { set(roomId, ReplaySave.SaveFailed(it)) },
                 ifRight = { url ->
                     val teamId = client.teamIdOf(roomId)

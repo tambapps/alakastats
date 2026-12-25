@@ -102,6 +102,17 @@ class AddReplaysToTeamUseCaseTest {
     }
 
     @Test
+    fun thePrivateGamesOfASeriesAreAddedInTheirOrder() = runTest {
+        val repository = MemoryRepository(team)
+        // the reference of a private replay has its password, not the link to it of the game before
+        val game1 = replay("gen9vgc-1-abc1pw", nextBattleRef = "gen9vgc-2")
+        AddReplaysToTeamUseCase(repository).add(team.id, listOf(replay("gen9vgc-2-def2pw"), game1))
+
+        val references = repository.teams.getValue(team.id).replays.map { it.reference }
+        assertEquals(listOf("already-in", "gen9vgc-1-abc1pw", "gen9vgc-2-def2pw"), references)
+    }
+
+    @Test
     fun nothingIsSavedWhenAllAreInTheTeam() = runTest {
         val repository = MemoryRepository(team)
         val added = AddReplaysToTeamUseCase(repository).add(team.id, listOf(replay("already-in")))

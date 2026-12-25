@@ -310,6 +310,23 @@ private fun FormatLine(format: Format, viewModel: PlayViewModel) {
 }
 
 @Composable
+private fun SearchOption(
+    text: String,
+    isChecked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    isEnabled: Boolean,
+    modifier: Modifier,
+) {
+    Row(
+        modifier.toggleable(isChecked, enabled = isEnabled, role = Role.Checkbox, onValueChange = onCheckedChange),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Checkbox(checked = isChecked, onCheckedChange = null, enabled = isEnabled)
+        Text(text, Modifier.padding(start = 8.dp))
+    }
+}
+
+@Composable
 private fun SearchCard(viewModel: PlayViewModel, search: ShowdownSearch, modifier: Modifier) {
     if (search.isSearching) {
         ElevatedCard(modifier) {
@@ -321,19 +338,9 @@ private fun SearchCard(viewModel: PlayViewModel, search: ShowdownSearch, modifie
         }
     } else {
         val isStarting = viewModel.isStartingSearch
-        // as Showdown's /allowbots, kept for the next searches
-        Row(
-            modifier.toggleable(
-                value = viewModel.allowBots,
-                enabled = !isStarting,
-                role = Role.Checkbox,
-                onValueChange = viewModel::changeAllowBots,
-            ),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Checkbox(checked = viewModel.allowBots, onCheckedChange = null, enabled = !isStarting)
-            Text("Allow matches against bots", Modifier.padding(start = 8.dp))
-        }
+        // as Showdown's /allowbots and /hidereplay, kept for the next searches
+        SearchOption("Allow matches against bots", viewModel.allowBots, viewModel::changeAllowBots, !isStarting, modifier)
+        SearchOption("Private replays", viewModel.privateReplays, viewModel::changePrivateReplays, !isStarting, modifier)
         Button(
             onClick = viewModel::searchMatch,
             enabled = !isStarting && viewModel.selectedTeam != null && !viewModel.isLoadingTeam && viewModel.formatId != null,

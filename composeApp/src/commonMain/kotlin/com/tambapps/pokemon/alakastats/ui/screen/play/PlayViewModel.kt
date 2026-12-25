@@ -90,6 +90,15 @@ class PlayViewModel(
         viewModelScope.launch { preferences.update { it.copy(playAllowBots = allow) } }
     }
 
+    /** Whether the replays of the battles played are private on Showdown, kept between launches */
+    var privateReplays by mutableStateOf(AppPreferences().playPrivateReplays)
+        private set
+
+    fun changePrivateReplays(isPrivate: Boolean) {
+        privateReplays = isPrivate
+        viewModelScope.launch { preferences.update { it.copy(playPrivateReplays = isPrivate) } }
+    }
+
     /** The names of the players whose messages the battles' chat hides, kept between launches */
     var hiddenChatUsers by mutableStateOf<List<String>>(emptyList())
         private set
@@ -142,6 +151,7 @@ class PlayViewModel(
             val saved = preferences.get()
             allowBots = saved.playAllowBots
             bestOf3 = saved.playBestOf3
+            privateReplays = saved.playPrivateReplays
         }
         // also those hidden from a battle's screen, opened from the lobby
         viewModelScope.launch { preferences.updates.collect { hiddenChatUsers = it.playHiddenChatUsers } }

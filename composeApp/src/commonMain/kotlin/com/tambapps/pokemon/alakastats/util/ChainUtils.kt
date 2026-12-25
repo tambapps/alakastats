@@ -6,12 +6,12 @@ package com.tambapps.pokemon.alakastats.util
  */
 fun <T> MutableList<T>.insertInChain(items: List<T>, reference: (T) -> String, nextReference: (T) -> String?) {
     for (item in items) {
-        val previousIndex = indexOfFirst { nextReference(it) == reference(item) }
+        val previousIndex = indexOfFirst { isSameBattle(nextReference(it), reference(item)) }
         if (previousIndex >= 0) {
             add(previousIndex + 1, item)
             continue
         }
-        val nextIndex = indexOfFirst { reference(it) == nextReference(item) }
+        val nextIndex = indexOfFirst { isSameBattle(nextReference(item), reference(it)) }
         if (nextIndex >= 0) {
             add(nextIndex, item)
             continue
@@ -19,3 +19,12 @@ fun <T> MutableList<T>.insertInChain(items: List<T>, reference: (T) -> String, n
         add(item)
     }
 }
+
+private val REPLAY_PASSWORD = Regex("-[a-z0-9]+pw$")
+
+/**
+ * Whether the reference to a next battle is the replay's: a private replay's reference ends with its password
+ * (`-PASSWORDpw`), which the previous game, telling the battle's room, doesn't know
+ */
+fun isSameBattle(nextReference: String?, reference: String) =
+    nextReference != null && nextReference.replace(REPLAY_PASSWORD, "") == reference.replace(REPLAY_PASSWORD, "")

@@ -10,6 +10,7 @@ import com.tambapps.pokemon.PokemonName
 import com.tambapps.pokemon.TeraType
 import com.tambapps.pokemon.util.MegaUtils.megaEvolvesInto
 import com.tambapps.pokemon.alakastats.ui.model.ReplayFilters
+import com.tambapps.pokemon.alakastats.util.isSameBattle
 import com.tambapps.pokemon.pokepaste.parser.PokePaste
 import kotlin.jvm.JvmInline
 
@@ -208,7 +209,7 @@ private fun List<ReplayAnalytics>.findNextMatchWithElo(replay: ReplayAnalytics):
 
     while (r.nextBattleRef != null && !visitedReplays.contains(r)) {
         visitedReplays.add(r)
-        val next = find { it.reference == r.nextBattleRef } ?: return null
+        val next = find { isSameBattle(r.nextBattleRef, it.reference) } ?: return null
         if (next.player1.beforeElo != null) {
             return next
         }

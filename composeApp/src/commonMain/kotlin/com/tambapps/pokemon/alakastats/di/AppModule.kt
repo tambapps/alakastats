@@ -253,7 +253,7 @@ val appModules = listOf(module {
     single { ShowdownClient(get(), getOrNull()) }
     singleOf(::ShowdownRatingsClient)
     factoryOf(::PlayViewModel)
-    single { BattleReplaySaver(get(), get(), get()) }
+    single { BattleReplaySaver(get(), get(), get(), get()) }
     // the spreads assumed for the opponents' Pokémon, kept from a game to the next of a best-of set
     single { BattleCalcMemory() }
     factory { (roomId: String) ->
