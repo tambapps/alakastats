@@ -1,7 +1,7 @@
 [versions]
 # the app's version on Android and the web (the iOS one is in the Xcode project)
 app-versionName = "1.8"
-app-versionCode = "9"
+app-versionCode = "10"
 agp = "9.3.3"
 android-compileSdk = "37"
 android-minSdk = "24"
