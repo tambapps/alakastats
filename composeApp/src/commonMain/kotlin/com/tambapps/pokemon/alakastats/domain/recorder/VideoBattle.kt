@@ -15,6 +15,8 @@ package com.tambapps.pokemon.alakastats.domain.recorder
  * @property endReason how the battle ended when the game tells it, e.g. "forfait"
  * @property opponentPreview the species ids of the 6 Pokémon of the opponent's team preview, recognized from their
  * sprites or deduced from those seen in battle: null for one not known
+ * @property otherSide for a battle watched in spectator mode, the same battle with its opponent as the player: the user
+ * may be any of them. The player's items are then only those revealed in battle. Null for a battle played
  */
 class VideoBattle(
     val startSeconds: Double,
@@ -36,7 +38,14 @@ class VideoBattle(
     val opponentStandingBefore: VideoStanding? = null,
     val endReason: String? = null,
     val opponentPreview: List<String?> = emptyList(),
-)
+    val otherSide: VideoBattle? = null,
+) {
+    fun withOtherSide(otherSide: VideoBattle?) = VideoBattle(
+        startSeconds, endSeconds, format, playerName, playerTeam, playerPicks, playerLeads, opponentName, opponentRevealed,
+        opponentLeads, opponentPreviewImages, winner, events, warnings, playerStandingBefore, playerStandingAfter,
+        opponentStandingBefore, endReason, opponentPreview, otherSide,
+    )
+}
 
 /**
  * Where a player stands in ranked battles, e.g. Rang Master Ball, Niveau 2, Cote : 1 875,016

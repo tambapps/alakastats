@@ -7,6 +7,7 @@ import com.tambapps.pokemon.alakastats.domain.recorder.VideoBattleNames
 import com.tambapps.pokemon.alakastats.domain.recorder.VideoReadProgress
 import com.tambapps.pokemon.alakastats.domain.recorder.VideoRecorder
 import com.tambapps.pokemon.alakastats.domain.recorder.VideoRecorderNames
+import com.tambapps.pokemon.alakastats.domain.recorder.matchingSide
 import com.tambapps.pokemon.alakastats.domain.recorder.matchingTeam
 import com.tambapps.pokemon.alakastats.domain.recorder.missingInManualReplay
 import com.tambapps.pokemon.alakastats.domain.recorder.replayReference
@@ -76,6 +77,8 @@ data class ImportedVideoBattle(
     val isReady get() = missing == null && (warnings.isEmpty() || reviewed)
 }
 
+internal const val AMBIGUOUS_SIDE_WARNING = "Both players' teams look like yours: check which one you are"
+
 /** @param errors the message of each team that couldn't be saved */
 data class VideoImportSaveResult(val saved: Int, val alreadyThere: Int, val teamIds: Set<Uuid>, val errors: List<String>)
 
@@ -136,7 +139,11 @@ class VideoImportSession(
                 }
                 val teams = teamlyticsRepository.listPreviews()
                 val imported = battles.map { battle ->
-                    imported(battle, battle.matchingTeam(teams, names, preferredTeamId))
+                    val side = battle.matchingSide(teams, names, preferredTeamId)
+                    val imported = imported(side.battle, side.team)
+                    if (!side.ambiguous) imported
+                    // left out until the user tells who they are
+                    else imported.copy(checked = false, warnings = listOf(AMBIGUOUS_SIDE_WARNING) + imported.warnings)
                 }
                 // not once cancelled
                 ensureActive()
@@ -192,6 +199,25 @@ class VideoImportSession(
         val team = state.teams.find { it.id == teamId } ?: return
         val imported = imported(battle.battle, team)
         updateBattle(index) { imported.copy(checked = imported.replay != null) }
+    }
+
+    /**
+     * Tells which player of a battle watched in spectator mode the user is. For the other one than now, its replay is made
+     * again, in the team of the app that looks like theirs if there is one, what was changed in it being lost
+     */
+    suspend fun setPlayer(index: Int, other: Boolean) {
+        val state = _state.value as? VideoImportState.Read ?: return
+        val current = state.battles.getOrNull(index) ?: return
+        val otherSide = current.battle.otherSide ?: return
+        if (!other) {
+            if (AMBIGUOUS_SIDE_WARNING in current.warnings) updateBattle(index) {
+                it.copy(checked = it.replay != null, warnings = it.warnings - AMBIGUOUS_SIDE_WARNING)
+            }
+            return
+        }
+        val battle = otherSide.withOtherSide(current.battle.withOtherSide(null))
+        val imported = imported(battle, battle.matchingTeam(state.teams, names, current.team?.id))
+        updateBattle(index) { imported }
     }
 
     /** The replay of the battle, as the user reviewed it */

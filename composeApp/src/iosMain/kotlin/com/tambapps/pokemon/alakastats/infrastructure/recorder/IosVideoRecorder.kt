@@ -65,6 +65,7 @@ private fun VideoRecorderNames.toRecorderDex(): RecorderDex {
     return RecorderDex(
         species = species.named(), items = items.named(), abilities = abilities.named(), moves = moves.named(),
         learnsets = learnsets, speciesAbilities = speciesAbilities, megaStones = megaStones,
+        foreignSpecies = foreignSpecies.named(),
     )
 }
 
@@ -83,7 +84,7 @@ private fun BattleEvent.Kind.toVideoKind() = when (this) {
     BattleEvent.Kind.LOST -> VideoBattleEvent.Kind.LOST
 }
 
-private fun RecordedBattle.toVideoBattle() = VideoBattle(
+private fun RecordedBattle.toVideoBattle(): VideoBattle = VideoBattle(
     startSeconds = startSeconds,
     endSeconds = endSeconds,
     format = format,
@@ -105,6 +106,7 @@ private fun RecordedBattle.toVideoBattle() = VideoBattle(
     playerStandingAfter = player.standingAfter?.toVideoStanding(),
     opponentStandingBefore = opponent.standingBefore?.toVideoStanding(),
     endReason = endReason,
+    otherSide = otherSide?.toVideoBattle(),
 )
 
 private fun Standing.toVideoStanding() = VideoStanding(rank, level, rating, position)

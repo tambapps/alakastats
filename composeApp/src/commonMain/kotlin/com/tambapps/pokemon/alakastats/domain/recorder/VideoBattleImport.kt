@@ -21,6 +21,7 @@ import com.tambapps.pokemon.alakastats.domain.model.manualYouName
 import com.tambapps.pokemon.alakastats.domain.recorder.VideoBattleEvent.Kind
 import com.tambapps.pokemon.util.MegaUtils
 import com.tambapps.pokemon.util.MegaUtils.toMega
+import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.uuid.Uuid
 
@@ -83,7 +84,46 @@ fun VideoBattle.matchingTeam(
     teams: List<TeamlyticsPreview>,
     names: VideoBattleNames,
     preferredTeamId: Uuid? = null,
-): TeamlyticsPreview? = teams
+): TeamlyticsPreview? = bestMatch(teams, names, preferredTeamId)?.first
+
+/**
+ * The player of a battle the user is, and the team they played with
+ *
+ * @property battle the battle, with the user as the player
+ * @property ambiguous whether the user may as well be the other player, both having a team that looks like one of the app
+ */
+class VideoBattleSideMatch(val battle: VideoBattle, val team: TeamlyticsPreview?, val ambiguous: Boolean = false)
+
+/**
+ * The player of the battle the user is: the one who recorded a battle played. In a battle watched, either player: the
+ * one having a team of the app or, when both do, the one having a name of their team, else the one whose team looks the
+ * most like it
+ */
+fun VideoBattle.matchingSide(
+    teams: List<TeamlyticsPreview>,
+    names: VideoBattleNames,
+    preferredTeamId: Uuid? = null,
+): VideoBattleSideMatch {
+    val here = bestMatch(teams, names, preferredTeamId)
+    val there = otherSide?.bestMatch(teams, names, preferredTeamId)
+    if (otherSide == null || there == null) return VideoBattleSideMatch(this, here?.first)
+    val otherPlayer = otherSide.withOtherSide(this)
+    if (here == null) return VideoBattleSideMatch(otherPlayer, there.first)
+
+    fun isPlayerOf(name: String?, team: TeamlyticsPreview) = name != null && team.sdNames.any { it.equals(name, ignoreCase = true) }
+    val hereNamed = isPlayerOf(playerName, here.first)
+    val thereNamed = isPlayerOf(otherSide.playerName, there.first)
+    // a sprite not recognized may make the difference
+    val ambiguous = hereNamed == thereNamed && abs(here.second.pokemons - there.second.pokemons) < 2
+    val isHere = if (hereNamed != thereNamed) hereNamed else here.second.score >= there.second.score
+    return if (isHere) VideoBattleSideMatch(this, here.first, ambiguous) else VideoBattleSideMatch(otherPlayer, there.first, ambiguous)
+}
+
+private fun VideoBattle.bestMatch(
+    teams: List<TeamlyticsPreview>,
+    names: VideoBattleNames,
+    preferredTeamId: Uuid?,
+): Pair<TeamlyticsPreview, TeamMatch>? = teams
     .map { it to match(it, names) }
     .filter { (_, match) -> match.pokemons >= MIN_MATCHING_POKEMONS }
     .maxWithOrNull(
@@ -91,7 +131,6 @@ fun VideoBattle.matchingTeam(
             .thenBy { it.first.id == preferredTeamId }
             .thenBy { it.first.lastUpdatedAt }
     )
-    ?.first
 
 /** The reference of the replay of a battle of a video: the same each time the video is read, for it not to be added twice */
 fun VideoBattle.replayReference(videoKey: String) =

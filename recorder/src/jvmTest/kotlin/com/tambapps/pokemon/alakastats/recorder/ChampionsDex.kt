@@ -38,6 +38,8 @@ internal fun championsDex(): RecorderDex {
         // charizard-mega-y: charizardite-y, of charizard
         megaStones = species.mapNotNull { s -> s.string("megaStone")?.let { stone -> s.string("megaOf")?.let { stone to it } } }
             .toMap(),
+        foreignSpecies = species.filter { it["isMega"]?.jsonPrimitive?.booleanOrNull != true }
+            .mapNotNull { s -> s.string("name")?.let { RecorderDex.Named(s.getValue("id").jsonPrimitive.content, it) } },
     )
 }
 

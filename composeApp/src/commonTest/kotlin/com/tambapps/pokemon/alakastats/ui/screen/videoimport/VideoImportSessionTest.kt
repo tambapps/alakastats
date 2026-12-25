@@ -14,6 +14,8 @@ import com.tambapps.pokemon.alakastats.domain.recorder.VideoReadProgress
 import com.tambapps.pokemon.alakastats.domain.recorder.preview
 import com.tambapps.pokemon.alakastats.domain.recorder.videoBattle
 import com.tambapps.pokemon.alakastats.domain.recorder.videoTeam
+import com.tambapps.pokemon.alakastats.domain.recorder.watchedOpponentPokemons
+import com.tambapps.pokemon.alakastats.domain.recorder.watchedVideoBattle
 import com.tambapps.pokemon.alakastats.domain.repository.PokedexRepository
 import com.tambapps.pokemon.alakastats.domain.repository.TeamlyticsRepository
 import com.tambapps.pokemon.alakastats.domain.usecase.AddReplaysToTeamUseCase
@@ -108,6 +110,53 @@ class VideoImportSessionTest {
         val chosen = assertIs<VideoImportState.Read>(session.state.value).battles.single()
         assertEquals(otherTeam.id, chosen.team?.id)
         assertTrue(chosen.checked)
+    }
+
+    private val herouka = videoTeam(
+        paste = watchedOpponentPokemons.joinToString("\n\n") { "$it @ Leftovers\nAbility: Pressure\n- Protect" }
+    )
+
+    private val VideoImportSession.battle get() = assertIs<VideoImportState.Read>(state.value).battles.single()
+
+    @Test
+    fun aBattleWatchedIsTheOneOfThePlayerHavingATeam() = runTest {
+        val session = session(MemoryRepository(herouka))
+        session.read(watchedVideoBattle())
+        runCurrent()
+
+        assertEquals(herouka.id, session.battle.team?.id)
+        assertEquals("Herouka", session.battle.battle.playerName)
+        assertEquals("Noslen", session.battle.replay?.player2?.name?.value)
+        // Herouka lost
+        assertEquals(session.battle.replay?.player2?.name, session.battle.replay?.winner)
+        assertTrue(session.battle.checked)
+
+        // the other player has no team
+        session.setPlayer(0, other = true)
+        assertEquals("Noslen", session.battle.battle.playerName)
+        assertNull(session.battle.team)
+        assertFalse(session.battle.checked)
+
+        // and back
+        session.setPlayer(0, other = true)
+        assertEquals("Herouka", session.battle.battle.playerName)
+        assertEquals(herouka.id, session.battle.team?.id)
+    }
+
+    @Test
+    fun aBattleWatchedBetweenTwoTeamsOfTheAppIsLeftOutUntilThePlayerIsTold() = runTest {
+        val session = session(MemoryRepository(team, herouka))
+        session.read(watchedVideoBattle())
+        runCurrent()
+
+        assertFalse(session.battle.checked)
+        assertTrue(AMBIGUOUS_SIDE_WARNING in session.battle.warnings)
+
+        val shown = session.battle.battle.playerName
+        session.setPlayer(0, other = false)
+        assertEquals(shown, session.battle.battle.playerName)
+        assertTrue(session.battle.checked)
+        assertFalse(AMBIGUOUS_SIDE_WARNING in session.battle.warnings)
     }
 
     @Test

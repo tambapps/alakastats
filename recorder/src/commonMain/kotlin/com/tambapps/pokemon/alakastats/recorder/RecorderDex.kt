@@ -8,6 +8,8 @@ package com.tambapps.pokemon.alakastats.recorder
  * @param speciesAbilities the ids of the abilities each species can have, by its id
  * @param megaStones the id of the species each Mega Stone mega evolves, by the id of the stone, e.g. charizard for
  * charizardite-y
+ * @param foreignSpecies the names of the species in another language: the game shows the Pokémon of a player whose game
+ * is in it so, e.g. Primarina for Oratoria
  */
 class RecorderDex(
     species: List<Named>,
@@ -17,6 +19,7 @@ class RecorderDex(
     val learnsets: Map<String, Set<String>> = emptyMap(),
     val speciesAbilities: Map<String, Set<String>> = emptyMap(),
     val megaStones: Map<String, String> = emptyMap(),
+    foreignSpecies: List<Named> = emptyList(),
 ) {
     /** [name] is the one shown by the game, e.g. Drattak in French. The megas aren't needed: messages announce them */
     data class Named(val id: String, val name: String)
@@ -30,7 +33,14 @@ class RecorderDex(
     val abilities = abilities.map { Entry(it.id, it.name) }
     val moves = moves.map { Entry(it.id, it.name) }
 
+    private val foreignSpecies = foreignSpecies.map { Entry(it.id, it.name) }
+
     fun species(text: String, minScore: Double = 0.8) = best(text, species, minScore)
+
+    /** the species whose name in another language is the text: the entry in the language of the videos */
+    fun foreignSpecies(text: String, minScore: Double = 0.9) =
+        best(text, foreignSpecies, minScore)?.let { found -> species.firstOrNull { it.id == found.id } }
+
     fun item(text: String, minScore: Double = 0.8) = best(text, items, minScore)
     fun ability(text: String, minScore: Double = 0.8) = best(text, abilities, minScore)
     fun move(text: String, minScore: Double = 0.8) = best(text, moves, minScore)

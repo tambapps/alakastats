@@ -19,6 +19,10 @@ data class RecordedBattle(
     val warnings: List<String>,
     /** how the battle ended when the game tells it, e.g. "forfait" for "Le combat se termine par un forfait." */
     val endReason: String? = null,
+    /** whether it was watched in spectator mode: the [player] is then the one on the left, maybe not the one who matters */
+    val spectated: Boolean = false,
+    /** for a spectated battle, the same one with the player on the right as the [player] */
+    val otherSide: RecordedBattle? = null,
 )
 
 @Serializable

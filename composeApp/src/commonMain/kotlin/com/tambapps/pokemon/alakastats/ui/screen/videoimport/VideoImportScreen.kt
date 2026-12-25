@@ -72,6 +72,8 @@ data class VideoBattlesSaved(val teamIds: Set<Uuid>)
 
 private val BATTLE_LIST_WIDTH = 300.dp
 private val MAX_MESSAGE_WIDTH = 480.dp
+private const val WHAT_IS_READ = "A battle is read from its team preview to the menu shown after it. " +
+    "Battles watched in spectator mode are read too."
 
 /**
  * Reads the battles of a video of Pokémon Champions, to save them as manual replays of the teams they were played with
@@ -146,7 +148,7 @@ fun VideoImportScreen(teamId: Uuid?) {
                     Button(onClick = pickVideo) { Text("Choose a video") }
                 }
                 current is VideoImportState.Read && current.battles.isEmpty() ->
-                    Message("No battle was found in ${current.videoName}. A battle is read from its team preview to the menu shown after it.") {
+                    Message("No battle was found in ${current.videoName}. $WHAT_IS_READ") {
                         Button(onClick = pickVideo) { Text("Choose another video") }
                     }
                 current is VideoImportState.Read ->
@@ -184,8 +186,7 @@ private fun Message(text: String, action: (@Composable () -> Unit)? = null) {
 
 @Composable
 private fun ChooseVideo(pickVideo: () -> Unit) = Message(
-    "Read the battles of a video of Pokémon Champions, played in French, into replays of your teams. " +
-        "A battle is read from its team preview to the menu shown after it."
+    "Read the battles of a video of Pokémon Champions, played in French, into replays of your teams. $WHAT_IS_READ"
 ) {
     Button(onClick = pickVideo) { Text("Choose a video") }
 }
@@ -258,6 +259,24 @@ private fun TeamSelector(session: VideoImportSession, read: VideoImportState.Rea
     )
 }
 
+/** Which player the user is: nothing for a battle played, as it's the one who recorded it */
+@Composable
+private fun PlayerSelector(session: VideoImportSession, battle: ImportedVideoBattle, index: Int, modifier: Modifier = Modifier) {
+    val otherSide = battle.battle.otherSide ?: return
+    if (battle.saved) return
+    val scope = rememberCoroutineScope()
+    DropdownField(
+        label = "You are",
+        selected = false,
+        options = listOf(false, true),
+        optionText = { other ->
+            if (other) otherSide.playerName ?: "The other player" else battle.battle.playerName ?: "This player"
+        },
+        onSelect = { other -> scope.launch { session.setPlayer(index, other) } },
+        modifier = modifier,
+    )
+}
+
 @Composable
 private fun ReviewButton(battle: ImportedVideoBattle, index: Int, modifier: Modifier = Modifier) {
     val navigator = LocalAppNavigator.current
@@ -294,6 +313,7 @@ private fun BattlesDesktop(session: VideoImportSession, read: VideoImportState.R
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 Text(battle.title(index), style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
+                PlayerSelector(session, battle, index, Modifier.width(180.dp))
                 TeamSelector(session, read, index, Modifier.width(280.dp))
                 ReviewButton(battle, index)
             }
@@ -317,6 +337,7 @@ private fun BattlesMobile(session: VideoImportSession, read: VideoImportState.Re
                     BattleRow(session, index, battle) {
                         if (battle.replay != null && !battle.saved) navigator.push(AppRoute.VideoImportBattle(index))
                     }
+                    PlayerSelector(session, battle, index, Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 12.dp))
                     TeamSelector(session, read, index, Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 12.dp))
                 }
             }

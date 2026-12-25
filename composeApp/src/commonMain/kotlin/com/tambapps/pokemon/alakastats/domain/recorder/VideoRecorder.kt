@@ -28,6 +28,9 @@ data class VideoReadProgress(val seconds: Double, val durationSeconds: Double) {
  * The names the game shows, in French, to recognize what is read on a video: the id of each Pokémon, item, ability and
  * move of the Pokédex, and its name. And by id, what tells a Pokémon shown under a nickname: the moves each species can
  * learn, its abilities, and the species each Mega Stone mega evolves
+ *
+ * @property foreignSpecies the English names of the species: the game shows so the Pokémon of a player whose game is in
+ * English
  */
 class VideoRecorderNames(
     val species: List<Pair<String, String>>,
@@ -37,6 +40,7 @@ class VideoRecorderNames(
     val learnsets: Map<String, Set<String>> = emptyMap(),
     val speciesAbilities: Map<String, Set<String>> = emptyMap(),
     val megaStones: Map<String, String> = emptyMap(),
+    val foreignSpecies: List<Pair<String, String>> = emptyList(),
 )
 
 /**
@@ -58,5 +62,6 @@ fun Pokedex.videoRecorderNames(): VideoRecorderNames {
             val base = s.megaOf?.let(idByName::get) ?: return@mapNotNull null
             stone.id to base
         }.toMap(),
+        foreignSpecies = species.filter { !it.isMega && !it.isBattleOnly }.map { it.id to it.name.en },
     )
 }

@@ -17,11 +17,38 @@ import com.tambapps.pokemon.alakastats.domain.recorder.VideoBattleEvent.Kind
 import com.tambapps.pokemon.pokepaste.parser.PokepasteParser
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
+
+internal val watchedOpponentPokemons = listOf("Tyranitar", "Salamence", "Sneasler", "Excadrill", "Primarina", "Rillaboom")
+
+/** A battle watched in spectator mode, the one of [videoBattle] on the left. No item was revealed on the right */
+internal fun watchedVideoBattle(): VideoBattle {
+    val left = videoBattle(opponentName = "Herouka")
+    val right = VideoBattle(
+        startSeconds = left.startSeconds,
+        endSeconds = left.endSeconds,
+        format = left.format,
+        playerName = "Herouka",
+        playerTeam = watchedOpponentPokemons.map { VideoTeamMember(it.lowercase(), null) },
+        playerPicks = listOf("tyranitar", "excadrill", "salamence", "primarina"),
+        playerLeads = listOf("tyranitar", "excadrill"),
+        opponentName = "Noslen",
+        opponentRevealed = left.playerPicks.map {
+            VideoRevealedPokemon(it, emptyList(), emptyList(), megaEvolved = false, fainted = false)
+        },
+        opponentLeads = left.playerLeads,
+        opponentPreviewImages = emptyList(),
+        winner = VideoBattleSide.OPPONENT,
+        events = emptyList(),
+        warnings = emptyList(),
+    )
+    return left.withOtherSide(right)
+}
 
 /** A battle as read on a real video: the player's team, the opponent's leads Salamence and Basculegion */
 internal fun videoBattle(
@@ -181,6 +208,43 @@ class VideoBattleImportTest {
         val first = preview(sixPokemons)
         val preferred = preview(sixPokemons)
         assertEquals(preferred, videoBattle().matchingTeam(listOf(first, preferred), names, preferredTeamId = preferred.id))
+    }
+
+    @Test
+    fun theUserOfABattlePlayedIsItsPlayer() {
+        val battle = videoBattle()
+        val side = battle.matchingSide(listOf(preview(sixPokemons)), names)
+        assertEquals(battle, side.battle)
+        assertEquals(sixPokemons, side.team?.pokemons?.map { it.value })
+        assertFalse(side.ambiguous)
+    }
+
+    @Test
+    fun theUserOfABattleWatchedIsThePlayerHavingATeamOfTheApp() {
+        val battle = watchedVideoBattle()
+        val left = battle.matchingSide(listOf(preview(sixPokemons)), names)
+        assertEquals("Noslen", left.battle.playerName)
+
+        val right = battle.matchingSide(listOf(preview(watchedOpponentPokemons)), names)
+        assertEquals("Herouka", right.battle.playerName)
+        assertEquals("Noslen", right.battle.otherSide?.playerName)
+        assertEquals(watchedOpponentPokemons, right.team?.pokemons?.map { it.value })
+
+        val none = battle.matchingSide(emptyList(), names)
+        assertEquals(battle, none.battle)
+        assertNull(none.team)
+    }
+
+    @Test
+    fun whenBothPlayersHaveATeamOfTheAppTheirNamesTellTheUser() {
+        val battle = watchedVideoBattle()
+        val mine = preview(sixPokemons)
+        val theirs = preview(watchedOpponentPokemons)
+        assertTrue(battle.matchingSide(listOf(mine, theirs), names).ambiguous)
+
+        val named = battle.matchingSide(listOf(mine, theirs.copy(sdNames = listOf("herouka"))), names)
+        assertEquals("Herouka", named.battle.playerName)
+        assertFalse(named.ambiguous)
     }
 
     @Test

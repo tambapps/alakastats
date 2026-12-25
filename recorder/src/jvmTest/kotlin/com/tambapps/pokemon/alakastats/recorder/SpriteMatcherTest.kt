@@ -59,8 +59,10 @@ internal val championsSpriteMatcher by lazy {
  * A sprite of the opponent's team preview of a real video, as BattleAnalyzer cuts it: "stream-0" to "stream-5" for
  * the 1080p stream of a ranked battle, "private-0" to "private-5" for the 720p private battles
  */
-internal fun teamPreviewSprite(name: String): Pixels {
-    val image = ImageIO.read(SpriteMatcherTest::class.java.getResource("/team-preview/$name.png"))
+internal fun teamPreviewSprite(name: String): Pixels = resourcePixels("/team-preview/$name.png")
+
+internal fun resourcePixels(resource: String): Pixels {
+    val image = ImageIO.read(SpriteMatcherTest::class.java.getResource(resource))
     val rgba = ByteArray(image.width * image.height * 4)
     for (y in 0 until image.height) for (x in 0 until image.width) {
         val argb = image.getRGB(x, y)
