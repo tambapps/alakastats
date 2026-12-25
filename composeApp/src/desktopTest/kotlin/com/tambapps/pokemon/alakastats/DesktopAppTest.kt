@@ -1,10 +1,8 @@
 package com.tambapps.pokemon.alakastats
 
 import androidx.compose.ui.test.ExperimentalTestApi
-import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onAllNodesWithContentDescription
-import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -39,14 +37,14 @@ class DesktopAppTest {
 
     // the real modules: a missing dependency, or one that only fails on the JVM, fails here rather than at launch
     @Test
-    fun startsWithoutTheScreensNeedingAWebView() = runComposeUiTest {
+    fun starts() = runComposeUiTest {
         setContent { DesktopApp() }
         waitUntil(timeoutMillis = 20_000) {
             onAllNodesWithContentDescription("Menu").fetchSemanticsNodes().isNotEmpty()
         }
         onNodeWithContentDescription("Menu").performClick()
         onNodeWithText("Damage Calc").assertIsDisplayed()
-        onAllNodesWithText("Play").assertCountEquals(0)
+        onNodeWithText("Play").assertIsDisplayed()
     }
 
     @Test

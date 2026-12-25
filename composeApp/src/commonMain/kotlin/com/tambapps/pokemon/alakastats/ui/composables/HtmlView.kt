@@ -2,11 +2,6 @@ package com.tambapps.pokemon.alakastats.ui.composables
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import com.tambapps.pokemon.alakastats.PlatformType
-import com.tambapps.pokemon.alakastats.platform
-
-/** Whether [HtmlView] shows pages: not in the desktop app, which has no web view yet. What needs one is then hidden */
-val canShowHtml get() = platform.type != PlatformType.Desktop
 
 /**
  * Two-way channel between the app and the page of an [HtmlView]
@@ -44,11 +39,12 @@ const val HTML_BRIDGE_JS = """
 """
 
 /**
- * Shows an HTML page: in a native web view on mobile, in an iframe over the canvas on the web
+ * Shows an HTML page: in a native web view on mobile, in one over the canvas in the Mac app, in an iframe over the canvas
+ * on the web
  * @param html the page
  * @param baseUrl the URL the page's relative links resolve against, where the platform lets us set it
  * @param bridge to talk with the page
- * @param obscured whether a menu or a dialog is over the view. The web's iframe would hide it, so it hides itself
+ * @param obscured whether a menu or a dialog is over the view. A page over the canvas (web, Mac) would hide it, so it hides itself
  */
 @Composable
 expect fun HtmlView(

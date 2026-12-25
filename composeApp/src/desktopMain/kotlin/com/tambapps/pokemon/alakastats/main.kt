@@ -1,6 +1,7 @@
 package com.tambapps.pokemon.alakastats
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.toArgb
@@ -11,6 +12,7 @@ import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.WindowPosition
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
+import com.tambapps.pokemon.alakastats.ui.composables.LocalAppWindow
 import com.tambapps.pokemon.alakastats.ui.theme.backgroundDark
 import com.tambapps.pokemon.alakastats.ui.theme.backgroundLight
 import com.tambapps.pokemon.alakastats.ui.theme.isDarkThemeEnabled
@@ -35,7 +37,9 @@ fun main() {
         ) {
             window.minimumSize = Dimension(400, 500)
             ThemedTitleBar()
-            DesktopApp()
+            CompositionLocalProvider(LocalAppWindow provides window) {
+                DesktopApp()
+            }
         }
     }
 }

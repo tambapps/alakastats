@@ -50,10 +50,12 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import com.tambapps.pokemon.alakastats.PlatformType
 import com.tambapps.pokemon.alakastats.domain.model.Format
 import com.tambapps.pokemon.alakastats.infrastructure.showdown.ShowdownSearch
 import com.tambapps.pokemon.alakastats.infrastructure.showdown.ShowdownStatus
 import com.tambapps.pokemon.alakastats.infrastructure.showdown.ShowdownUser
+import com.tambapps.pokemon.alakastats.platform
 import com.tambapps.pokemon.alakastats.ui.composables.DropdownField
 import com.tambapps.pokemon.alakastats.ui.composables.PokemonTeamPreview
 import com.tambapps.pokemon.alakastats.ui.navigation.AppRoute
@@ -155,8 +157,12 @@ private fun LoginCard(viewModel: PlayViewModel, modifier: Modifier) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Log in with your Showdown account", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             Text(
-                if (viewModel.isSessionKept) "You stay logged in on this device. Your password isn't kept."
-                else "You stay logged in until the page is reloaded. Your password isn't kept.",
+                when {
+                    viewModel.isSessionKept -> "You stay logged in on this device. Your password isn't kept."
+                    // the Mac app has no secure storage yet
+                    platform.type == PlatformType.Desktop -> "You stay logged in until the app is closed. Your password isn't kept."
+                    else -> "You stay logged in until the page is reloaded. Your password isn't kept."
+                },
                 style = MaterialTheme.typography.bodyMedium,
             )
             OutlinedTextField(

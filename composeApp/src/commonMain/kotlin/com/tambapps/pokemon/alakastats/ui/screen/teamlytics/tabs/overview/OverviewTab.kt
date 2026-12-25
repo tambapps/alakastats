@@ -42,7 +42,6 @@ import com.tambapps.pokemon.alakastats.ui.LocalSnackBar
 import com.tambapps.pokemon.alakastats.ui.composables.HideKeyboardButton
 import com.tambapps.pokemon.alakastats.ui.composables.PokepastePokemon
 import com.tambapps.pokemon.alakastats.ui.composables.bottomAboveKeyboard
-import com.tambapps.pokemon.alakastats.ui.composables.canShowHtml
 import com.tambapps.pokemon.alakastats.ui.composables.hideKeyboardOnTap
 import com.tambapps.pokemon.alakastats.ui.composables.ScrollToTopIfNeeded
 import com.tambapps.pokemon.alakastats.ui.screen.home.buttonTextStyle
@@ -170,8 +169,8 @@ internal fun MoreActionsButton(viewModel: OverviewViewModel) {
             if (viewModel.isReadOnly) return@DropdownMenu
             val navigator = LocalAppNavigator.current
             val guardedChange = rememberGuardedChange()
-            // on Showdown, for a format it has, the battle's field being a page
-            if (canShowHtml && viewModel.team.format.showdownId != null) {
+            // on Showdown, for a format it has
+            if (viewModel.team.format.showdownId != null) {
                 DropdownMenuItem(
                     text = { Text("Play with this team") },
                     onClick = {

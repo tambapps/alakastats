@@ -40,7 +40,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.NavKey
-import com.tambapps.pokemon.alakastats.ui.composables.canShowHtml
 import com.tambapps.pokemon.alakastats.ui.theme.LocalIsCompact
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.DrawableResource
@@ -68,9 +67,6 @@ internal enum class TopLevelDestination(
     CHAMPIONS_USAGE("Champions Usage", Res.drawable.trending_up, AppRoute.ChampionsUsage, DrawerSection.CHAMPIONS);
 
     companion object {
-        /** The ones the platform has: playing needs a web view for the battle's field */
-        val available get() = entries.filter { it != PLAY || canShowHtml }
-
         /**
          * The destination a screen is, null for a screen below one of them. By its kind, as Play can be opened with a
          * team
@@ -86,7 +82,7 @@ internal enum class TopLevelDestination(
 @Composable
 internal fun WithAppNavigationDrawer(backStack: List<NavKey>, navigator: AppNavigator, content: @Composable () -> Unit) {
     val current = TopLevelDestination.of(backStack.lastOrNull())
-    val destinations = TopLevelDestination.available
+    val destinations = TopLevelDestination.entries
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
     // a screen without the drawer can't have it open

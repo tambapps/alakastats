@@ -154,6 +154,8 @@ kotlin {
             implementation(compose.desktop.currentOs)
             // Dispatchers.Main, for the view models
             implementation(libs.kotlinx.coroutines.swing)
+            // to call macOS, for the web view
+            implementation(libs.jna)
             implementation(libs.kstore.file)
             implementation(libs.ktor.client.okhttp)
         }
