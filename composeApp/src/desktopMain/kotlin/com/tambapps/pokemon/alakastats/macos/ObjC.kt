@@ -28,10 +28,23 @@ internal object ObjC {
         }
     }
 
-    /** Loads a framework, for its classes to be found by [classOf] */
-    fun loadFramework(name: String) {
+    /** Loads a framework, for its classes to be found by [classOf] and its functions to be called */
+    fun loadFramework(name: String): NativeLibrary =
         NativeLibrary.getInstance("/System/Library/Frameworks/$name.framework/$name")
+
+    /** Frees the temporary objects (e.g. a [string]) made by the block at its end. Not needed in [onMainThread] */
+    inline fun <T> autoreleasePool(block: () -> T): T {
+        val pool = pushPool()
+        try {
+            return block()
+        } finally {
+            popPool(pool)
+        }
     }
+
+    fun pushPool(): Pointer = function("objc_autoreleasePoolPush").invokePointer(emptyArray())
+
+    fun popPool(pool: Pointer) = function("objc_autoreleasePoolPop").invokeVoid(arrayOf(pool))
 
     /**
      * Runs it later in macOS' main thread, which isn't Swing's. Never waits for it: the main thread may itself be
@@ -62,7 +75,7 @@ internal object ObjC {
         send(target, "release")
     }
 
-    /** An NSString, valid until the end of the [onMainThread] task */
+    /** An NSString, valid until the end of the [onMainThread] task or of the [autoreleasePool] */
     fun string(value: String): Pointer =
         checkNotNull(send(classOf("NSString"), "stringWithUTF8String:", value.encodeToByteArray() + 0))
 
