@@ -16,8 +16,8 @@ import org.koin.dsl.koinConfiguration
  * macOS has no setting for it (only Mac Catalyst apps, which Compose Multiplatform doesn't target, have one), so the
  * app makes up for it with a density of 1 / 0.77: on the Mac it then looks like the web app at 100%, its desktop layout
  * included. The window seeming narrower to the app by as much, it takes the desktop layout from a wider window, like
- * Chrome does. A JVM desktop app would look the same, but isn't worth it: a whole target, and no video import (the
- * recorder runs on AVFoundation/Vision from Kotlin/Native)
+ * Chrome does. The JVM desktop app (desktopMain) needs none of it, but doesn't import videos yet (the recorder runs on
+ * AVFoundation/Vision from Kotlin/Native)
  */
 private const val MAC_SCALE_COMPENSATION = 1f / 0.77f
 

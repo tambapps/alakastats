@@ -59,6 +59,14 @@ kotlin {
         }
     }
     
+    // the Mac app
+    jvm("desktop") {
+        compilerOptions {
+            // the one of the com.tambapps.pokemon libraries
+            jvmTarget.set(JvmTarget.JVM_21)
+        }
+    }
+
     @OptIn(ExperimentalWasmDsl::class)
     wasmJs {
         outputModuleName.set("composeApp")
@@ -86,6 +94,9 @@ kotlin {
     }
     
     sourceSets {
+        val desktopMain by getting
+        val desktopTest by getting
+
         commonMain {
             kotlin.srcDir(generateBuildConfig)
         }
@@ -139,6 +150,16 @@ kotlin {
             implementation(libs.kstore.file)
             implementation(libs.ktor.client.darwin)
         }
+        desktopMain.dependencies {
+            implementation(compose.desktop.currentOs)
+            // Dispatchers.Main, for the view models
+            implementation(libs.kotlinx.coroutines.swing)
+            implementation(libs.kstore.file)
+            implementation(libs.ktor.client.okhttp)
+        }
+        desktopTest.dependencies {
+            implementation(libs.compose.uiTest)
+        }
         commonTest.dependencies {
             implementation(libs.kotlin.test)
             implementation(libs.kotlinx.coroutines.test)
@@ -157,6 +178,24 @@ kotlin {
 dependencies {
     // for the previews in Android Studio
     "androidRuntimeClasspath"(libs.compose.uiTooling)
+}
+
+// The Mac app: ./gradlew :composeApp:run starts it, :composeApp:createDistributable makes a .app with its own Java runtime
+compose.desktop {
+    application {
+        mainClass = "com.tambapps.pokemon.alakastats.MainKt"
+        nativeDistributions {
+            // not just Alakastats: it's the name of the iPad app installed by iosApp/install-on-mac.sh
+            packageName = "Alakastats Desktop"
+            packageVersion = libs.versions.app.versionName.get()
+            // what :composeApp:suggestRuntimeModules tells, and jdk.crypto.ec, which it misses: HTTPS needs it on Java 21
+            modules("java.instrument", "java.management", "jdk.security.auth", "jdk.unsupported", "jdk.crypto.ec")
+            macOS {
+                bundleID = "com.tambapps.pokemon.alakastats.desktop"
+                iconFile.set(project.file("src/desktopMain/icons/app-icon.icns"))
+            }
+        }
+    }
 }
 
 // The development and production executables are synced into the same directory, each sync copying only what changed

@@ -2,6 +2,11 @@ package com.tambapps.pokemon.alakastats.ui.composables
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import com.tambapps.pokemon.alakastats.PlatformType
+import com.tambapps.pokemon.alakastats.platform
+
+/** Whether [HtmlView] shows pages: not in the desktop app, which has no web view yet. What needs one is then hidden */
+val canShowHtml get() = platform.type != PlatformType.Desktop
 
 /**
  * Two-way channel between the app and the page of an [HtmlView]

@@ -19,7 +19,7 @@ import com.tambapps.pokemon.alakastats.platform
 
 /**
  * On Android and iOS, refreshes when the finger is released after swiping down from the top of the content. Nothing
- * on the web
+ * on the web and in the desktop app
  *
  * @param content what scrolls
  */
@@ -31,7 +31,7 @@ fun PullToRefresh(
     modifier: Modifier = Modifier,
     content: @Composable BoxScope.() -> Unit,
 ) {
-    if (platform.type == PlatformType.Web) {
+    if (platform.type == PlatformType.Web || platform.type == PlatformType.Desktop) {
         Box(modifier, content = content)
         return
     }

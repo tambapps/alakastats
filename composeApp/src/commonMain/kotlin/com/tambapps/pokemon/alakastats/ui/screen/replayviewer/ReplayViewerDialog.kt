@@ -54,6 +54,7 @@ import com.tambapps.pokemon.alakastats.domain.model.ReplayAnalytics
 import com.tambapps.pokemon.alakastats.infrastructure.preferences.AppPreferencesRepository
 import com.tambapps.pokemon.alakastats.infrastructure.service.ReplayAnalyticsService
 import com.tambapps.pokemon.alakastats.ui.composables.HtmlView
+import com.tambapps.pokemon.alakastats.ui.composables.canShowHtml
 import com.tambapps.pokemon.alakastats.ui.theme.LocalIsCompact
 import com.tambapps.pokemon.alakastats.ui.theme.isDarkThemeEnabled
 import com.tambapps.pokemon.alakastats.ui.theme.defaultIconColor
@@ -161,7 +162,16 @@ fun ReplayViewerDialog(
                                 Text("Open in browser")
                             }
                         }
-                        is Either.Right -> {
+                        is Either.Right -> if (!canShowHtml) Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(16.dp),
+                            modifier = Modifier.fillMaxWidth().padding(16.dp)
+                        ) {
+                            Text("Replays can't be watched in the desktop app yet", textAlign = TextAlign.Center)
+                            OutlinedButton(onClick = { uriHandler.openUri(browserUrl) }) {
+                                Text("Open in browser")
+                            }
+                        } else {
                             var obscured by remember { mutableStateOf(false) }
                             val dark = isDarkThemeEnabled()
                             // toggling the log changes the loaded page, not this one, which would reload it: the

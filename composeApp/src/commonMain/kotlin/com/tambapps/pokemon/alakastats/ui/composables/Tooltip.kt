@@ -48,7 +48,7 @@ fun Tooltip(tooltip: String, modifier: Modifier = Modifier, content: @Composable
     }
 
     Box(modifier) {
-        val modifier = if (platform.type == PlatformType.Web) Modifier.pointerInput(Unit) {
+        val modifier = if (platform.type == PlatformType.Web || platform.type == PlatformType.Desktop) Modifier.pointerInput(Unit) {
             detectTapGestures(
                 onTap = { show = true },
             )
