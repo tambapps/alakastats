@@ -38,7 +38,7 @@ internal fun UsagesTabDesktop(viewModel: UsagesViewModel, scrollState: ScrollSta
             OnlyPokePasteMovesSwitch(viewModel)
         }
         Spacer(Modifier.padding(16.dp))
-        Header(viewModel.useCase)
+        Header(viewModel.useCase) { UsagesHelpButton() }
         val entryBlocks = viewModel.sortedPokemonMovesUsageEntries.chunked(3)
         entryBlocks.forEachIndexed { index, entry ->
             DesktopRow(

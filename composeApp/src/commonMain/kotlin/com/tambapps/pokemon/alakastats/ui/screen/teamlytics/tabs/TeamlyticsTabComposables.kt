@@ -15,7 +15,11 @@ import com.tambapps.pokemon.alakastats.ui.screen.teamlytics.NbReplaysText
 import com.tambapps.pokemon.alakastats.ui.screen.teamlytics.WinRateText
 
 @Composable
-internal fun Header(useCase: ConsultTeamlyticsUseCase) {
+internal fun Header(
+    useCase: ConsultTeamlyticsUseCase,
+    // at the end of the row, e.g. a help button
+    action: (@Composable () -> Unit)? = null,
+) {
     if (useCase.originalTeam.replays.isEmpty()) {
         NbReplaysText(
             team = useCase.originalTeam,
@@ -33,6 +37,7 @@ internal fun Header(useCase: ConsultTeamlyticsUseCase) {
         Spacer(Modifier.width(32.dp))
         WinRateText(useCase)
         Spacer(Modifier.weight(1f))
+        action?.invoke()
     }
     Spacer(Modifier.height(32.dp))
 }

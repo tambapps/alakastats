@@ -30,7 +30,7 @@ internal fun UsagesTabMobile(viewModel: UsagesViewModel, scrollState: ScrollStat
             OnlyPokePasteMovesSwitch(viewModel)
         }
         Spacer(Modifier.height(16.dp))
-        Header(viewModel.useCase)
+        Header(viewModel.useCase) { UsagesHelpButton() }
 
         val entries = viewModel.sortedPokemonMovesUsageEntries
         entries.forEach { (pokemonName, moveUsage) ->

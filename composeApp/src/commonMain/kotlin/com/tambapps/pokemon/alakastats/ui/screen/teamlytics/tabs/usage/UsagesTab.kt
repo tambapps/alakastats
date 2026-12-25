@@ -30,6 +30,7 @@ import com.tambapps.pokemon.MoveName
 import com.tambapps.pokemon.PokemonName
 import com.tambapps.pokemon.alakastats.domain.model.ReplayAnalytics
 import com.tambapps.pokemon.alakastats.domain.model.Teamlytics
+import com.tambapps.pokemon.alakastats.domain.model.withContext
 import com.tambapps.pokemon.alakastats.ui.composables.MyCard
 import com.tambapps.pokemon.alakastats.ui.composables.ScrollToTopIfNeeded
 import com.tambapps.pokemon.alakastats.ui.composables.Tooltip
@@ -107,17 +108,26 @@ fun PokemonUsagesCard(
         Spacer(Modifier.height(4.dp))
         Text(title ?: displayedPokemonName.pretty, style = MaterialTheme.typography.headlineLarge, modifier = Modifier.padding(horizontal = 8.dp))
         Spacer(Modifier.height(8.dp))
-        if (replays.isNotEmpty()) {
+        val usageRate = remember(team, replays, name) { team.withContext { computeUsageRate(replays, name) } }
+        if (usageRate != null) {
             val winRate = if (usages.usageCount > 0) usages.winCount * 100 / usages.usageCount else 0
-            val usageRate = usages.usageCount * 100 / replays.size
             Row(
                 Modifier.padding(horizontal = 8.dp)
             ) {
                 Spacer(Modifier.weight(1f))
                 Text("$winRate% winrate", style = MaterialTheme.typography.headlineSmall)
                 Spacer(Modifier.width(32.dp))
-                Text("$usageRate% usage", style = MaterialTheme.typography.headlineSmall)
+                Text("${usageRate.percentage}% usage", style = MaterialTheme.typography.headlineSmall)
                 Spacer(Modifier.weight(1f))
+            }
+            if (usageRate.ignoredCount > 0) {
+                val games = if (usageRate.gameCount == 1) "1 complete game" else "${usageRate.gameCount} complete games"
+                Text(
+                    "Usage over $games",
+                    style = MaterialTheme.typography.bodyMedium,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp).alpha(0.75f),
+                )
             }
             Spacer(Modifier.height(8.dp))
         }
