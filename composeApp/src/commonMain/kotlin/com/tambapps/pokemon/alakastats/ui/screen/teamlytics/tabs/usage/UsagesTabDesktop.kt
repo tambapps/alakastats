@@ -38,7 +38,11 @@ internal fun UsagesTabDesktop(viewModel: UsagesViewModel, scrollState: ScrollSta
             OnlyPokePasteMovesSwitch(viewModel)
         }
         Spacer(Modifier.padding(16.dp))
-        Header(viewModel.useCase) { UsagesHelpButton() }
+        Header(
+            viewModel.useCase,
+            subtitle = { UsageGamesText(viewModel.team, viewModel.replays) },
+            action = { UsagesHelpButton() },
+        )
         val entryBlocks = viewModel.sortedPokemonMovesUsageEntries.chunked(3)
         entryBlocks.forEachIndexed { index, entry ->
             DesktopRow(
@@ -74,7 +78,8 @@ internal fun DesktopRow(
                     team = viewModel.team,
                     replays = viewModel.replays,
                     name = pokemonName,
-                    usages = usages
+                    usages = usages,
+                    showUsageGames = false,
                 )
             }
         }

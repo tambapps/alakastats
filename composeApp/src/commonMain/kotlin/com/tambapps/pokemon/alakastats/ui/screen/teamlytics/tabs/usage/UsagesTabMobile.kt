@@ -30,7 +30,11 @@ internal fun UsagesTabMobile(viewModel: UsagesViewModel, scrollState: ScrollStat
             OnlyPokePasteMovesSwitch(viewModel)
         }
         Spacer(Modifier.height(16.dp))
-        Header(viewModel.useCase) { UsagesHelpButton() }
+        Header(
+            viewModel.useCase,
+            subtitle = { UsageGamesText(viewModel.team, viewModel.replays) },
+            action = { UsagesHelpButton() },
+        )
 
         val entries = viewModel.sortedPokemonMovesUsageEntries
         entries.forEach { (pokemonName, moveUsage) ->
@@ -39,7 +43,8 @@ internal fun UsagesTabMobile(viewModel: UsagesViewModel, scrollState: ScrollStat
                 team = viewModel.team,
                 replays = viewModel.replays,
                 name = pokemonName,
-                usages = moveUsage
+                usages = moveUsage,
+                showUsageGames = false,
             )
         }
         Spacer(Modifier.height(teamlyticsTabPaddingBottom))

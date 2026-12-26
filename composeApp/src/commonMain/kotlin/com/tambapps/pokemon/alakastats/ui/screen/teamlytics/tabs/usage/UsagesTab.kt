@@ -85,6 +85,20 @@ internal val UsagesViewModel.sortedPokemonMovesUsageEntries get() =
         if (i != -1) i else Int.MAX_VALUE
     }
 
+/** Tells how many games the usage rates are computed from, when incomplete ones were left out */
+@Composable
+internal fun UsageGamesText(team: Teamlytics, replays: List<ReplayAnalytics>, modifier: Modifier = Modifier) {
+    val usageGames = remember(team, replays) { team.withContext { computeUsageGames(replays) } }
+    if (usageGames == null || usageGames.ignoredCount == 0) return
+    val gameCount = usageGames.games.size
+    Text(
+        "Usage over " + if (gameCount == 1) "1 complete game" else "$gameCount complete games",
+        style = MaterialTheme.typography.bodyMedium,
+        textAlign = TextAlign.Center,
+        modifier = modifier.alpha(0.75f),
+    )
+}
+
 @Composable
 fun PokemonUsagesCard(
     team: Teamlytics,
@@ -96,6 +110,8 @@ fun PokemonUsagesCard(
     gradientBackgroundColors: List<Color>? = cardGradientColors,
     // the form to show in the donut, when it isn't the one of the team's pokepaste
     spriteName: PokemonName? = null,
+    // false when told once for several cards, as it's the same for all the Pokémon
+    showUsageGames: Boolean = true,
     modifier: Modifier = Modifier,
     ) {
     MyCard(
@@ -120,14 +136,8 @@ fun PokemonUsagesCard(
                 Text("${usageRate.percentage}% usage", style = MaterialTheme.typography.headlineSmall)
                 Spacer(Modifier.weight(1f))
             }
-            if (usageRate.ignoredCount > 0) {
-                val games = if (usageRate.gameCount == 1) "1 complete game" else "${usageRate.gameCount} complete games"
-                Text(
-                    "Usage over $games",
-                    style = MaterialTheme.typography.bodyMedium,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp).alpha(0.75f),
-                )
+            if (showUsageGames) {
+                UsageGamesText(team, replays, Modifier.fillMaxWidth().padding(horizontal = 8.dp))
             }
             Spacer(Modifier.height(8.dp))
         }

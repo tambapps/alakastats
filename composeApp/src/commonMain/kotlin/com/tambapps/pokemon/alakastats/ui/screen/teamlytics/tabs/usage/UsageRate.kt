@@ -27,14 +27,27 @@ data class UsageRate(val broughtCount: Int, val gameCount: Int, val ignoredCount
 internal fun ReplayAnalytics.isSelectionComplete(player: Player) =
     player.selection.size >= (pickCount ?: DEFAULT_PICK_COUNT)
 
-/** The usage rate of a Pokémon of the team, null when no replay counts in the stats */
-internal fun TeamlyticsContext.computeUsageRate(replays: List<ReplayAnalytics>, pokemonName: PokemonName): UsageRate? {
+/**
+ * The games the usage rates are computed from, the same for all the Pokémon of the team
+ *
+ * @property ignoredCount the number of incomplete games left out
+ */
+internal data class UsageGames(val games: List<ReplayAnalytics>, val ignoredCount: Int)
+
+/** The games to compute the usage rates from, null when no replay counts in the stats */
+internal fun TeamlyticsContext.computeUsageGames(replays: List<ReplayAnalytics>): UsageGames? {
     val counted = replays.filter { it.countsInStats }
     if (counted.isEmpty()) return null
     val games = counted.filter { it.isSelectionComplete(it.youPlayer) }.ifEmpty { counted }
+    return UsageGames(games, ignoredCount = counted.size - games.size)
+}
+
+/** The usage rate of a Pokémon of the team, null when no replay counts in the stats */
+internal fun TeamlyticsContext.computeUsageRate(replays: List<ReplayAnalytics>, pokemonName: PokemonName): UsageRate? {
+    val (games, ignoredCount) = computeUsageGames(replays) ?: return null
     return UsageRate(
         broughtCount = games.count { it.youPlayer.hasSelected(pokemonName) },
         gameCount = games.size,
-        ignoredCount = counted.size - games.size,
+        ignoredCount = ignoredCount,
     )
 }

@@ -1,5 +1,6 @@
 package com.tambapps.pokemon.alakastats.ui.screen.teamlytics.tabs
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -17,6 +18,8 @@ import com.tambapps.pokemon.alakastats.ui.screen.teamlytics.WinRateText
 @Composable
 internal fun Header(
     useCase: ConsultTeamlyticsUseCase,
+    // under the replays and the winrate
+    subtitle: (@Composable () -> Unit)? = null,
     // at the end of the row, e.g. a help button
     action: (@Composable () -> Unit)? = null,
 ) {
@@ -32,11 +35,14 @@ internal fun Header(
         Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Spacer(Modifier.weight(1f))
-        NbReplaysText(useCase)
-        Spacer(Modifier.width(32.dp))
-        WinRateText(useCase)
-        Spacer(Modifier.weight(1f))
+        Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                NbReplaysText(useCase)
+                Spacer(Modifier.width(32.dp))
+                WinRateText(useCase)
+            }
+            subtitle?.invoke()
+        }
         action?.invoke()
     }
     Spacer(Modifier.height(32.dp))
