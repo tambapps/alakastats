@@ -31,23 +31,23 @@ private data class GoogleTokenErrorResponse(
 )
 
 /**
- * Calls of Google's OAuth endpoints for installed apps (no client secret, PKCE)
+ * Calls of Google's OAuth endpoints for installed apps (PKCE, and no client secret but for a desktop client)
  */
 class GoogleOAuthClient(
     private val httpClient: HttpClient,
     private val json: Json,
 ) {
 
-    suspend fun exchangeCode(clientId: String, code: String, codeVerifier: String, redirectUri: String) = tokenRequest(
-        "client_id" to clientId,
+    suspend fun exchangeCode(clientId: GoogleOAuthClientId, code: String, codeVerifier: String, redirectUri: String) = tokenRequest(
+        clientId,
         "code" to code,
         "code_verifier" to codeVerifier,
         "redirect_uri" to redirectUri,
         "grant_type" to "authorization_code",
     )
 
-    suspend fun refresh(clientId: String, refreshToken: String) = tokenRequest(
-        "client_id" to clientId,
+    suspend fun refresh(clientId: GoogleOAuthClientId, refreshToken: String) = tokenRequest(
+        clientId,
         "refresh_token" to refreshToken,
         "grant_type" to "refresh_token",
     )
@@ -64,8 +64,15 @@ class GoogleOAuthClient(
         }
     }
 
-    private suspend fun tokenRequest(vararg params: Pair<String, String>): Either<CloudError, GoogleTokenResponse> = try {
-        val response = httpClient.submitForm(TOKEN_URL, parameters { params.forEach { (k, v) -> append(k, v) } })
+    private suspend fun tokenRequest(
+        clientId: GoogleOAuthClientId,
+        vararg params: Pair<String, String>,
+    ): Either<CloudError, GoogleTokenResponse> = try {
+        val response = httpClient.submitForm(TOKEN_URL, parameters {
+            append("client_id", clientId.id)
+            clientId.secret?.let { append("client_secret", it) }
+            params.forEach { (k, v) -> append(k, v) }
+        })
         val body = response.bodyAsText()
         if (response.status.isSuccess()) json.decodeFromString<GoogleTokenResponse>(body).right()
         else {

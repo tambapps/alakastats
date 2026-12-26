@@ -10,6 +10,7 @@ import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
 import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.targets.js.webpack.KotlinWebpackConfig
+import java.util.Properties
 
 plugins {
     alias(libs.plugins.kotlinMultiplatform)
@@ -22,6 +23,19 @@ plugins {
 val generateBuildConfig by tasks.registering(GenerateBuildConfigTask::class) {
     versionName.set(libs.versions.app.versionName)
     outputDir.set(layout.buildDirectory.dir("generated/buildconfig/commonMain/kotlin"))
+}
+
+// The Mac app's Google client (of the "Desktop app" type), for the cloud sync. In local.properties rather than here, as
+// it comes with a secret, which GitHub would flag:
+// googleDesktopClientId=....apps.googleusercontent.com
+// googleDesktopClientSecret=...
+val localProperties = providers.fileContents(rootProject.layout.projectDirectory.file("local.properties")).asText
+    .orElse("")
+    .map { text -> Properties().apply { load(text.reader()) } }
+val generateGoogleDesktopClient by tasks.registering(GenerateGoogleDesktopClientTask::class) {
+    clientId.set(localProperties.map { it.getProperty("googleDesktopClientId", "").trim() })
+    clientSecret.set(localProperties.map { it.getProperty("googleDesktopClientSecret", "").trim() })
+    outputDir.set(layout.buildDirectory.dir("generated/googleclient/desktopMain/kotlin"))
 }
 
 kotlin {
@@ -97,6 +111,7 @@ kotlin {
         val desktopMain by getting
         val desktopTest by getting
 
+        desktopMain.kotlin.srcDir(generateGoogleDesktopClient)
         commonMain {
             kotlin.srcDir(generateBuildConfig)
         }
@@ -191,7 +206,7 @@ compose.desktop {
             packageName = "Alakastats Desktop"
             packageVersion = libs.versions.app.versionName.get()
             // what :composeApp:suggestRuntimeModules tells, and jdk.crypto.ec, which it misses: HTTPS needs it on Java 21
-            modules("java.instrument", "java.management", "jdk.security.auth", "jdk.unsupported", "jdk.crypto.ec")
+            modules("java.instrument", "java.management", "jdk.httpserver", "jdk.security.auth", "jdk.unsupported", "jdk.crypto.ec")
             macOS {
                 bundleID = "com.tambapps.pokemon.alakastats.desktop"
                 iconFile.set(project.file("src/desktopMain/icons/app-icon.icns"))
@@ -236,6 +251,35 @@ abstract class ClearOtherWasmExecutableTask : DefaultTask() {
         syncDirectory.get().asFile.deleteRecursively()
         marker.parentFile.mkdirs()
         marker.writeText(mode.get())
+    }
+}
+
+abstract class GenerateGoogleDesktopClientTask : DefaultTask() {
+    @get:Input
+    abstract val clientId: Property<String>
+
+    @get:Input
+    abstract val clientSecret: Property<String>
+
+    @get:OutputDirectory
+    abstract val outputDir: DirectoryProperty
+
+    @TaskAction
+    fun generate() {
+        val file = outputDir.get().asFile
+            .resolve("com/tambapps/pokemon/alakastats/GoogleDesktopClient.kt")
+        file.parentFile.mkdirs()
+        file.writeText(
+            """
+            package com.tambapps.pokemon.alakastats
+
+            /** Blank when not in local.properties */
+            internal object GoogleDesktopClient {
+                const val ID = "${clientId.get()}"
+                const val SECRET = "${clientSecret.get()}"
+            }
+            """.trimIndent()
+        )
     }
 }
 
