@@ -54,10 +54,10 @@ import com.tambapps.pokemon.alakastats.ui.theme.warningColors
 import org.jetbrains.compose.resources.decodeToImageBitmap
 
 /**
- * Whether battles can be imported from videos: only the iOS app has a video recorder (see IosModule). Rather than
- * [VideoImportSession.isAvailable] where Koin may not be there
+ * Whether battles can be imported from videos: only the iOS and Mac apps have a video recorder (see IosModule and
+ * DesktopModule). Rather than [VideoImportSession.isAvailable] where Koin may not be there
  */
-val canImportVideos get() = platform.type == PlatformType.Ios
+val canImportVideos get() = platform.type == PlatformType.Ios || platform.type == PlatformType.Desktop
 
 /**
  * Where the import of a video stands, while the user is elsewhere: opens it. Nothing when there's nothing to tell

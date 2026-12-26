@@ -51,7 +51,7 @@ class SpriteMatcherTest {
 /** the sprites the iOS app ships, written by recorder_sprite_templates.py */
 internal val championsSpriteMatcher by lazy {
     SpriteMatcher(
-        SpriteMatcher.templates(File("../composeApp/src/iosMain/composeResources/files/recorder/sprites.bin").readBytes()),
+        SpriteMatcher.templates(File("../composeApp/src/videoRecorderMain/composeResources/files/recorder/sprites.bin").readBytes()),
     )
 }
 

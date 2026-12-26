@@ -1,5 +1,7 @@
 package com.tambapps.pokemon.alakastats.recorder
 
+import kotlinx.serialization.Serializable
+
 /**
  * The names of the game, in the language of the videos, to recognize what is read on them, and what tells a Pokémon
  * shown under a nickname: the moves it can learn, its abilities and its Mega Stone
@@ -22,6 +24,7 @@ class RecorderDex(
     foreignSpecies: List<Named> = emptyList(),
 ) {
     /** [name] is the one shown by the game, e.g. Drattak in French. The megas aren't needed: messages announce them */
+    @Serializable
     data class Named(val id: String, val name: String)
 
     class Entry internal constructor(val id: String, val name: String) {

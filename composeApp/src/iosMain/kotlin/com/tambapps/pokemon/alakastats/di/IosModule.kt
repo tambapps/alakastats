@@ -17,7 +17,6 @@ val iosModule = module {
     includes(cachedDataFilesModule(::createDataFilesStateKStore, ::createDataFileKStore))
     single<PokemonImageService> { PokemonUrlImageService(get()) }
     single<OAuthTokenProvider> { IosPkceTokenProvider(get()) }
-    // only the iOS app reads battle videos
     single<VideoRecorder> { IosVideoRecorder() }
     single<SecureStore> { KeychainStore("com.tambapps.pokemon.alakastats.showdown") }
     /* HttpClient to make calls to graphql.pokeApi work on simulator.

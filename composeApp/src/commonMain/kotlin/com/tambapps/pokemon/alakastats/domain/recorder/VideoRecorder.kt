@@ -4,8 +4,8 @@ import com.tambapps.pokemon.alakastats.domain.model.Pokedex
 import io.github.vinceglb.filekit.PlatformFile
 
 /**
- * Reads the battles of videos of Pokémon Champions, the game being in French. Only the iOS app has it (and so the iOS
- * app run on a Mac): the other platforms have none
+ * Reads the battles of videos of Pokémon Champions, the game being in French. Only the iOS and Mac apps
+ * have it: the other platforms have none
  */
 interface VideoRecorder {
 

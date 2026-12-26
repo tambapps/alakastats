@@ -227,7 +227,7 @@ val appModules = listOf(module {
     singleOf(::ManageTeamlyticsListUseCase)
     singleOf(::ManageTeamlyticsUseCase)
     singleOf(::TeamlyticsSerializer)
-    // reading a video goes on while the user goes elsewhere in the app. Only the iOS app has a video recorder
+    // reading a video goes on while the user goes elsewhere in the app. Only the iOS and Mac apps have a video recorder
     single { VideoImportSession(getOrNull(), get(), get(), get()) }
 
     // the file picker only exists on some platforms

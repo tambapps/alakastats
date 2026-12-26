@@ -6,6 +6,7 @@ import org.gradle.api.tasks.Input
 import org.gradle.api.tasks.Internal
 import org.gradle.api.tasks.OutputDirectory
 import org.gradle.api.tasks.TaskAction
+import org.jetbrains.compose.desktop.application.tasks.AbstractJPackageTask
 import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
 import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
@@ -78,6 +79,19 @@ kotlin {
         compilerOptions {
             // the one of the com.tambapps.pokemon libraries
             jvmTarget.set(JvmTarget.JVM_21)
+        }
+    }
+
+    // videoRecorderMain: what the iOS and Mac apps share to read battle videos
+    @OptIn(ExperimentalKotlinGradlePluginApi::class)
+    applyDefaultHierarchyTemplate {
+        common {
+            group("videoRecorder") {
+                withJvm()
+                group("ios") {
+                    withIos()
+                }
+            }
         }
     }
 
@@ -159,9 +173,11 @@ kotlin {
             implementation(libs.filekit.dialogs.compose)
             implementation(libs.swmansion.wheelPicker)
         }
-        iosMain.dependencies {
-            // reading battle videos: only on iOS for now, so the other platforms don't ship it
+        val videoRecorderMain by getting
+        videoRecorderMain.dependencies {
             implementation(project(":recorder"))
+        }
+        iosMain.dependencies {
             implementation(libs.kstore.file)
             implementation(libs.ktor.client.darwin)
         }
@@ -197,6 +213,23 @@ dependencies {
     "androidRuntimeClasspath"(libs.compose.uiTooling)
 }
 
+// The native program reading the videos of the Mac app, put where Compose takes the files to bundle in the app
+val macRecorderResources = layout.buildDirectory.dir("macRecorder")
+val syncMacRecorder by tasks.registering(Sync::class) {
+    dependsOn(":recorder:linkReleaseExecutableMacosArm64")
+    from(project(":recorder").layout.buildDirectory.file("bin/macosArm64/releaseExecutable/alakastats-recorder.kexe"))
+    rename { it.removeSuffix(".kexe") }
+    into(macRecorderResources.map { it.dir("macos-arm64") })
+}
+tasks.matching { it.name == "prepareAppResources" }.configureEach { dependsOn(syncMacRecorder) }
+// jpackage makes the .app, and doesn't keep the permission to execute the files it bundles
+tasks.withType<AbstractJPackageTask>().configureEach {
+    val directory = destinationDir
+    doLast {
+        directory.get().asFile.walk().filter { it.name == "alakastats-recorder" }.forEach { it.setExecutable(true) }
+    }
+}
+
 // The Mac app: ./gradlew :composeApp:run starts it, :composeApp:createDistributable makes a .app with its own Java runtime
 compose.desktop {
     application {
@@ -207,6 +240,7 @@ compose.desktop {
             packageVersion = libs.versions.app.versionName.get()
             // what :composeApp:suggestRuntimeModules tells, and jdk.crypto.ec, which it misses: HTTPS needs it on Java 21
             modules("java.instrument", "java.management", "jdk.httpserver", "jdk.security.auth", "jdk.unsupported", "jdk.crypto.ec")
+            appResourcesRootDir.set(macRecorderResources)
             macOS {
                 bundleID = "com.tambapps.pokemon.alakastats.desktop"
                 iconFile.set(project.file("src/desktopMain/icons/app-icon.icns"))

@@ -1,7 +1,6 @@
 package com.tambapps.pokemon.alakastats.recorder
 
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.Transient
 
 /** A battle found in a video */
 @Serializable
@@ -75,7 +74,7 @@ data class OpponentSide(
     /** the ids of the species of the leads */
     val leads: List<String>,
     /** the 6 Pokémon of the team preview, as PNGs: the game doesn't show their names */
-    @Transient val previewImages: List<ByteArray> = emptyList(),
+    val previewImages: List<@Serializable(Base64Serializer::class) ByteArray> = emptyList(),
     /** in ranked battles, shown on the screen before the battle (the "VS" one) */
     val standingBefore: Standing? = null,
     /**

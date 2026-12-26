@@ -21,7 +21,7 @@ from PIL import Image
 ROOT = Path(__file__).parent
 POKEDEX = ROOT / "composeApp/src/commonMain/composeResources/files/pokedex/champions.json"
 SPRITES = ROOT / "composeApp/src/wasmJsMain/resources/images/pokemons/sprite"
-OUTPUT = ROOT / "composeApp/src/iosMain/composeResources/files/recorder/sprites.bin"
+OUTPUT = ROOT / "composeApp/src/videoRecorderMain/composeResources/files/recorder/sprites.bin"
 # SpriteMatcher.CELL_HEIGHT
 HEIGHT = 40
 # the sprites named otherwise than the species (PokemonImageNames.kt)

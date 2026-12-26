@@ -141,7 +141,7 @@ fun VideoImportScreen(teamId: Uuid?) {
         Box(Modifier.fillMaxSize().padding(padding)) {
             val current = state
             when {
-                !session.isAvailable -> Message("Battles can be imported from videos in the iOS app only, and in the iOS app run on a Mac.")
+                !session.isAvailable -> Message("Battles can be imported from videos in the iOS and Mac apps only.")
                 current is VideoImportState.Idle -> ChooseVideo(pickVideo)
                 current is VideoImportState.Reading -> ReadingVideo(current, onCancel = session::cancel)
                 current is VideoImportState.Failed -> Message("Couldn't read ${current.videoName}: ${current.message}") {
