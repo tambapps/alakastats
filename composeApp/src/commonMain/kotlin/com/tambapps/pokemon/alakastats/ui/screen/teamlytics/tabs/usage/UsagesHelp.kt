@@ -38,7 +38,8 @@ private fun UsagesHelpDialog(onDismiss: () -> Unit) {
         HelpSection(
             "Completing a game",
             "If some Pokémon you brought never entered the battle, add them in the Replays tab, with " +
-                "Complete selection in the replay's menu. They then count in the usage, but not in the winrate.",
+                "Complete selection in the replay's menu. They then count in the usage, but not in the winrate. " +
+                "The games played from the app are completed for you.",
         )
         HelpSection(
             "Winrate",

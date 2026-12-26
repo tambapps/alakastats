@@ -2,7 +2,8 @@ package com.tambapps.pokemon.alakastats.domain.model
 
 import com.tambapps.pokemon.PokemonName
 
-// The Pokémon a player brought that never entered the battle: Showdown doesn't tell them, the user does
+// The Pokémon a player brought that never entered the battle: the replay doesn't tell them. The user does, or
+// the app when the game was played from it
 
 // for the replays loaded before their pick count was known, and the manual ones
 private const val DEFAULT_PICK_COUNT = 4
@@ -41,6 +42,24 @@ fun Teamlytics.unseenCandidates(replay: ReplayAnalytics): List<PokemonName> {
         .filterNot { you.hasSelected(it.name) }
         .map { (name) -> (exactNames.find { name.teamPreviewMatches(it) } ?: name).normalized }
 }
+
+/** All the Pokémon a player brought in a game, known when it was played from the app */
+data class BroughtTeam(val playerName: UserName, val pokemons: List<PokemonName>)
+
+/**
+ * The replay with the Pokémon its player brought that weren't seen in it. Unchanged when the player isn't in it, or when
+ * the team isn't as many Pokémon as the replay tells were brought: it can't be trusted
+ */
+fun ReplayAnalytics.withUnseenOf(team: BroughtTeam): ReplayAnalytics = copy(
+    players = players.map { player ->
+        if (!player.name.matches(team.playerName) || team.pokemons.size != pickCountOf(player)) player
+        else player.copy(
+            unseen = team.pokemons.filterNot(player::hasSelected)
+                .map { it.normalized }
+                .take((pickCountOf(player) - player.selection.size).coerceAtLeast(0))
+        )
+    }
+)
 
 /** The replay with the Pokémon the team's player brought that weren't seen in it */
 fun Teamlytics.withYourUnseen(replay: ReplayAnalytics, unseen: List<PokemonName>): ReplayAnalytics {

@@ -1,6 +1,7 @@
 package com.tambapps.pokemon.alakastats.ui.screen.teamlytics.tabs.replay
 
 import com.tambapps.pokemon.PokemonName
+import com.tambapps.pokemon.alakastats.domain.model.BroughtTeam
 import com.tambapps.pokemon.alakastats.domain.model.Format
 import com.tambapps.pokemon.alakastats.domain.model.GameOutcome
 import com.tambapps.pokemon.alakastats.domain.model.MANUAL_REFERENCE_PREFIX
@@ -15,6 +16,7 @@ import com.tambapps.pokemon.alakastats.domain.model.canEditUnseen
 import com.tambapps.pokemon.alakastats.domain.model.missingCountOf
 import com.tambapps.pokemon.alakastats.domain.model.unseenCandidates
 import com.tambapps.pokemon.alakastats.domain.model.withContext
+import com.tambapps.pokemon.alakastats.domain.model.withUnseenOf
 import com.tambapps.pokemon.alakastats.domain.model.withYourUnseen
 import com.tambapps.pokemon.alakastats.domain.transformer.toDomain
 import com.tambapps.pokemon.alakastats.domain.transformer.toEntity
@@ -100,6 +102,28 @@ class UnseenPokemonsTest {
         assertEquals(names("incineroar", "charizard"), incomplete.completedWith(edited).player1.unseen)
         val reloaded = replay(seen = names("pawmot", "whimsicott", "charizard"))
         assertEquals(names("incineroar"), reloaded.completedWith(edited).player1.unseen)
+    }
+
+    @Test
+    fun aGamePlayedFromTheAppIsCompleted() {
+        // as Showdown names them, the leads first
+        val brought = BroughtTeam(UserName("Main"), names("Whimsicott", "Pawmot", "Charizard", "Garchomp"))
+        val completed = incomplete.withUnseenOf(brought)
+        assertEquals(names("charizard", "garchomp"), completed.player1.unseen)
+        assertEquals(emptyList(), completed.player2.unseen)
+        assertEquals(0, completed.missingCountOf(completed.player1))
+        // the same as the ones the dialog has picked
+        assertEquals(names("charizard", "garchomp"), UnseenEdition.of(team, completed).unseen)
+    }
+
+    @Test
+    fun aTeamThatIsNotTheReplaysIsIgnored() {
+        val pokemons = names("Whimsicott", "Pawmot", "Charizard", "Garchomp")
+        assertEquals(incomplete, incomplete.withUnseenOf(BroughtTeam(UserName("someone"), pokemons)))
+        // the whole team rather than the Pokémon brought
+        assertEquals(incomplete, incomplete.withUnseenOf(BroughtTeam(UserName("main"), preview)))
+        val complete = replay(seen = pokemons)
+        assertEquals(complete, complete.withUnseenOf(BroughtTeam(UserName("main"), pokemons)))
     }
 
     @Test

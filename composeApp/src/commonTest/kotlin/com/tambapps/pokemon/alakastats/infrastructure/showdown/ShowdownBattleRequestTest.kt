@@ -58,6 +58,14 @@ class ShowdownBattleRequestTest {
         assertEquals(BattleRequest.Kind.TEAM_PREVIEW, request.kind)
         assertEquals(4, request.teamSize)
         assertEquals(6, request.side.pokemon.size)
+        // not chosen yet
+        assertNull(request.brought)
+    }
+
+    @Test
+    fun tellsThePokemonBroughtOnceTeamPreviewIsOver() {
+        val brought = parseBattleRequest(doublesMoveRequest)!!.brought
+        assertEquals(listOf("Incineroar", "Charizard", "Amoonguss", "Garchomp"), brought?.map { it.species })
     }
 
     @Test

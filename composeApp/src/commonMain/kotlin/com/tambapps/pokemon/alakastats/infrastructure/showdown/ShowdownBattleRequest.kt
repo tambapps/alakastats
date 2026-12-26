@@ -36,6 +36,12 @@ data class BattleRequest(
 
     /** How many Pokémon to bring at team preview */
     val teamSize: Int get() = maxChosenTeamSize?.coerceAtMost(side.pokemon.size) ?: side.pokemon.size
+
+    /**
+     * The Pokémon the player brought, sent out or not: once team preview is over, Showdown's requests only have them.
+     * Null before
+     */
+    val brought: List<RequestPokemon>? get() = side.pokemon.takeIf { kind != Kind.TEAM_PREVIEW }
 }
 
 /** The player's side of a request: their name, `p1` or `p2`, and their team, the active Pokémon first by slot */

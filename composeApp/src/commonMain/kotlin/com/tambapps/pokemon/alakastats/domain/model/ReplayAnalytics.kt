@@ -185,7 +185,7 @@ data class ReplayAnalytics(
             player.copy(
                 beforeElo = player.beforeElo ?: oldPlayer?.beforeElo,
                 afterElo = player.afterElo ?: oldPlayer?.afterElo,
-                // told by the user: Showdown doesn't know them
+                // told by the user, or by the game played from the app: the replay doesn't have them
                 unseen = oldPlayer?.unseen.orEmpty().filterNot(player::hasSelected),
             )
         }
@@ -312,8 +312,9 @@ data class Player(
     /** after the battle, with the position: only told to the player who recorded it */
     val standingAfter: RankedStanding? = null,
     /**
-     * The Pokémon brought that never entered the battle, told by the user as the replay doesn't show them. Apart from
-     * the [selection], the Pokémon that were played, which the winrates and the leads are computed from
+     * The Pokémon brought that never entered the battle, told by the user, or by the game when played from the app, as
+     * the replay doesn't show them. Apart from the [selection], the Pokémon that were played, which the winrates and
+     * the leads are computed from
      */
     val unseen: List<PokemonName> = emptyList(),
 ) {

@@ -1,12 +1,17 @@
 package com.tambapps.pokemon.alakastats.ui.screen.play
 
 import arrow.core.Either
+import com.tambapps.pokemon.PokemonName
 import com.tambapps.pokemon.alakastats.domain.error.DomainError
+import com.tambapps.pokemon.alakastats.domain.model.BroughtTeam
 import com.tambapps.pokemon.alakastats.domain.model.ReplayAnalytics
 import com.tambapps.pokemon.alakastats.domain.model.TeamlyticsPreview
+import com.tambapps.pokemon.alakastats.domain.model.UserName
+import com.tambapps.pokemon.alakastats.domain.model.withUnseenOf
 import com.tambapps.pokemon.alakastats.domain.usecase.AddReplaysToTeamUseCase
 import com.tambapps.pokemon.alakastats.infrastructure.preferences.AppPreferencesRepository
 import com.tambapps.pokemon.alakastats.infrastructure.service.ReplayAnalyticsService
+import com.tambapps.pokemon.alakastats.infrastructure.showdown.BattleRequest
 import com.tambapps.pokemon.alakastats.infrastructure.showdown.BestOfGame
 import com.tambapps.pokemon.alakastats.infrastructure.showdown.ShowdownClient
 import kotlinx.coroutines.CoroutineScope
@@ -59,8 +64,21 @@ sealed interface ReplaySave {
  * A game whose replay is saved
  * @param bestOf its place in its best-of set, null when it's not in one
  */
-/** @property hasWon whether the player won the game, null for a tie or when not known */
-data class GameReplay(val roomId: String, val bestOf: BestOfGame?, val save: ReplaySave, val hasWon: Boolean? = null)
+/**
+ * @property hasWon whether the player won the game, null for a tie or when not known
+ * @property brought the Pokémon the player brought, null when not known
+ */
+data class GameReplay(
+    val roomId: String,
+    val bestOf: BestOfGame?,
+    val save: ReplaySave,
+    val hasWon: Boolean? = null,
+    val brought: BroughtTeam? = null,
+)
+
+/** The Pokémon the player brought, null when the game ended before team preview did */
+internal fun BattleRequest.broughtTeam(): BroughtTeam? =
+    brought?.let { pokemons -> BroughtTeam(UserName(side.name), pokemons.map { PokemonName(it.species) }) }
 
 /**
  * Saves each game played as a Showdown replay, and adds it to the app's team it was played with, as a replay link pasted
@@ -85,8 +103,9 @@ class BattleReplaySaver(
      * Saves the game's replay on Showdown, then adds it to the team it was played with, if the app knows it. Once a
      * game: again only when it failed
      * @param hasWon whether the player won the game, for the end card of the set's next games
+     * @param brought the Pokémon the player brought, for the replay to have those it doesn't show
      */
-    fun save(roomId: String, bestOf: BestOfGame?, hasWon: Boolean?) {
+    fun save(roomId: String, bestOf: BestOfGame?, hasWon: Boolean?, brought: BroughtTeam?) {
         when (val save = _games.value[roomId]?.save) {
             null, is ReplaySave.SaveFailed -> Unit
             is ReplaySave.AddFailed -> {
@@ -95,7 +114,7 @@ class BattleReplaySaver(
             }
             else -> return
         }
-        set(roomId, ReplaySave.Saving, bestOf, hasWon)
+        set(roomId, ReplaySave.Saving, bestOf, hasWon, brought)
         scope.launch {
             client.saveReplay(roomId, isPrivate = preferences.get().playPrivateReplays).fold(
                 ifLeft = { set(roomId, ReplaySave.SaveFailed(it)) },
@@ -123,7 +142,8 @@ class BattleReplaySaver(
         set(roomId, ReplaySave.Adding(url, teamName))
         val result = fetch(url).fold(
             ifLeft = { ReplaySave.AddFailed(url, teamId, teamName, "Couldn't download the replay: ${it.message}") },
-            ifRight = { replay ->
+            ifRight = { fetched ->
+                val replay = _games.value[roomId]?.brought?.let(fetched::withUnseenOf) ?: fetched
                 // one at a time: each reads the team then saves it with its replay, which another would overwrite
                 teamWrites.withLock { addReplaysToTeam.add(teamId, listOf(replay)) }.fold(
                     ifLeft = { ReplaySave.AddFailed(url, teamId, teamName, "Couldn't add it to $teamName: ${it.message}") },
@@ -153,10 +173,16 @@ class BattleReplaySaver(
         return result
     }
 
-    private fun set(roomId: String, save: ReplaySave, bestOf: BestOfGame? = null, hasWon: Boolean? = null) {
+    private fun set(
+        roomId: String,
+        save: ReplaySave,
+        bestOf: BestOfGame? = null,
+        hasWon: Boolean? = null,
+        brought: BroughtTeam? = null,
+    ) {
         _games.update { games ->
             val game = games[roomId]
-            games + (roomId to GameReplay(roomId, bestOf ?: game?.bestOf, save, hasWon ?: game?.hasWon))
+            games + (roomId to GameReplay(roomId, bestOf ?: game?.bestOf, save, hasWon ?: game?.hasWon, brought ?: game?.brought))
         }
     }
 
