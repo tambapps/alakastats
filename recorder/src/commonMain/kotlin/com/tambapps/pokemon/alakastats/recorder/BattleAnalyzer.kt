@@ -60,8 +60,12 @@ class BattleAnalyzer(private val dex: RecorderDex, private val sprites: SpriteMa
             val preview = preview(frame)
             if (preview != null) {
                 if (current != null && current.frames.isNotEmpty()) {
-                    segments.add(current) // a new preview without the menu of the previous battle
-                    current = null
+                    if (frame.t - current.previews.last().frame.t <= MAX_SECONDS_PREVIEW_UNREAD) {
+                        current.frames.clear() // the same preview, not read on a few frames
+                    } else {
+                        segments.add(current) // a new preview without the menu of the previous battle
+                        current = null
+                    }
                 }
                 val segment = current ?: Segment(frame.t).also { current = it }
                 segment.previews.add(preview)
@@ -528,6 +532,9 @@ class BattleAnalyzer(private val dex: RecorderDex, private val sprites: SpriteMa
     internal companion object {
         /** "le dresseur" without its article */
         fun withoutArticle(name: String) = ARTICLES.fold(name) { bare, article -> bare.removePrefix(article) }
+
+        /** between two frames of the same team preview: too short for a battle, even one forfeited at once */
+        const val MAX_SECONDS_PREVIEW_UNREAD = 5.0
 
         /** the player's column of the team preview: the top of the first name, and from a row to the next */
         const val ROW_NAME_TOP = 0.161

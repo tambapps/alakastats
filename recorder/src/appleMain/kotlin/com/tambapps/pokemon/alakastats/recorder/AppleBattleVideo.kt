@@ -5,18 +5,24 @@ package com.tambapps.pokemon.alakastats.recorder
 import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.CPointer
 import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.cinterop.ObjCObjectVar
 import kotlinx.cinterop.UByteVar
+import kotlinx.cinterop.alloc
 import kotlinx.cinterop.autoreleasepool
 import kotlinx.cinterop.get
+import kotlinx.cinterop.memScoped
+import kotlinx.cinterop.ptr
 import kotlinx.cinterop.readBytes
 import kotlinx.cinterop.reinterpret
 import kotlinx.cinterop.useContents
+import kotlinx.cinterop.value
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.sync.Semaphore
@@ -56,6 +62,7 @@ import platform.CoreMedia.CMTimeMake
 import platform.CoreMedia.CMTimeMakeWithSeconds
 import platform.CoreVideo.CVPixelBufferRef
 import platform.CoreVideo.kCVPixelFormatType_32BGRA
+import platform.Foundation.NSError
 import platform.Foundation.NSNumber
 import platform.Foundation.NSURL
 import platform.Foundation.numberWithUnsignedInt
@@ -128,10 +135,19 @@ class AppleBattleVideo(path: String, private val workers: Int = 6) : BattleVideo
                     }
                     frames += async {
                         try {
-                            FrameText(t, readText(pixels))
+                            FrameText(t, retrying { readText(pixels) })
                         } finally {
                             CFRelease(sample)
                             slots.release()
+                        }
+                    }
+                    // Vision loads its models for the first frame, which fails at times when asked for several at once
+                    if (frames.size == 1) {
+                        try {
+                            frames.single().join()
+                        } catch (e: CancellationException) {
+                            reader.cancelReading()
+                            throw e
                         }
                     }
                 }
@@ -193,19 +209,13 @@ class AppleBattleVideo(path: String, private val workers: Int = 6) : BattleVideo
     override suspend fun readJapanese(t: Double, box: Box): List<String> = withContext(Dispatchers.Default) {
         crop(t, box)?.let { image ->
             try {
-                autoreleasepool {
-                    val request = VNRecognizeTextRequest().apply {
-                        recognitionLevel = VNRequestTextRecognitionLevelAccurate
-                        recognitionLanguages = listOf("ja-JP")
-                        usesLanguageCorrection = false
-                    }
-                    VNImageRequestHandler(cGImage = image, options = emptyMap<Any?, Any?>())
-                        .performRequests(listOf(request), error = null)
-                    request.results.orEmpty().mapNotNull { result ->
-                        val observation = result as? VNRecognizedTextObservation ?: return@mapNotNull null
-                        (observation.topCandidates(1u).firstOrNull() as? VNRecognizedText)?.string
+                retrying {
+                    recognize("ja-JP", VNImageRequestHandler(cGImage = image, options = emptyMap<Any?, Any?>())) { result ->
+                        (result.topCandidates(1u).firstOrNull() as? VNRecognizedText)?.string
                     }
                 }
+            } catch (_: TextNotReadException) {
+                null // only for a name, which the French text has another reading of
             } finally {
                 CGImageRelease(image)
             }
@@ -217,19 +227,10 @@ class AppleBattleVideo(path: String, private val workers: Int = 6) : BattleVideo
         lastFrame = null
     }
 
-    // frees the Objective-C objects Vision makes for each frame
-    private fun readText(pixels: CVPixelBufferRef): List<TextLine> = autoreleasepool {
-        val request = VNRecognizeTextRequest().apply {
-            recognitionLevel = VNRequestTextRecognitionLevelAccurate
-            recognitionLanguages = listOf("fr-FR")
-            usesLanguageCorrection = false
-        }
-        VNImageRequestHandler(cVPixelBuffer = pixels, options = emptyMap<Any?, Any?>())
-            .performRequests(listOf(request), error = null)
-        request.results.orEmpty().mapNotNull { result ->
-            val observation = result as? VNRecognizedTextObservation ?: return@mapNotNull null
-            val best = observation.topCandidates(1u).firstOrNull() as? VNRecognizedText ?: return@mapNotNull null
-            observation.boundingBox.useContents {
+    private fun readText(pixels: CVPixelBufferRef): List<TextLine> =
+        recognize("fr-FR", VNImageRequestHandler(cVPixelBuffer = pixels, options = emptyMap<Any?, Any?>())) { result ->
+            val best = result.topCandidates(1u).firstOrNull() as? VNRecognizedText ?: return@recognize null
+            result.boundingBox.useContents {
                 TextLine(
                     text = best.string,
                     x = origin.x, y = 1 - origin.y - size.height, w = size.width, h = size.height,
@@ -237,6 +238,44 @@ class AppleBattleVideo(path: String, private val workers: Int = 6) : BattleVideo
                 )
             }
         }
+
+    private class TextNotReadException(message: String) : Exception(message)
+
+    /**
+     * Vision fails at times, mostly while it loads its models. Once it keeps failing, the reading fails too: a frame not
+     * read isn't a frame without text, battles would be cut or missed without telling
+     */
+    private suspend fun <T> retrying(read: () -> T): T {
+        repeat(READ_RETRIES) { retry ->
+            try {
+                return read()
+            } catch (_: TextNotReadException) {
+                delay(500L * (retry + 1))
+            }
+        }
+        return read()
+    }
+
+    /** @throws TextNotReadException when Vision fails, which isn't finding no text */
+    private fun <T : Any> recognize(
+        language: String,
+        handler: VNImageRequestHandler,
+        transform: (VNRecognizedTextObservation) -> T?,
+    ): List<T> = autoreleasepool { // frees the Objective-C objects Vision makes for each frame
+        val request = VNRecognizeTextRequest().apply {
+            recognitionLevel = VNRequestTextRecognitionLevelAccurate
+            recognitionLanguages = listOf(language)
+            usesLanguageCorrection = false
+        }
+        memScoped {
+            val error = alloc<ObjCObjectVar<NSError?>>()
+            if (!handler.performRequests(listOf(request), error.ptr)) {
+                throw TextNotReadException(
+                    "The text of the video couldn't be read, try again (${error.value?.localizedDescription})",
+                )
+            }
+        }
+        request.results.orEmpty().mapNotNull { result -> (result as? VNRecognizedTextObservation)?.let(transform) }
     }
 
     private fun frame(t: Double): CGImageRef? {
@@ -300,5 +339,9 @@ class AppleBattleVideo(path: String, private val workers: Int = 6) : BattleVideo
             CFRelease(type)
             CFRelease(data)
         }
+    }
+
+    private companion object {
+        const val READ_RETRIES = 3
     }
 }
