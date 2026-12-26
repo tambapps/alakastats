@@ -82,6 +82,8 @@ import kotlin.math.abs
 import com.tambapps.pokemon.alakastats.domain.model.ReplayAnalytics
 import com.tambapps.pokemon.alakastats.domain.model.Teamlytics
 import com.tambapps.pokemon.alakastats.domain.model.isYouPlayer1
+import com.tambapps.pokemon.alakastats.domain.model.canEditUnseen
+import com.tambapps.pokemon.alakastats.domain.model.getYouPlayer
 import com.tambapps.pokemon.alakastats.domain.model.isShowdownReplayUrl
 import com.tambapps.pokemon.alakastats.ui.LocalSnackBar
 import com.tambapps.pokemon.alakastats.ui.composables.FabLayout
@@ -160,6 +162,9 @@ fun TeamReplayTab(viewModel: TeamReplayViewModel) {
         }
         viewModel.replayToNote?.let {
             NotesDialog(viewModel, it)
+        }
+        viewModel.unseenEdition?.let {
+            UnseenDialog(viewModel, it)
         }
         if (viewModel.replaysToRemove.isNotEmpty()) {
             RemoveReplayDialog(viewModel)
@@ -651,7 +656,8 @@ internal fun ReplayDropDownMenu(
         }
 
         val guardedChange = rememberGuardedChange()
-        // only manual replays can be edited, the others are what showdown says they are
+        // only manual replays can be edited, the others are what showdown says they are, except for the Pokémon brought
+        // that it doesn't tell
         if (replay.isManual) {
             val navigator = LocalAppNavigator.current
             DropdownMenuItem(
@@ -661,6 +667,17 @@ internal fun ReplayDropDownMenu(
                     guardedChange {
                         navigator.push(AppRoute.ManualReplay(viewModel.team.id, replay.reference))
                     }
+                }
+            )
+        }
+
+        if (viewModel.team.canEditUnseen(replay)) {
+            val hasUnseen = viewModel.team.getYouPlayer(replay).unseen.isNotEmpty()
+            DropdownMenuItem(
+                text = { Text(if (hasUnseen) "Edit selection" else "Complete selection") },
+                onClick = {
+                    guardedChange { viewModel.showUnseenDialog(replay) }
+                    isMenuExpandedState.value = false
                 }
             )
         }

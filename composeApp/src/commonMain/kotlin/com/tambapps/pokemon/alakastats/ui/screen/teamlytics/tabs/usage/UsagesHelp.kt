@@ -32,8 +32,13 @@ private fun UsagesHelpDialog(onDismiss: () -> Unit) {
         HelpSection(
             "Usage",
             "How often you bring the Pokémon. Only \"complete\" games count: the ones where all the Pokémon you " +
-                "brought (e.g. 4 in VGC) entered the battle. In the others, a Pokémon that wasn't seen may have been " +
+                "brought (e.g. 4 in VGC) are known. In the others, a Pokémon that wasn't seen may have been " +
                 "brought, so counting it as absent would be unfair. If you have no complete game, all games count.",
+        )
+        HelpSection(
+            "Completing a game",
+            "If some Pokémon you brought never entered the battle, add them in the Replays tab, with " +
+                "Complete selection in the replay's menu. They then count in the usage, but not in the winrate.",
         )
         HelpSection(
             "Winrate",

@@ -161,6 +161,7 @@ data class PlayerEntity(
     val fainted: List<String> = emptyList(),
     val standingBefore: RankedStandingEntity? = null,
     val standingAfter: RankedStandingEntity? = null,
+    val unseen: List<String> = emptyList(),
 )
 
 @Serializable

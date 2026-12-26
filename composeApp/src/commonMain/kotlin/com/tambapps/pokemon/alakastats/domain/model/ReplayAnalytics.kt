@@ -181,9 +181,12 @@ data class ReplayAnalytics(
     fun completedWith(oldReplay: ReplayAnalytics) = copy(
         notes = notes ?: oldReplay.notes,
         players = players.mapIndexed { index, player ->
+            val oldPlayer = oldReplay.players.getOrNull(index)
             player.copy(
-                beforeElo = player.beforeElo ?: oldReplay.players.getOrNull(index)?.beforeElo,
-                afterElo = player.afterElo ?: oldReplay.players.getOrNull(index)?.afterElo
+                beforeElo = player.beforeElo ?: oldPlayer?.beforeElo,
+                afterElo = player.afterElo ?: oldPlayer?.afterElo,
+                // told by the user: Showdown doesn't know them
+                unseen = oldPlayer?.unseen.orEmpty().filterNot(player::hasSelected),
             )
         }
     )
@@ -308,7 +311,15 @@ data class Player(
     val standingBefore: RankedStanding? = null,
     /** after the battle, with the position: only told to the player who recorded it */
     val standingAfter: RankedStanding? = null,
+    /**
+     * The Pokémon brought that never entered the battle, told by the user as the replay doesn't show them. Apart from
+     * the [selection], the Pokémon that were played, which the winrates and the leads are computed from
+     */
+    val unseen: List<PokemonName> = emptyList(),
 ) {
+    /** All the Pokémon known to have been brought, played or not */
+    val brought get() = selection + unseen
+
     // sorted to always have the same order
     val lead get() = selection.take(2).sortedBy { it.baseNormalized.value }
 
@@ -325,6 +336,8 @@ data class Player(
         }
 
     fun hasSelected(pokemonName: PokemonName) = selection.any { pokemonName.baseMatches(it) }
+
+    fun hasBrought(pokemonName: PokemonName) = brought.any { pokemonName.baseMatches(it) }
 
     fun hasTerastallized(pokemonName: PokemonName) = terastallization?.pokemon?.baseMatches(pokemonName) == true
 

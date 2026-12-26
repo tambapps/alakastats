@@ -6,9 +6,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import arrow.core.flatMap
 import arrow.core.getOrElse
+import com.tambapps.pokemon.PokemonName
 import com.tambapps.pokemon.alakastats.domain.model.FormatData
 import com.tambapps.pokemon.alakastats.domain.model.ReplayAnalytics
 import com.tambapps.pokemon.alakastats.domain.model.UserName
+import com.tambapps.pokemon.alakastats.domain.model.canEditUnseen
+import com.tambapps.pokemon.alakastats.domain.model.withYourUnseen
 import com.tambapps.pokemon.alakastats.domain.model.containsName
 import com.tambapps.pokemon.alakastats.util.isSdNameValid
 import com.tambapps.pokemon.alakastats.domain.model.isShowdownReplayUrl
@@ -378,6 +381,38 @@ class TeamReplayViewModel(
             useCase.replaceReplay(replayToNote, replayToNote.copy(notes = notes))
         }
         hideNoteReplayDialog()
+    }
+
+    /** The unseen Pokémon being told for a replay, null when the dialog is closed */
+    var unseenEdition by mutableStateOf<UnseenEdition?>(null)
+        private set
+
+    fun showUnseenDialog(replay: ReplayAnalytics) {
+        if (!team.canEditUnseen(replay)) return
+        unseenEdition = UnseenEdition.of(team, replay)
+    }
+
+    fun hideUnseenDialog() {
+        unseenEdition = null
+    }
+
+    fun toggleUnseen(pokemon: PokemonName) {
+        unseenEdition = unseenEdition?.toggle(pokemon)
+    }
+
+    fun saveUnseen(snackBar: SnackBar) {
+        val edition = unseenEdition ?: return
+        hideUnseenDialog()
+        val edited = team.withYourUnseen(edition.replay, edition.unseen)
+        if (edited == edition.replay || isLoading) return
+        isTabLoading = true
+        scope.launch {
+            val result = useCase.replaceReplay(edition.replay, edited)
+            withContext(Dispatchers.Main) {
+                isTabLoading = false
+                result.onLeft { snackBar.show("Couldn't save your selection: ${it.message}", SnackBar.Severity.ERROR) }
+            }
+        }
     }
 
     // manually entered replays are already built, they just have to be saved

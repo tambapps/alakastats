@@ -233,14 +233,25 @@ private fun MobilePlayer(modifier: Modifier, player: Player, playerName: String,
         Spacer(Modifier.height(8.dp))
 
         // 2 by 2, the lead first: the artworks of the desktop would take a whole screen
-        player.selection.chunked(SELECTION_COLUMNS).forEachIndexed { index, line ->
+        player.broughtPokemons.chunked(SELECTION_COLUMNS).forEachIndexed { index, line ->
             if (index == 0) {
                 Text("Lead", style = MaterialTheme.typography.labelMedium, modifier = Modifier.alpha(0.7f))
             } else {
                 Spacer(Modifier.height(4.dp))
             }
             Row {
-                for (pokemon in line) {
+                for ((pokemon, isSeen) in line) {
+                    if (!isSeen) {
+                        Tooltip(UNSEEN_TOOLTIP, Modifier.alpha(UNSEEN_ALPHA)) {
+                            CompactSelectedPokemon(
+                                pokemon = pokemon,
+                                megaPokemon = null,
+                                teraType = null,
+                                isYouPlayer = isYouPlayer,
+                            )
+                        }
+                        continue
+                    }
                     val teraType = player.terastallization?.takeIf { it.pokemon.matches(pokemon) }?.type
                     val megaPokemon = player.megaEvolution
                         ?.takeIf { it.pokemon.baseMatches(pokemon) }

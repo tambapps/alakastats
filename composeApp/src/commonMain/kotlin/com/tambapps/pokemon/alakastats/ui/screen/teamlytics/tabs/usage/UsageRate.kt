@@ -1,18 +1,15 @@
 package com.tambapps.pokemon.alakastats.ui.screen.teamlytics.tabs.usage
 
 import com.tambapps.pokemon.PokemonName
-import com.tambapps.pokemon.alakastats.domain.model.Player
 import com.tambapps.pokemon.alakastats.domain.model.ReplayAnalytics
 import com.tambapps.pokemon.alakastats.domain.model.TeamlyticsContext
-
-// for the replays loaded before their pick count was known, and the manual ones
-private const val DEFAULT_PICK_COUNT = 4
+import com.tambapps.pokemon.alakastats.domain.model.isSelectionComplete
 
 /**
  * How often a Pokémon is brought.
  *
- * It's computed from the complete games only, the ones in which the player revealed all the Pokémon they brought: in
- * the others, a Pokémon that wasn't seen may have been brought, and counting it as absent would lower the usage of the
+ * It's computed from the complete games only, the ones in which all the Pokémon the player brought are known, because
+ * they were seen or the user told them: in the others, a Pokémon that wasn't seen may have been brought, and counting it as absent would lower the usage of the
  * Pokémon kept in the back. Without any complete game, it's computed from all of them
  *
  * @property broughtCount the number of games the Pokémon was brought in, out of [gameCount]
@@ -22,10 +19,6 @@ private const val DEFAULT_PICK_COUNT = 4
 data class UsageRate(val broughtCount: Int, val gameCount: Int, val ignoredCount: Int) {
     val percentage get() = broughtCount * 100 / gameCount
 }
-
-/** Whether all the Pokémon the player brought were seen in the replay */
-internal fun ReplayAnalytics.isSelectionComplete(player: Player) =
-    player.selection.size >= (pickCount ?: DEFAULT_PICK_COUNT)
 
 /**
  * The games the usage rates are computed from, the same for all the Pokémon of the team
@@ -46,7 +39,7 @@ internal fun TeamlyticsContext.computeUsageGames(replays: List<ReplayAnalytics>)
 internal fun TeamlyticsContext.computeUsageRate(replays: List<ReplayAnalytics>, pokemonName: PokemonName): UsageRate? {
     val (games, ignoredCount) = computeUsageGames(replays) ?: return null
     return UsageRate(
-        broughtCount = games.count { it.youPlayer.hasSelected(pokemonName) },
+        broughtCount = games.count { it.youPlayer.hasBrought(pokemonName) },
         gameCount = games.size,
         ignoredCount = ignoredCount,
     )

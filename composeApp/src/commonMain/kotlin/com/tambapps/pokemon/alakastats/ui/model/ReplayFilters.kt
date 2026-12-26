@@ -37,10 +37,13 @@ data class ReplayFilters(
         inTeam && (!filter.asLead || leads(player, filter.name))
     }
 
-    /** Whether the Pokémon was played: for a Mega, played and Mega Evolved into it (with its Mega Stone) */
+    /**
+     * Whether the Pokémon was brought, even if it wasn't seen in the battle: for a Mega, played and Mega Evolved into it
+     * (with its Mega Stone)
+     */
     private fun selectionMatches(player: Player, pokemonFilters: List<PokemonFilter>): Boolean = pokemonFilters.all { filter ->
         val selected = if (filter.name.isMega) player.hasSelected(filter.name) && player.hasMegaEvolvedInto(filter.name)
-        else player.selection.any { it.cosmeticMatches(filter.name) }
+        else player.brought.any { it.cosmeticMatches(filter.name) }
         selected && (!filter.asLead || leads(player, filter.name))
     }
 

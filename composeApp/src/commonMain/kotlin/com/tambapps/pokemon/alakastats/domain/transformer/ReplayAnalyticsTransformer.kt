@@ -80,6 +80,7 @@ fun Player.toEntity() = PlayerEntity(
     fainted = fainted.map { it.value },
     standingBefore = standingBefore?.toEntity(),
     standingAfter = standingAfter?.toEntity(),
+    unseen = unseen.map { it.value },
 )
 
 fun RankedStanding.toEntity() = RankedStandingEntity(rank, level, rating, position)
@@ -103,6 +104,7 @@ fun PlayerEntity.toDomain() = Player(
     fainted = fainted.map(::PokemonName),
     standingBefore = standingBefore?.toDomain(),
     standingAfter = standingAfter?.toDomain(),
+    unseen = unseen.map(::PokemonName),
 )
 
 fun TeamPreview.toEntity() = TeamPreviewEntity(

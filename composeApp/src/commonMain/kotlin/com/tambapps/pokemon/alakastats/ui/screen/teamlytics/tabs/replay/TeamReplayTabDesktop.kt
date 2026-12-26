@@ -30,6 +30,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.tambapps.pokemon.alakastats.domain.model.GameOutcome
@@ -46,6 +47,7 @@ import com.tambapps.pokemon.alakastats.ui.composables.LazyColumnWithScrollbar
 import com.tambapps.pokemon.alakastats.ui.model.ReplayListItem
 import com.tambapps.pokemon.alakastats.ui.composables.MyCard
 import com.tambapps.pokemon.alakastats.ui.composables.PokemonTeamPreview
+import com.tambapps.pokemon.alakastats.ui.composables.Tooltip
 import com.tambapps.pokemon.alakastats.ui.composables.cardGradientColors
 import com.tambapps.pokemon.alakastats.ui.screen.teamlytics.FiltersBar
 import com.tambapps.pokemon.alakastats.ui.screen.teamlytics.tabs.Header
@@ -311,7 +313,7 @@ private fun DesktopSelection(
     isYouPlayer: Boolean = false
 ) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        player.selection.chunked(2).forEachIndexed { index, chunk ->
+        player.broughtPokemons.chunked(2).forEachIndexed { index, chunk ->
             if (index == 1) {
                 Spacer(Modifier.height(12.dp))
             }
@@ -334,9 +336,21 @@ private fun DesktopSelection(
                     )
                     Spacer(Modifier.width(16.dp))
                 }
-                chunk.forEachIndexed { cIndex, pokemon ->
+                chunk.forEachIndexed { cIndex, (pokemon, isSeen) ->
                     if (cIndex == 1) {
                         Spacer(Modifier.width(16.dp))
+                    }
+                    if (!isSeen) {
+                        Tooltip(UNSEEN_TOOLTIP, Modifier.alpha(UNSEEN_ALPHA)) {
+                            SelectedPokemon(
+                                modifier = Modifier.widthIn(max = 175.dp),
+                                pokemon = pokemon,
+                                teraType = null,
+                                isYouPlayer = isYouPlayer,
+                                megaPokemon = null
+                            )
+                        }
+                        return@forEachIndexed
                     }
                     val teraType =
                         player.terastallization?.takeIf { it.pokemon.matches(pokemon) }?.type
