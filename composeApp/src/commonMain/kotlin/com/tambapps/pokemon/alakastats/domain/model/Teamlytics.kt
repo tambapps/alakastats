@@ -143,10 +143,14 @@ data class TeamlyticsPreview(
 
 fun Teamlytics.computeWinRatePercentage() = computeWinRatePercentage(sdNames, replays)
 
+/**
+ * The winrate over the games that count in the stats: neither the internal matches, nor the games without a known
+ * outcome (a tie, an unidentified replay), which would count as not won
+ */
 fun computeWinRatePercentage(sdNames: List<UserName>, allReplays: List<ReplayAnalytics>): Int {
-    val replays = allReplays.filterNot { it.isInternalMatch(sdNames) }
-    if (replays.isEmpty()) return 0
-    val nbGames = replays.size
-    val wonGames = replays.count { replay -> replay.getGameOutcome(sdNames) == GameOutcome.WIN }
-    return wonGames * 100 / nbGames
+    val outcomes = allReplays.filterNot { it.isInternalMatch(sdNames) }
+        .map { it.getGameOutcome(sdNames) }
+        .filter { it != GameOutcome.UNKNOWN }
+    if (outcomes.isEmpty()) return 0
+    return outcomes.count { it == GameOutcome.WIN } * 100 / outcomes.size
 }

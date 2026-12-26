@@ -92,7 +92,8 @@ internal fun UsageGamesText(team: Teamlytics, replays: List<ReplayAnalytics>, mo
     if (usageGames == null || usageGames.ignoredCount == 0) return
     val gameCount = usageGames.games.size
     Text(
-        "Usage over " + if (gameCount == 1) "1 complete game" else "$gameCount complete games",
+        // under the winrate, which isn't limited to the complete games
+        "Usage % from the ${if (gameCount == 1) "only complete game" else "$gameCount complete games"}, winrates from all games",
         style = MaterialTheme.typography.bodyMedium,
         textAlign = TextAlign.Center,
         modifier = modifier.alpha(0.75f),

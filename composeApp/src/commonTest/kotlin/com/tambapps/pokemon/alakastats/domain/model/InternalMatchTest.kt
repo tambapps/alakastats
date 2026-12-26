@@ -57,6 +57,15 @@ class InternalMatchTest {
     }
 
     @Test
+    fun aGameWithoutKnownOutcomeDoesNotCountInTheWinRate() {
+        val unidentified = replay("stranger", "other", winner = "other")
+        val tie = replay("main", "stranger", winner = "main").copy(winner = null)
+        val replays = listOf(replay("main", "stranger", winner = "main"), unidentified, tie)
+        assertEquals(100, computeWinRatePercentage(team.sdNames, replays))
+        assertEquals(0, computeWinRatePercentage(team.sdNames, listOf(unidentified, tie)))
+    }
+
+    @Test
     fun sdNamesIgnoreTheCase() {
         val replay = replay("stranger", "MAIN", winner = "MAIN")
         assertEquals("MAIN", team.getYouPlayer(replay).name.value)
