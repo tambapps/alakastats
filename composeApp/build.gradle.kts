@@ -235,7 +235,8 @@ compose.desktop {
     application {
         mainClass = "com.tambapps.pokemon.alakastats.MainKt"
         nativeDistributions {
-            // not just Alakastats: it's the name of the iPad app installed by iosApp/install-on-mac.sh
+            // not just Alakastats: it's the name of the iPad app, that may be on the Mac too. Known by
+            // iosApp/install-on-mac.sh, which installs this one
             packageName = "Alakastats Desktop"
             packageVersion = libs.versions.app.versionName.get()
             // what :composeApp:suggestRuntimeModules tells, and jdk.crypto.ec, which it misses: HTTPS needs it on Java 21
