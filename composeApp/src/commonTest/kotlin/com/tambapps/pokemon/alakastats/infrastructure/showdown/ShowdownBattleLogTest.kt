@@ -315,6 +315,46 @@ class ShowdownBattleLogTest {
     }
 
     @Test
+    fun passesTheBoostsOn() {
+        val boosted = start + listOf(
+            "|-boost|p1a: Incineroar|atk|2",
+            "|-start|p1a: Incineroar|Substitute",
+            "|-start|p1a: Incineroar|move: Leech Seed",
+            "|-start|p1a: Incineroar|Salt Cure",
+        )
+        fun switched(from: String) =
+            readBattleLog(boosted + "|switch|p1a: Garchomp|Garchomp, L50, F|100/100$from").field.getValue("p1a")
+
+        val passed = switched("|[from] Baton Pass")
+        assertEquals("Garchomp", passed.species)
+        assertEquals(mapOf("atk" to 2), passed.boosts)
+        assertEquals(setOf("Substitute", "Leech Seed"), passed.volatiles)
+        // only the substitute
+        val shedTail = switched("|[from] Shed Tail")
+        assertEquals(emptyMap(), shedTail.boosts)
+        assertEquals(setOf("Substitute"), shedTail.volatiles)
+        val uTurn = switched("|[from] U-turn")
+        assertEquals(emptyMap(), uTurn.boosts)
+        assertEquals(emptySet(), uTurn.volatiles)
+    }
+
+    @Test
+    fun swapsTheBoosts() {
+        val boosted = start + listOf(
+            "|-boost|p1a: Incineroar|atk|2",
+            "|-boost|p1a: Incineroar|def|1",
+            "|-unboost|p2a: Rillaboom|def|1",
+            "|-boost|p2a: Rillaboom|spd|3",
+        )
+        val guardSwap = readBattleLog(boosted + "|-swapboost|p1a: Incineroar|p2a: Rillaboom|def, spd|[from] move: Guard Swap").field
+        assertEquals(mapOf("atk" to 2, "def" to -1, "spd" to 3), guardSwap["p1a"]?.boosts)
+        assertEquals(mapOf("def" to 1), guardSwap["p2a"]?.boosts)
+        val heartSwap = readBattleLog(boosted + "|-swapboost|p1a: Incineroar|p2a: Rillaboom|[from] move: Heart Swap").field
+        assertEquals(mapOf("def" to -1, "spd" to 3), heartSwap["p1a"]?.boosts)
+        assertEquals(mapOf("atk" to 2, "def" to 1), heartSwap["p2a"]?.boosts)
+    }
+
+    @Test
     fun followsTheWeatherTerrainsAndSides() {
         val state = readBattleLog(
             start + listOf(

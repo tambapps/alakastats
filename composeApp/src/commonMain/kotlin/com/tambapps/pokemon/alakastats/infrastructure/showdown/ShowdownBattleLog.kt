@@ -12,7 +12,7 @@ data class ShowdownBattleLog(val generation: Int, val lines: List<String>)
  * A Pokémon on the field, as the battle's lines say it
  * @property species e.g. `Charizard-Mega-Y` once it mega evolved
  * @property boosts its stat stages by Showdown's stat id (atk, def, spa, spd, spe, accuracy, evasion), the ones at 0
- * left out: lost on switching out, as a Pokémon switching in is a new [FieldPokemon]
+ * left out: lost on switching out, as a Pokémon switching in is a new [FieldPokemon], unless Baton Pass passes them on
  * @property volatiles the effects it has until it switches out, by their name without their kind, e.g. `Charge`,
  * `Flash Fire`, `Leech Seed`, `Salt Cure`
  */
@@ -230,7 +230,18 @@ fun readBattleLog(lines: List<String>): ShowdownBattleState {
                 val species = parts.getOrNull(3).orEmpty().substringBefore(',').trim()
                 val name = name(parts[2])
                 val condition = parts.getOrNull(4)?.trim()?.ifEmpty { null }
-                field[position] = FieldPokemon(name, species, isFainted = condition?.endsWith("fnt") == true)
+                val previous = field[position]
+                field[position] = FieldPokemon(
+                    name = name,
+                    species = species,
+                    isFainted = condition?.endsWith("fnt") == true,
+                    boosts = previous?.boosts?.takeIf { from == BATON_PASS }.orEmpty(),
+                    volatiles = when (from) {
+                        BATON_PASS -> previous?.volatiles.orEmpty() - NOT_PASSED_EFFECTS
+                        SHED_TAIL -> previous?.volatiles.orEmpty().filterTo(mutableSetOf()) { it == SUBSTITUTE }
+                        else -> emptySet()
+                    },
+                )
                 // its team member: by its name once sent out, by its species from team preview the first time
                 val team = teams.getOrPut(position.take(2)) { mutableListOf() }
                 val memberIndex = team.indexOfFirst { it.name == name }.takeIf { it >= 0 }
@@ -294,6 +305,20 @@ fun readBattleLog(lines: List<String>): ShowdownBattleState {
                 val position = position(parts.getOrNull(2)) ?: continue
                 val source = field[position(parts.getOrNull(3)) ?: continue] ?: continue
                 field[position]?.let { field[position] = it.copy(boosts = source.boosts) }
+            }
+            // Guard Swap, Power Swap (the stats it says), Heart Swap (all of them)
+            "-swapboost" -> {
+                val first = position(parts.getOrNull(2)) ?: continue
+                val second = position(parts.getOrNull(3)) ?: continue
+                val stats = parts.getOrNull(4)?.takeUnless { it.startsWith("[") }?.split(',')
+                    ?.mapNotNull { it.trim().ifEmpty { null } }?.toSet()?.ifEmpty { null }
+                val firstPokemon = field[first] ?: continue
+                val secondPokemon = field[second] ?: continue
+                fun FieldPokemon.withBoostsOf(other: FieldPokemon) = copy(
+                    boosts = if (stats == null) other.boosts else boosts - stats + other.boosts.filterKeys { it in stats }
+                )
+                field[first] = firstPokemon.withBoostsOf(secondPokemon)
+                field[second] = secondPokemon.withBoostsOf(firstPokemon)
             }
             // Topsy-Turvy
             "-invertboost" -> {
@@ -388,6 +413,15 @@ fun readBattleLog(lines: List<String>): ShowdownBattleState {
 private const val SPIKES = "Spikes"
 private const val MAX_SPIKES_LAYERS = 3
 private const val MAX_BOOST_STAGE = 6
+private const val BATON_PASS = "Baton Pass"
+private const val SHED_TAIL = "Shed Tail"
+private const val SUBSTITUTE = "Substitute"
+// the effects Baton Pass doesn't pass on (Showdown's noCopy)
+private val NOT_PASSED_EFFECTS = setOf(
+    "Attract", "Defense Curl", "Destiny Bond", "Disable", "Encore", "Flash Fire", "Foresight", "Glaive Rush", "Imprison",
+    "Lock-On", "Minimize", "Miracle Eye", "Nightmare", "Protosynthesis", "Quark Drive", "Salt Cure", "Smack Down",
+    "Stockpile", "Syrup Bomb", "Torment", "Yawn",
+)
 
 private fun FieldPokemon.withBoost(stat: String, stage: Int): FieldPokemon {
     val clamped = stage.coerceIn(-MAX_BOOST_STAGE, MAX_BOOST_STAGE)
