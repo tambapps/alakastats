@@ -24,7 +24,9 @@ import com.tambapps.pokemon.alakastats.infrastructure.showdown.TurnChoices
 import com.tambapps.pokemon.alakastats.infrastructure.showdown.chatSenderId
 import com.tambapps.pokemon.alakastats.infrastructure.showdown.formatOfRoom
 import com.tambapps.pokemon.alakastats.infrastructure.showdown.isAppOnlyBattleLine
+import com.tambapps.pokemon.alakastats.infrastructure.showdown.BattleError
 import com.tambapps.pokemon.alakastats.infrastructure.showdown.BestOfGame
+import com.tambapps.pokemon.alakastats.infrastructure.showdown.parseBattleError
 import com.tambapps.pokemon.alakastats.infrastructure.showdown.parseBestOfGame
 import com.tambapps.pokemon.alakastats.infrastructure.showdown.parsePackedTeam
 import com.tambapps.pokemon.alakastats.infrastructure.showdown.needsTarget
@@ -141,10 +143,9 @@ class PlayBattleViewModel(
 
     /** The index of the line of the request the choice was sent for: the player waits for the opponent */
     private var answeredRequestIndex by mutableStateOf(-1)
-    private var answeredAtLine = -1
     var isSending by mutableStateOf(false)
         private set
-    /** Why Showdown refused the last choice, or why it couldn't be sent, until another choice */
+    /** Why Showdown refused the last choice, a message or a command, or why it couldn't be sent, until another choice */
     var error by mutableStateOf<String?>(null)
         private set
     // whether onGameEnded ran, once a game
@@ -287,22 +288,28 @@ class PlayBattleViewModel(
         state = newState
         newState.request?.let { lastRequest = it }
         calc.update(newState, mySide, opponentName)
-        if (isRestart) {
-            answeredRequestIndex = -1
-            answeredAtLine = -1
-        }
+        if (isRestart) answeredRequestIndex = -1
         if (isRestart || newState.timer.secondsLeftIndex != previous.timer.secondsLeftIndex) startCountdown(newState.timer.secondsLeft)
         if (isRestart || newState.requestIndex != previous.requestIndex) startRequest(newState.request)
-        // Showdown refused the choice: it's to make again
-        if (newState.lastErrorIndex > answeredAtLine && newState.lastErrorIndex != previous.lastErrorIndex && answeredAtLine >= 0) {
-            error = newState.lastError?.removePrefix("[Invalid choice] ")?.removePrefix("[Unavailable choice] ")
-            answeredRequestIndex = -1
-            answeredAtLine = -1
-            startRequest(newState.request)
-        }
+        // not those the log already had when the screen opened
+        if (!isRestart && newState.lastErrorIndex != previous.lastErrorIndex) newState.lastError?.let(::onError)
         if (newState.isEnded && !isGameEndHandled) {
             isGameEndHandled = true
             onGameEnded()
+        }
+    }
+
+    // Showdown's errors, which the log doesn't show
+    private fun onError(text: String) {
+        val battleError = parseBattleError(text)
+        error = battleError.message
+        when (battleError.kind) {
+            BattleError.Kind.CHOICE_REFUSED -> if (answeredRequestIndex == state.requestIndex) {
+                answeredRequestIndex = -1
+                startRequest(state.request)
+            }
+            // the choice made, if any, goes on
+            BattleError.Kind.UNRELATED -> Unit
         }
     }
 
@@ -468,7 +475,6 @@ class PlayBattleViewModel(
         viewModelScope.launch {
             if (client.undoChoice(roomId)) {
                 answeredRequestIndex = -1
-                answeredAtLine = -1
                 startRequest(state.request)
             } else error = NOT_CONNECTED
         }
@@ -478,12 +484,12 @@ class PlayBattleViewModel(
         val request = state.request ?: return
         error = null
         isSending = true
+        // before sending it, for Showdown's answer to always come after
+        answeredRequestIndex = state.requestIndex
         viewModelScope.launch {
-            if (client.choose(roomId, choice, request.rqid)) {
-                answeredRequestIndex = state.requestIndex
-                answeredAtLine = log?.lines?.size ?: 0
-            } else {
+            if (!client.choose(roomId, choice, request.rqid)) {
                 error = NOT_CONNECTED
+                answeredRequestIndex = -1
                 startRequest(state.request)
             }
             isSending = false

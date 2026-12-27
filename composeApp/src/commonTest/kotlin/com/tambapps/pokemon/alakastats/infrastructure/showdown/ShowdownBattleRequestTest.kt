@@ -37,6 +37,22 @@ class ShowdownBattleRequestTest {
         """"side":${side(*team)},"rqid":7}"""
 
     @Test
+    fun tellsTheErrorsOfTheChoiceFromTheOthers() {
+        assertEquals(
+            BattleError(BattleError.Kind.CHOICE_REFUSED, "Can't switch: The active Pokémon is trapped"),
+            parseBattleError("[Unavailable choice] Can't switch: The active Pokémon is trapped"),
+        )
+        assertEquals(
+            BattleError(BattleError.Kind.CHOICE_REFUSED, "Can't move: Heat Wave needs a target"),
+            parseBattleError("[Invalid choice] Can't move: Heat Wave needs a target"),
+        )
+        assertEquals(
+            BattleError(BattleError.Kind.UNRELATED, "The command \"/foo\" does not exist."),
+            parseBattleError("The command \"/foo\" does not exist."),
+        )
+    }
+
+    @Test
     fun parsesAMoveRequest() {
         val request = parseBattleRequest(doublesMoveRequest)!!
         assertEquals(BattleRequest.Kind.MOVE, request.kind)

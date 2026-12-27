@@ -229,7 +229,28 @@ fun teamChoice(order: List<Int>): String =
 /** What to send to the battle's room to choose: the request's id makes sure it's not applied to another request */
 fun chooseCommand(choice: String, rqid: Int?): String = "/choose $choice" + (rqid?.let { "|$it" } ?: "")
 
-// the target types Showdown asks a target for (CHOOSABLE_TARGETS of sim/battle-actions.ts)
+/**
+ * An `|error|` of a battle's room
+ * @property message what to tell the player
+ */
+data class BattleError(val kind: Kind, val message: String) {
+    enum class Kind {
+        /** Showdown refused the choice, which is to make again */
+        CHOICE_REFUSED,
+        /** Nothing to do with the choice: a chat message or a command refused */
+        UNRELATED,
+    }
+}
+
+/** What an `|error|` line's text means for the player's choice: only those starting with its kind are about it */
+fun parseBattleError(error: String): BattleError {
+    val prefix = CHOICE_ERROR_PREFIXES.find { error.startsWith(it) } ?: return BattleError(BattleError.Kind.UNRELATED, error)
+    return BattleError(BattleError.Kind.CHOICE_REFUSED, error.removePrefix(prefix).trim())
+}
+
+private val CHOICE_ERROR_PREFIXES = listOf("[Invalid choice]", "[Unavailable choice]")
+
+// the target types Showdown asks a target for(CHOOSABLE_TARGETS of sim/battle-actions.ts)
 private val CHOOSABLE_TARGETS = setOf("normal", "any", "adjacentAlly", "adjacentAllyOrSelf", "adjacentFoe")
 
 /** Whether the player picks the target of a move with this target type: only with several active Pokémon */
