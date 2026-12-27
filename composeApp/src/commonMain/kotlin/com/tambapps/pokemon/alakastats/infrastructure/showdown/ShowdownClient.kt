@@ -317,6 +317,16 @@ class ShowdownClient(
     suspend fun forfeit(roomId: String): Boolean = send(roomId, "/forfeit")
 
     /**
+     * Forfeits a whole best-of set, from its own room, which ends the game being played too
+     * @param setRoomId the set's room without its password, see [BestOfGame]
+     * @return false when not connected, or not in the set's room
+     */
+    suspend fun forfeitSeries(setRoomId: String): Boolean {
+        val room = bestOfRooms.find { publicRoomId(it) == setRoomId } ?: return false
+        return send(room, "/forfeit")
+    }
+
+    /**
      * All the lines the battle's room received, to show the battle from its start whenever the screen opens, null
      * before it received any
      */

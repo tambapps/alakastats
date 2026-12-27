@@ -24,6 +24,7 @@ import com.tambapps.pokemon.alakastats.infrastructure.showdown.TurnChoices
 import com.tambapps.pokemon.alakastats.infrastructure.showdown.chatSenderId
 import com.tambapps.pokemon.alakastats.infrastructure.showdown.formatOfRoom
 import com.tambapps.pokemon.alakastats.infrastructure.showdown.isAppOnlyBattleLine
+import com.tambapps.pokemon.alakastats.infrastructure.showdown.BestOfGame
 import com.tambapps.pokemon.alakastats.infrastructure.showdown.parseBestOfGame
 import com.tambapps.pokemon.alakastats.infrastructure.showdown.parsePackedTeam
 import com.tambapps.pokemon.alakastats.infrastructure.showdown.needsTarget
@@ -520,6 +521,15 @@ class PlayBattleViewModel(
      */
     fun forfeit() {
         viewModelScope.launch { if (!client.forfeit(roomId)) error = NOT_CONNECTED }
+    }
+
+    /** The place of the battle in its best-of set, null when it's not in one */
+    val bestOf: BestOfGame? get() = log?.lines?.let(::parseBestOfGame)
+
+    /** As [forfeit], the whole best-of set: no next game starts */
+    fun forfeitSeries() {
+        val set = bestOf?.setRoomId ?: return
+        viewModelScope.launch { if (!client.forfeitSeries(set)) error = "Couldn't forfeit the series: not connected to it" }
     }
 
     /** Leaves the battle once it ended */

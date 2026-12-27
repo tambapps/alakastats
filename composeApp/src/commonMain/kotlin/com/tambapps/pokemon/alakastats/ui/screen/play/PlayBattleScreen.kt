@@ -128,16 +128,26 @@ fun PlayBattleScreen(roomId: String) {
     val onBack = { if (viewModel.isOver) leave() else askForfeit = true }
     InterceptBack(onBack)
     if (askForfeit) {
+        val game = remember { viewModel.bestOf }
         AlertDialog(
             onDismissRequest = { askForfeit = false },
             title = { Text("Forfeit?") },
-            text = { Text("Your opponent wins the battle.") },
+            text = {
+                Text(
+                    if (game == null) "Your opponent wins the battle."
+                    else "Your opponent wins game ${game.number}, or the whole best-of-3 if you forfeit the series."
+                )
+            },
             confirmButton = {
                 TextButton(onClick = {
                     askForfeit = false
                     // staying on the screen, which shows the battle's end
                     viewModel.forfeit()
-                }) { Text("Forfeit", color = MaterialTheme.colorScheme.error) }
+                }) { Text(if (game == null) "Forfeit" else "Forfeit game", color = MaterialTheme.colorScheme.error) }
+                if (game != null) TextButton(onClick = {
+                    askForfeit = false
+                    viewModel.forfeitSeries()
+                }) { Text("Forfeit series", color = MaterialTheme.colorScheme.error) }
             },
             dismissButton = { TextButton(onClick = { askForfeit = false }) { Text("Keep playing") } },
         )
