@@ -235,6 +235,19 @@ class PlayBattleViewModel(
     val isTimeShort: Boolean
         get() = state.timer.isOn && isChoosing && timerSecondsLeft.let { it != null && it <= SHORT_TIME_SECONDS }
 
+    /**
+     * That the opponent is disconnected, with the time they have to come back before losing, null when they aren't. It
+     * isn't counted down: Showdown only takes from it while the opponent has a choice to make, which the player can't know
+     */
+    val opponentDisconnection: String?
+        get() {
+            val name = opponentName ?: return null
+            val disconnections = state.timer.disconnections
+            if (showdownId(name) !in disconnections || isOver && state.nextGame == null) return null
+            val seconds = disconnections[showdownId(name)]
+            return "$name is disconnected" + if (seconds != null) ", with at most ${seconds}s to come back" else ""
+        }
+
     private fun startCountdown(seconds: Int?) {
         countdown?.cancel()
         timerSecondsLeft = seconds

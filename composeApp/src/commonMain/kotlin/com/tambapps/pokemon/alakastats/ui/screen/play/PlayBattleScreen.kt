@@ -47,6 +47,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.tambapps.pokemon.alakastats.ui.composables.BackIconButton
 import com.tambapps.pokemon.alakastats.ui.composables.HtmlView
@@ -185,6 +186,16 @@ fun PlayBattleScreen(roomId: String) {
                 onOpenCalc = viewModel.calc.calcOf(isMine = true, index = -1, viewModel.currentSlotPokemonName() ?: viewModel.calc.mine.firstOrNull { it.isActive }?.key)
                     ?.let { request -> { fullCalc = request } },
             )
+            // above the field, to be seen with the log shown too
+            viewModel.opponentDisconnection?.let { disconnection ->
+                Text(
+                    disconnection,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.error,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
+                )
+            }
             val fieldView: @Composable (Modifier) -> Unit = { modifier ->
                 if (html != null) {
                     // the end card's dialogs too: the notes, the team to add the replay to

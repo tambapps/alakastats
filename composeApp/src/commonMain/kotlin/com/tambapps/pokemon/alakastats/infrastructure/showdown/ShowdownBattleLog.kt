@@ -98,6 +98,11 @@ data class BattleTimer(
     val secondsLeftIndex: Int = -1,
     /** The seconds Showdown last told everyone each player has left for this turn, by the player's id */
     val clocks: Map<String, PlayerClock> = emptyMap(),
+    /**
+     * The players disconnected, by id, with the seconds they had to come back when Showdown last said it, null when it
+     * didn't. It only tells them while the timer is on
+     */
+    val disconnections: Map<String, Int?> = emptyMap(),
 ) {
     /**
      * The seconds the player has left for this turn, from the last line that said it: the one Showdown sends them with
@@ -445,6 +450,16 @@ fun readBattleLog(lines: List<String>): ShowdownBattleState {
                 PLAYER_SECONDS_LEFT.find(message)?.destructured?.let { (player, left) ->
                     timer = timer.copy(clocks = timer.clocks + (showdownId(player) to PlayerClock(left.toInt(), index)))
                 }
+                DISCONNECTED.find(message)?.destructured?.let { (player, left) ->
+                    val secondsToReconnect = if (left == "a minute") 60 else left.substringBefore(' ').toIntOrNull()
+                    timer = timer.copy(disconnections = timer.disconnections + (showdownId(player) to secondsToReconnect))
+                }
+                SECONDS_TO_RECONNECT.find(message)?.destructured?.let { (player, left) ->
+                    timer = timer.copy(disconnections = timer.disconnections + (showdownId(player) to left.toInt()))
+                }
+                RECONNECTED.find(message)?.destructured?.let { (player) ->
+                    timer = timer.copy(disconnections = timer.disconnections - showdownId(player))
+                }
                 state = state.copy(timer = timer)
             }
             "inactiveoff" -> {
@@ -583,6 +598,11 @@ private val APP_ONLY_PREFIXES = listOf(
 private val SECONDS_LEFT = Regex("^Time left: (\\d+) sec this turn")
 // what it tells everyone, e.g. "Alice has 30 seconds left.", "Alice reconnected and has 45 seconds left."
 private val PLAYER_SECONDS_LEFT = Regex("^(.+?)(?: reconnected and)? has (\\d+) seconds left(?: this turn)?\\.$")
+// "Alice disconnected and has a minute to reconnect!", "… and has 45 seconds to reconnect!", "… and has no disconnection
+// time left!", "Alice disconnected!"
+private val DISCONNECTED = Regex("^(.+?) disconnected(?: and has (.+?)(?: to reconnect)?)?!$")
+private val SECONDS_TO_RECONNECT = Regex("^(.+?)(?: disconnected and)? has (\\d+) seconds to reconnect!$")
+private val RECONNECTED = Regex("^(.+?) reconnected(?: and has .+)?\\.$")
 private val READY_COMMAND = Regex("value=\"([^\"]*/confirmready)\"")
 
 // `p2a: Nickname` -> p2a

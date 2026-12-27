@@ -107,6 +107,20 @@ class ShowdownBattleLogTest {
     }
 
     @Test
+    fun followsTheDisconnections() {
+        fun disconnections(vararg messages: String) =
+            readBattleLog(start + messages.map { "|inactive|$it" }).timer.disconnections
+        assertEquals(mapOf<String, Int?>("opponent" to 60), disconnections("Opponent disconnected and has a minute to reconnect!"))
+        val left = "Opponent disconnected and has 45 seconds to reconnect!"
+        assertEquals(mapOf<String, Int?>("opponent" to 45), disconnections(left))
+        assertEquals(mapOf<String, Int?>("opponent" to 30), disconnections(left, "Opponent has 30 seconds to reconnect!"))
+        assertEquals(mapOf<String, Int?>("opponent" to null), disconnections("Opponent disconnected!"))
+        assertEquals(mapOf<String, Int?>("opponent" to null), disconnections("Opponent disconnected and has no disconnection time left!"))
+        assertEquals(emptyMap(), disconnections(left, "Opponent reconnected."))
+        assertEquals(emptyMap(), disconnections(left, "Opponent reconnected and has 40 seconds left."))
+    }
+
+    @Test
     fun readsTheEnd() {
         assertEquals("Opponent", readBattleLog(start + "|win|Opponent").winner)
         assertTrue(readBattleLog(start + "|tie").isEnded)
