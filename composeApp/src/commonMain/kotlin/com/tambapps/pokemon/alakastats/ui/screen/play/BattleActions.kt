@@ -78,12 +78,6 @@ private fun BattleActionsContent(viewModel: PlayBattleViewModel, onLeave: () -> 
     val state = viewModel.state
     val request = state.request
     Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        viewModel.error?.let { error ->
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(error, color = MaterialTheme.colorScheme.error, modifier = Modifier.weight(1f))
-                TextButton(onClick = viewModel::dismissError) { Text("OK") }
-            }
-        }
         when {
             state.isEnded -> BattleEnd(viewModel, onLeave)
             viewModel.isLost -> Column(

@@ -638,6 +638,9 @@ class PlayBattleViewModel(
         viewModelScope.launch { if (!client.send(roomId, command)) error = NOT_CONNECTED }
     }
 
+    /** Connects again once the client gave up doing it on its own, joining the battle again */
+    fun reconnect() = client.connect()
+
     fun dismissError() {
         error = null
     }

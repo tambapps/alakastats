@@ -37,6 +37,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -49,6 +50,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.tambapps.pokemon.alakastats.infrastructure.showdown.ShowdownStatus
 import com.tambapps.pokemon.alakastats.ui.composables.BackIconButton
 import com.tambapps.pokemon.alakastats.ui.composables.HtmlView
 import com.tambapps.pokemon.alakastats.ui.screen.teamlytics.tabs.replay.OtsDialog
@@ -192,16 +194,7 @@ fun PlayBattleScreen(roomId: String) {
                 onOpenCalc = viewModel.calc.calcOf(isMine = true, index = -1, viewModel.currentSlotPokemonName() ?: viewModel.calc.mine.firstOrNull { it.isActive }?.key)
                     ?.let { request -> { fullCalc = request } },
             )
-            // above the field, to be seen with the log shown too
-            viewModel.opponentDisconnection?.let { disconnection ->
-                Text(
-                    disconnection,
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.error,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
-                )
-            }
+            BattleNotices(viewModel)
             val fieldView: @Composable (Modifier) -> Unit = { modifier ->
                 if (html != null) {
                     // the end card's dialogs too: the notes, the team to add the replay to
@@ -403,6 +396,38 @@ private fun BattleTopBar(
                 }
             }
         }
+    }
+}
+
+/**
+ * What goes wrong, a line each, as long as it does: the connection being down, the opponent's too, and why Showdown
+ * refused something. Above the field, to be seen on a phone with the log shown too, which replaces the actions
+ */
+@Composable
+private fun BattleNotices(viewModel: PlayBattleViewModel) {
+    val status by viewModel.status.collectAsState()
+    when (val current = status) {
+        // trying again isn't a reconnection for the client, but the battle had begun
+        is ShowdownStatus.Connecting -> if (current.isReconnection || viewModel.log != null) BattleNotice("Reconnecting to Showdown…")
+        // it no longer tries on its own
+        is ShowdownStatus.Failed -> BattleNotice(current.message, "Try again", viewModel::reconnect)
+        else -> Unit
+    }
+    viewModel.opponentDisconnection?.let { BattleNotice(it) }
+    viewModel.error?.let { BattleNotice(it, "OK", viewModel::dismissError) }
+}
+
+@Composable
+private fun BattleNotice(text: String, action: String? = null, onAction: () -> Unit = {}) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            text,
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.error,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.weight(1f),
+        )
+        if (action != null) TextButton(onClick = onAction) { Text(action) }
     }
 }
 
