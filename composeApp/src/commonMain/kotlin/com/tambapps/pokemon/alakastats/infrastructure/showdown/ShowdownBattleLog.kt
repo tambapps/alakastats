@@ -167,7 +167,11 @@ fun readBattleLog(lines: List<String>): ShowdownBattleState {
         val owner = parts.firstOrNull { it.startsWith("[of] ") }?.removePrefix("[of] ") ?: parts.getOrNull(2)
         val from = parts.firstOrNull { it.startsWith("[from]") }?.removePrefix("[from]")?.trim()
         if (from != null && parts.getOrNull(1) != "-ability") {
-            if (from.startsWith("item: ")) updateMember(owner) { it.copy(item = from.removePrefix("item: "), isItemUsed = false) }
+            if (from.startsWith("item: ")) {
+                val item = from.removePrefix("item: ")
+                // a berry heals once eaten: its effect doesn't give it back
+                updateMember(owner) { it.copy(item = item, isItemUsed = it.isItemUsed && it.item == item) }
+            }
             if (from.startsWith("ability: ")) updateMember(owner) { it.copy(ability = from.removePrefix("ability: ")) }
         }
         when (parts.getOrNull(1)) {

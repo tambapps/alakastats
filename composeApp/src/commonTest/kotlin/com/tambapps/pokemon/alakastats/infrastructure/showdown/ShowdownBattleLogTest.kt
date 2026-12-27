@@ -201,6 +201,20 @@ class ShowdownBattleLogTest {
     }
 
     @Test
+    fun aBerryIsGoneOnceItHealed() {
+        val eaten = preview + listOf(
+            "|-enditem|p2a: Rillaboom|Sitrus Berry|[eat]",
+            "|-heal|p2a: Rillaboom|70/100|[from] item: Sitrus Berry",
+        )
+        val rillaboom = readBattleLog(eaten).teams.getValue("p2")[0]
+        assertEquals("Sitrus Berry", rillaboom.item)
+        assertTrue(rillaboom.isItemUsed)
+        // until it gets it back
+        val harvested = readBattleLog(eaten + "|-item|p2a: Rillaboom|Sitrus Berry|[from] ability: Harvest")
+        assertFalse(harvested.teams.getValue("p2")[0].isItemUsed)
+    }
+
+    @Test
     fun readsTheOpenTeamSheets() {
         val state = readBattleLog(preview + "|showteam|p2|Rillaboom||MiracleSeed|GrassySurge|FakeOut,GrassyGlide||||||50|")
         assertEquals(listOf("Fake Out", "Grassy Glide"), state.sheets.getValue("p2").single().moves)
