@@ -297,6 +297,14 @@ fun validTargets(targetType: String?, slot: Int, activeCount: Int): List<Int> {
 }
 
 /**
+ * The targets the player can pick among the [validTargets]: those that haven't fainted, or all of them when there are
+ * none, as Helping Hand once the ally fainted. The move then fails, but Showdown takes it, and still asks for a target:
+ * it may be the only move left, e.g. under Encore
+ */
+fun selectableTargets(targets: List<Int>, isFainted: (Int) -> Boolean): List<Int> =
+    targets.filterNot(isFainted).ifEmpty { targets }
+
+/**
  * The choices of a move or forced-switch request, made one active slot after the other ("Next (2/2)" in doubles),
  * the slots with nothing to do passing on their own
  * @param choices the choice of each slot so far, null for one to make

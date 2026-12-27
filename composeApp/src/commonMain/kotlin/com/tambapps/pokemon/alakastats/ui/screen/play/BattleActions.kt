@@ -39,6 +39,7 @@ import com.tambapps.pokemon.alakastats.ui.composables.BackIconButton
 import com.tambapps.pokemon.alakastats.infrastructure.showdown.RequestMove
 import com.tambapps.pokemon.alakastats.infrastructure.showdown.RequestPokemon
 import com.tambapps.pokemon.alakastats.infrastructure.showdown.TurnChoices
+import com.tambapps.pokemon.alakastats.infrastructure.showdown.selectableTargets
 import com.tambapps.pokemon.alakastats.infrastructure.showdown.validTargets
 import com.tambapps.pokemon.alakastats.ui.composables.LOOSE_COLOR
 import com.tambapps.pokemon.alakastats.ui.composables.MegaSwitch
@@ -283,6 +284,7 @@ private fun TargetChoice(viewModel: PlayBattleViewModel, move: PendingMove, slot
     val mySide = viewModel.mySide ?: "p1"
     Text("${move.name} on:", style = MaterialTheme.typography.titleSmall)
     val targets = validTargets(move.targetType, slot, activeCount)
+    val selectable = selectableTargets(targets) { viewModel.state.targetAt(it, mySide)?.isFainted == true }
     // the foes on a row, then the player's side, as on the field
     for (row in listOf(targets.filter { it > 0 }.sortedDescending(), targets.filter { it < 0 }.sortedDescending())) {
         if (row.isEmpty()) continue
@@ -292,11 +294,12 @@ private fun TargetChoice(viewModel: PlayBattleViewModel, move: PendingMove, slot
                 val label = when {
                     pokemon == null -> if (target > 0) "Foe ${target}" else "Ally"
                     target == -(slot + 1) -> "${pokemon.name} (itself)"
+                    pokemon.isFainted -> "${pokemon.name} (fainted)"
                     else -> pokemon.name
                 }
                 OutlinedButton(
                     onClick = { viewModel.chooseTarget(target) },
-                    enabled = pokemon?.isFainted != true,
+                    enabled = target in selectable,
                     modifier = Modifier.weight(1f),
                     border = BorderStroke(1.dp, if (target > 0) LOOSE_COLOR else WIN_COLOR),
                 ) {

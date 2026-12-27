@@ -136,6 +136,13 @@ class ShowdownBattleRequestTest {
     }
 
     @Test
+    fun aFaintedPokemonIsOnlyATargetWhenThereIsNoOther() {
+        assertEquals(listOf(1, -2), selectableTargets(listOf(1, 2, -2)) { it == 2 })
+        // Helping Hand, the ally fainted
+        assertEquals(listOf(-2), selectableTargets(listOf(-2)) { it == -2 })
+    }
+
+    @Test
     fun choosesEachSlotOfADoublesTurn() {
         val request = parseBattleRequest(doublesMoveRequest)!!
         var turn = TurnChoices.of(request)
