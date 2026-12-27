@@ -59,6 +59,8 @@ internal class SpectatedBattleAnalyzer(
 
     suspend fun analyze(frames: List<FrameText>, video: BattleVideo): List<RecordedBattle> {
         val segments = joined(segments(frames))
+            // e.g. another stream shown for a moment, not a battle
+            .filter { segment -> segment.previews.isNotEmpty() || segment.frames.count(::isBattle) >= MIN_JOINED_FRAMES }
         val names = segments.map(::playerNames)
         return segments.mapIndexed { index, segment ->
             battle(segment, names[index], previews(index, segments, names), video)
@@ -409,8 +411,14 @@ internal class SpectatedBattleAnalyzer(
                 if (best.all { it.match?.sure == true }) break
                 val read = matched(best.indices.map { index ->
                     if (best[index].match?.sure == true) null else video.pixels(t, previewBox(left, index))
+                }, best.indices.map { index ->
+                    if (best[index].match?.sure == true) null else video.pixels(t, TypeIcons.box(previewBox(left, index)))
                 })
-                best = best.zip(read) { a, b -> if ((b.match?.margin ?: 0.0) > (a.match?.margin ?: 0.0) || a.pixels == null) b else a }
+                best = best.zip(read) { a, b ->
+                    // a sure one first: the margins of the shapes and those of the colors don't compare
+                    val better = b.match?.sure == true || (b.match?.margin ?: 0.0) > (a.match?.margin ?: 0.0)
+                    if (a.match?.sure != true && better || a.pixels == null) b else a
+                }
             }
             best
         }
@@ -436,9 +444,13 @@ internal class SpectatedBattleAnalyzer(
         }
     }
 
-    private suspend fun matched(pixels: List<Pixels?>): List<BattleAnalyzer.OpponentCell> = coroutineScope {
-        pixels.map { cell ->
-            async(Dispatchers.Default) { BattleAnalyzer.OpponentCell(cell, cell?.let { sprites?.match(it) }) }
+    /** @param types the icons of the types of each one, on a team preview */
+    private suspend fun matched(pixels: List<Pixels?>, types: List<Pixels?> = emptyList()) = coroutineScope {
+        pixels.mapIndexed { index, cell ->
+            async(Dispatchers.Default) {
+                val match = if (cell == null || sprites == null) null else messages.recognized(cell, types.getOrNull(index), sprites)
+                BattleAnalyzer.OpponentCell(cell, match)
+            }
         }.awaitAll()
     }
 
@@ -503,7 +515,10 @@ internal class SpectatedBattleAnalyzer(
 
         val sentOut = messages.sentOutFirst(events, side).distinct()
         val leads = when {
-            segment.previews.isEmpty() -> emptyList() // those sent out first weren't seen
+            // those sent out first weren't seen, but are still there at the first turn
+            segment.previews.isEmpty() -> firstTurn(segment, side, read, hpBarNames).mapNotNull { named ->
+                (named.species?.id ?: allNicknames[named.nickname])?.let(::form)
+            }.takeIf { it.size == 2 }.orEmpty()
             sentOut.size == 2 -> sentOut
             // e.g. one whose nickname wasn't told
             else -> samples.take(3).map { it.icons.getValue(side).onField }.firstOrNull { it.size == 2 }
@@ -547,6 +562,26 @@ internal class SpectatedBattleAnalyzer(
             match != null && !match.sure && species[index] == match.speciesId && match.speciesId !in seen
         }.mapNotNull { species[it] }.toSet()
         return PlayerReading(name, species, unsure, images, leads, revealed, warnings.distinct()) to events
+    }
+
+    /** The Pokémon on the HP bars of the first turn of a battle, before anything happens: none when it was joined later */
+    private fun firstTurn(
+        segment: Segment,
+        side: Side,
+        events: List<BattleEvent>,
+        hpBarNames: Map<String, BattleAnalyzer.Named>,
+    ): List<BattleAnalyzer.Named> {
+        val firstEvent = events.firstOrNull { it.side != null }?.seconds ?: segment.end
+        return segment.frames.takeWhile { it.t < firstEvent }
+            .filter { frame -> frame.lines.any { it.x > 0.85 && it.y < 0.1 && FIRST_TURN.containsMatchIn(fold(it.text)) } }
+            .map { frame ->
+                hpBarLines(frame, side).mapNotNull { line ->
+                    hpBarNames.keys.maxByOrNull { similarity(it, line) }?.takeIf { similarity(it, line) >= 0.7 }
+                }.distinct()
+            }
+            .filter { it.size == 2 }
+            .groupingBy { it }.eachCount().maxByOrNull { it.value }?.key.orEmpty()
+            .map(hpBarNames::getValue)
     }
 
     /** Whether the species can do all that was seen of a Pokémon, something of it having been seen */
@@ -600,6 +635,9 @@ internal class SpectatedBattleAnalyzer(
         /** the frames at the end of a battle its result is on */
         private const val LAST_FRAMES = 90
 
+        /** the frames, one every 0.5 s, a battle joined after its team preview is watched for at least */
+        private const val MIN_JOINED_FRAMES = 20
+
         /** how often the icons are looked at */
         private const val SAMPLE_SECONDS = 6.0
 
@@ -624,6 +662,9 @@ internal class SpectatedBattleAnalyzer(
         private const val ICON_SCALE = 0.62
 
         private val TIME = Regex("""(\d{1,2}) ?: ?(\d ?\d)""")
+
+        /** "Tour 1", sometimes read "Tour I" */
+        private val FIRST_TURN = Regex("""^tour [1il](?![a-z0-9])""")
         private val WON = Regex("""^(.+?) a gagne ?!?$""")
         private val LOST = Regex("""^(.+?) a perdu ?!?$""")
         private val BEAT = Regex("""^(.+?) a vaincu (.+?) ?\.?$""")

@@ -75,8 +75,9 @@ internal fun resourcePixels(resource: String): Pixels {
     return Pixels(image.width, image.height, rgba)
 }
 
-/** the sprite a box of the opponent's column is, by its row */
+/** the sprite a box of the opponent's column is, by its row: the icons of the types, smaller, aren't cut out */
 internal fun teamPreviewSprite(video: String, box: Box): Pixels? {
+    if (box.w < 0.09) return null
     val index = ((box.y - 0.139) / 0.1165).roundToInt()
     return if (index in 0..5) teamPreviewSprite("$video-$index") else null
 }

@@ -127,8 +127,23 @@ class SpectatedBattleAnalyzerTest {
     }
 
     @Test
-    fun aBattleJoinedAfterItsTeamPreviewHasNoLeads() = runTest {
+    fun aBattleJoinedAtItsFirstTurnHasItsLeads() = runTest {
+        // the players still choose their first actions
         val battle = analyze("swapped") { it.t > 150 }.single()
+        assertEquals(setOf("armarouge", "primarina"), battle.player.leads.toSet())
+        assertEquals(setOf("sneasler", "metagross"), battle.opponent.leads.toSet())
+        assertTrue(battle.warnings.any { "wasn't watched" in it }, "${battle.warnings}")
+    }
+
+    @Test
+    fun aBattleSeenForAMomentOnlyIsNoBattle() = runTest {
+        // e.g. another stream shown by the streamer
+        assertEquals(0, analyze("swapped") { it.t in 150.0..155.0 }.size)
+    }
+
+    @Test
+    fun aBattleJoinedLaterHasNoLeads() = runTest {
+        val battle = analyze("swapped") { it.t > 165 }.single()
         assertEquals("Razorott" to "Noslen", battle.player.name to battle.opponent.name)
         assertEquals(Side.PLAYER, battle.winner)
         assertEquals(emptyList(), battle.player.leads)

@@ -23,7 +23,7 @@ internal fun VideoRecorderNames.toRecorderNames(): RecorderNames {
     return RecorderNames(
         species = species.named(), items = items.named(), abilities = abilities.named(), moves = moves.named(),
         learnsets = learnsets, speciesAbilities = speciesAbilities, megaStones = megaStones,
-        foreignSpecies = foreignSpecies.named(),
+        foreignSpecies = foreignSpecies.named(), speciesTypes = speciesTypes,
     )
 }
 

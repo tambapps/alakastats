@@ -31,6 +31,7 @@ data class VideoReadProgress(val seconds: Double, val durationSeconds: Double) {
  *
  * @property foreignSpecies the English names of the species: the game shows so the Pokémon of a player whose game is in
  * English
+ * @property speciesTypes the types of each species: the team previews show them, which helps to recognize the shiny ones
  */
 class VideoRecorderNames(
     val species: List<Pair<String, String>>,
@@ -41,6 +42,7 @@ class VideoRecorderNames(
     val speciesAbilities: Map<String, Set<String>> = emptyMap(),
     val megaStones: Map<String, String> = emptyMap(),
     val foreignSpecies: List<Pair<String, String>> = emptyList(),
+    val speciesTypes: Map<String, List<String>> = emptyMap(),
 )
 
 /**
@@ -63,5 +65,6 @@ fun Pokedex.videoRecorderNames(): VideoRecorderNames {
             stone.id to base
         }.toMap(),
         foreignSpecies = species.filter { !it.isMega && !it.isBattleOnly }.map { it.id to it.name.en },
+        speciesTypes = species.filter { !it.isMega }.associate { s -> s.id to s.types.map { it.name } },
     )
 }

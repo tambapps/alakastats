@@ -14,6 +14,7 @@ class RecorderProtocolTest {
         val names = RecorderNames(
             species = listOf(RecorderDex.Named("salamence", "Drattak")), items = emptyList(), abilities = emptyList(),
             moves = emptyList(), learnsets = mapOf("salamence" to setOf("protect")),
+            speciesTypes = mapOf("salamence" to listOf("DRAGON", "FLYING")),
         )
         val line = RecorderProtocol.encode(RecorderRequest("/Vidéos/un \"combat\"\n.mp4", names, byteArrayOf(0, -1, 127)))
         assertFalse('\n' in line)
@@ -22,6 +23,7 @@ class RecorderProtocolTest {
         assertContentEquals(byteArrayOf(0, -1, 127), request.sprites)
         assertEquals("salamence", request.names.toDex().species("Drattak")?.id)
         assertEquals(setOf("protect"), request.names.learnsets["salamence"])
+        assertEquals(setOf("salamence"), request.names.toDex().speciesOfTypes(listOf(setOf("FLYING"), setOf("DRAGON"))))
     }
 
     // the images included, and the other side of a battle watched

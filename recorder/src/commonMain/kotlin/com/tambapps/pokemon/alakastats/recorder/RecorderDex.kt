@@ -8,6 +8,7 @@ import kotlinx.serialization.Serializable
  *
  * @param learnsets the ids of the moves each species can learn, by its id
  * @param speciesAbilities the ids of the abilities each species can have, by its id
+ * @param speciesTypes the types each species has, one or two, by its id, e.g. FIRE and FLYING
  * @param megaStones the id of the species each Mega Stone mega evolves, by the id of the stone, e.g. charizard for
  * charizardite-y
  * @param foreignSpecies the names of the species in another language: the game shows the Pokémon of a player whose game
@@ -22,6 +23,7 @@ class RecorderDex(
     val speciesAbilities: Map<String, Set<String>> = emptyMap(),
     val megaStones: Map<String, String> = emptyMap(),
     foreignSpecies: List<Named> = emptyList(),
+    private val speciesTypes: Map<String, List<String>> = emptyMap(),
 ) {
     /** [name] is the one shown by the game, e.g. Drattak in French. The megas aren't needed: messages announce them */
     @Serializable
@@ -43,6 +45,11 @@ class RecorderDex(
     /** the species whose name in another language is the text: the entry in the language of the videos */
     fun foreignSpecies(text: String, minScore: Double = 0.9) =
         best(text, foreignSpecies, minScore)?.let { found -> species.firstOrNull { it.id == found.id } }
+
+    /** the ids of the species having the types: one or two, each being one of a few types */
+    fun speciesOfTypes(types: List<Set<String>>): Set<String> = speciesTypes.filterValues { own ->
+        own.size == types.size && (own.indices.all { own[it] in types[it] } || own.indices.all { own[it] in types[own.size - 1 - it] })
+    }.keys
 
     fun item(text: String, minScore: Double = 0.8) = best(text, items, minScore)
     fun ability(text: String, minScore: Double = 0.8) = best(text, abilities, minScore)

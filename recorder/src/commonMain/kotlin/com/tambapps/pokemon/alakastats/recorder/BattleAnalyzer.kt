@@ -103,6 +103,9 @@ class BattleAnalyzer(private val dex: RecorderDex, private val sprites: SpriteMa
             val item = itemLines.firstOrNull { it.first.y > line.y && it.first.y - line.y < 0.08 }?.second
             PreviewRow(species, item, index = ((line.y - ROW_NAME_TOP) / ROW_HEIGHT).roundToInt(), y = line.y)
         }
+        // each on its row: otherwise it's something else shown by a stream, e.g. the team sheet of a player
+        val onRows = rows.filter { it.index in 0..5 && abs(it.y - ROW_NAME_TOP - it.index * ROW_HEIGHT) < ROW_TOLERANCE }
+        if (onRows.distinctBy { it.index }.size < 4) return null
         val header = frame.lines.filter { it.y > 0.06 && it.y < 0.14 }
         return Preview(
             frame = frame,
@@ -324,7 +327,7 @@ class BattleAnalyzer(private val dex: RecorderDex, private val sprites: SpriteMa
     /** "Le combat se termine par un forfait." */
     internal fun endReason(frames: List<FrameText>): String? = frames.asReversed().firstNotNullOfOrNull { frame ->
         frame.lines.firstNotNullOfOrNull { END.matchEntire(fold(it.text))?.groupValues?.get(1) }
-    }
+    }?.let { if (similarity(it, FORFEIT) >= 0.8) FORFEIT else it }
 
     /** left of the name of a Pokémon brought: a white band with its number, none for the others */
     private fun selectionBand(row: PreviewRow) = Box(x = 0.035, y = row.y - 0.005, w = 0.045, h = 0.08)
@@ -371,11 +374,22 @@ class BattleAnalyzer(private val dex: RecorderDex, private val sprites: SpriteMa
     private suspend fun opponentSprites(t: Double, video: BattleVideo): List<OpponentCell>? {
         val sprites = sprites ?: return null
         // the video one cell after the other, its frame being kept for the next one; the sprites, the long part, at once
-        val cells = (0 until 6).map { index -> video.pixels(t, opponentSprite(index)) }
+        val cells = (0 until 6).map { index ->
+            opponentSprite(index).let { box -> video.pixels(t, box) to video.pixels(t, TypeIcons.box(box)) }
+        }
         return coroutineScope {
-            cells.map { cell -> async(Dispatchers.Default) { OpponentCell(cell, cell?.let(sprites::match)) } }.awaitAll()
+            cells.map { (cell, icons) ->
+                async(Dispatchers.Default) { OpponentCell(cell, cell?.let { recognized(it, icons, sprites) }) }
+            }.awaitAll()
         }
     }
+
+    /**
+     * The Pokémon of a sprite of a team preview: by its shape among those having the types its [icons] show, so that a
+     * shiny one is recognized. When they can't be read, by its colors among them all
+     */
+    internal fun recognized(cell: Pixels, icons: Pixels?, sprites: SpriteMatcher): SpriteMatch? =
+        icons?.let(TypeIcons::read)?.let(dex::speciesOfTypes)?.let { sprites.matchShape(cell, it) } ?: sprites.match(cell)
 
     /**
      * The opponent's 6 Pokémon, recognized from their sprites. Those Pokémon Champions draws otherwise, e.g. shiny
@@ -539,14 +553,16 @@ class BattleAnalyzer(private val dex: RecorderDex, private val sprites: SpriteMa
         /** the player's column of the team preview: the top of the first name, and from a row to the next */
         const val ROW_NAME_TOP = 0.161
         const val ROW_HEIGHT = 0.1165
+        const val ROW_TOLERANCE = 0.025
 
         /** from the top of a row's name to the top of its item */
         const val ROW_ITEM_OFFSET = 0.047
 
-        val OPPONENT_MOVE = Regex("""^(?:le |la |l' ?)(.+?) ennemie? utilise (.+?) ?!$""")
-        val OPPONENT_FAINT = Regex("""^(?:le |la |l' ?)(.+?) ennemie? est k\.? ?o\.? ?!$""")
+        // the article is sometimes not read: "Gromago ennemi utilise Abri !"
+        val OPPONENT_MOVE = Regex("""^(?:le |la |l' ?)?(.+?) ennemie? utilise (.+?) ?!$""")
+        val OPPONENT_FAINT = Regex("""^(?:le |la |l' ?)?(.+?) ennemie? est k\.? ?o\.? ?!$""")
         // "Le Mence Sana ennemi méga-évolue en Méga-Drattak !": the Mega tells the species of a nickname
-        val OPPONENT_MEGA = Regex("""^(?:le |la |l' ?)(.+?) ennemie? mega-evolue(?: en mega-([^!.]+))?""")
+        val OPPONENT_MEGA = Regex("""^(?:le |la |l' ?)?(.+?) ennemie? mega-evolue(?: en mega-([^!.]+))?""")
         // "La Drattakite du Mence Sana ennemi réagit à l'Omni-Anneau de Il Mule !"
         val OPPONENT_MEGA_STONE = Regex("""^(?:le |la |l' ?)(.+?) (?:du |de la |de l' ?)(.+?) ennemie? reagit a """)
         val PLAYER_MEGA = Regex("""^(.+?) mega-evolue(?: en mega-([^!.]+))?""")
@@ -561,7 +577,8 @@ class BattleAnalyzer(private val dex: RecorderDex, private val sprites: SpriteMa
         // "et", sometimes read "ef"
         val AND = Regex(""" e[tf] """)
         // a title after a name: "THOR de rang Champion", "Turro le Maître du Classement", "Paragruel l'Endormi"
-        val TITLE = Regex(""" (?:de rang |le |la |l').*$""")
+        // sometimes read "Gorythmicde rang Champion" or "Gensha Je Maitre du Classement"
+        val TITLE = Regex("""(?: ?de rang | (?:le |la |l'|.e maitre )).*$""")
         val POPUP = Regex("""^(.+?) de (.+)$""")
         val ARTICLES = listOf("le ", "la ", "l'")
         // ranked battles, on the folded text
@@ -574,6 +591,7 @@ class BattleAnalyzer(private val dex: RecorderDex, private val sprites: SpriteMa
 
         /** where the opponent's name is on the "VS" screen: right of the middle, left of its rating */
         val VS_OPPONENT_NAME = Box(x = 0.5, y = 0.88, w = 0.3, h = 0.1)
+        const val FORFEIT = "forfait"
         val END = Regex("""^le combat se termine par (?:un |une |l' ?)?(.+?) ?\.?$""")
     }
 
@@ -679,6 +697,7 @@ class BattleAnalyzer(private val dex: RecorderDex, private val sprites: SpriteMa
     internal fun named(name: String): Named {
         species(name)?.let { return Named(it, null) }
         val bare = name.replace(TITLE, "").trim()
+        species(bare)?.let { return Named(it, null) }
         dex.foreignSpecies(bare)?.let { return Named(it, null) }
         return Named(null, bare.takeIf { it.length >= 2 })
     }

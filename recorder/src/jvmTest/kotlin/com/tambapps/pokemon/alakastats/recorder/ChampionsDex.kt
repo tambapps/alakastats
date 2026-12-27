@@ -40,6 +40,8 @@ internal fun championsDex(): RecorderDex {
             .toMap(),
         foreignSpecies = species.filter { it["isMega"]?.jsonPrimitive?.booleanOrNull != true }
             .mapNotNull { s -> s.string("name")?.let { RecorderDex.Named(s.getValue("id").jsonPrimitive.content, it) } },
+        speciesTypes = species.filter { it["isMega"]?.jsonPrimitive?.booleanOrNull != true }
+            .associate { it.getValue("id").jsonPrimitive.content to it.strings("types") },
     )
 }
 

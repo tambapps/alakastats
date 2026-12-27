@@ -49,8 +49,9 @@ class RecorderNames(
     val speciesAbilities: Map<String, Set<String>> = emptyMap(),
     val megaStones: Map<String, String> = emptyMap(),
     val foreignSpecies: List<RecorderDex.Named> = emptyList(),
+    val speciesTypes: Map<String, List<String>> = emptyMap(),
 ) {
-    fun toDex() = RecorderDex(species, items, abilities, moves, learnsets, speciesAbilities, megaStones, foreignSpecies)
+    fun toDex() = RecorderDex(species, items, abilities, moves, learnsets, speciesAbilities, megaStones, foreignSpecies, speciesTypes)
 }
 
 @Serializable

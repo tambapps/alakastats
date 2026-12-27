@@ -6,6 +6,7 @@ import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
+import kotlin.math.sqrt
 
 /** An image, as RGBA bytes row by row from the top left, the colors not multiplied by the alpha */
 class Pixels(val width: Int, val height: Int, val rgba: ByteArray) {
@@ -59,9 +60,12 @@ class SpriteTemplate(val speciesId: String, val pixels: Pixels)
  * @property sure whether it's far enough from the others: when not, it's only probable, e.g. a Pokémon the game draws
  * with other colors than the app's sprite
  */
-data class SpriteMatch(val speciesId: String, val score: Double, val margin: Double) {
-    val sure get() = margin >= SpriteMatcher.SURE_MARGIN
-}
+data class SpriteMatch(
+    val speciesId: String,
+    val score: Double,
+    val margin: Double,
+    val sure: Boolean = margin >= SpriteMatcher.SURE_MARGIN,
+)
 
 /**
  * Recognizes the Pokémon of the opponent's team preview, which the game shows without their names.
@@ -70,9 +74,10 @@ data class SpriteMatch(val speciesId: String, val score: Double, val margin: Dou
  * size: each sprite is put there, at a few sizes and a few pixels around, and the one whose pixels differ the least from
  * those under it wins. Only the sprite's own pixels are compared, the cell's background (and the lights crossing it) not
  * counting. Not letting the sprites go elsewhere matters: a small red one would otherwise fit some part of the red cells.
- * Pokémon the game draws otherwise, e.g. shiny ones, are only probable, or not recognized
+ * Pokémon the game draws otherwise, e.g. shiny ones, are only probable, or not recognized: [matchShape] recognizes them
+ * among a few Pokémon
  */
-class SpriteMatcher(templates: List<SpriteTemplate>) {
+class SpriteMatcher(private val templates: List<SpriteTemplate>) {
 
     /** a sprite at one size: its opaque pixels only, the loop going through them being the costly part */
     private class Sized(val width: Int, val height: Int, val offsets: IntArray, val colors: FloatArray)
@@ -80,16 +85,17 @@ class SpriteMatcher(templates: List<SpriteTemplate>) {
     private class Species(val id: String, val sizes: List<Sized>)
 
     private val species = templates.map { template ->
-        val pixels = template.pixels
-        Species(template.speciesId, SIZES.map { size ->
-            // the game fits the sprite's longest side to the size
-            val (width, height) = if (pixels.width >= pixels.height) {
-                size to max(1, (size.toDouble() * pixels.height / pixels.width).roundToInt())
-            } else {
-                max(1, (size.toDouble() * pixels.width / pixels.height).roundToInt()) to size
-            }
-            sized(pixels.resized(width, height))
-        })
+        Species(template.speciesId, SIZES.map { size -> sized(template.pixels.fitted(size)) })
+    }
+
+    /** the game fits the sprite's longest side to the size */
+    private fun Pixels.fitted(size: Int): Pixels {
+        val (newWidth, newHeight) = if (width >= height) {
+            size to max(1, (size.toDouble() * height / width).roundToInt())
+        } else {
+            max(1, (size.toDouble() * width / height).roundToInt()) to size
+        }
+        return resized(newWidth, newHeight)
     }
 
     private fun sized(pixels: Pixels): Sized {
@@ -127,9 +133,109 @@ class SpriteMatcher(templates: List<SpriteTemplate>) {
     fun scores(cell: Pixels, speciesIds: Collection<String>): Map<String, Double> =
         scores(cell, species.filter { it.id in speciesIds }).toMap()
 
+    /**
+     * The Pokémon in the [cell] among the given species, e.g. those having the types shown, by its shape: the outlines
+     * and the lines inside are about the same whatever the colors, so that a shiny one is recognized. Too many species
+     * have a shape close to another's for it to tell one out of them all. Null when none looks like it
+     */
+    fun matchShape(cell: Pixels, speciesIds: Collection<String>): SpriteMatch? {
+        val resized = cell.resizedCell()
+        val width = resized.width
+        fun channel(x: Int, y: Int, k: Int) = (resized.rgba[(y * width + x) * 4 + k].toInt() and 0xFF) / 255f
+        // the cell's background, left of the sprite
+        val background = FloatArray(3) { k ->
+            val values = (6 until CELL_HEIGHT - 6).flatMap { y -> (3 until min(12, width)).map { x -> channel(x, y, k) } }
+            values.sorted().let { if (it.isEmpty()) 0f else it[it.size / 2] }
+        }
+        // the edges are extended around, for a sprite going past them
+        val lines = Lines(ROW, CELL_HEIGHT + 2 * PADDING) { x, y ->
+            val cx = (x - PADDING).coerceIn(0, width - 1)
+            val cy = (y - PADDING).coerceIn(0, CELL_HEIGHT - 1)
+            maxOf(channel(cx, cy, 0), channel(cx, cy, 1), channel(cx, cy, 2))
+        }
+        val shapes = templates.filter { it.speciesId in speciesIds }
+            .associate { it.speciesId to shapeScore(it.pixels, background, lines, width) }
+        val closest = shapes.maxByOrNull { it.value } ?: return null
+        if (closest.value < MIN_SHAPE) return null
+        // the forms of a species may have about the same shape: their colors tell them apart
+        val forms = shapes.filter { sameBase(it.key, closest.key) && it.value >= closest.value * SAME_SHAPE }.keys
+        val colors = scores(cell, shapes.keys)
+        val id = forms.minBy { colors.getValue(it) }
+        val others = shapes.keys.filter { !sameBase(it, id) }
+        val margin = closest.value / max(others.maxOfOrNull(shapes::getValue) ?: 0.0, OTHER_SHAPE)
+        // or its colors tell the same Pokémon: it isn't shiny then
+        val sameColors = colors.getValue(id) <= MAX_SCORE &&
+            others.all { colors.getValue(it) >= colors.getValue(id) * SURE_MARGIN }
+        return SpriteMatch(id, colors.getValue(id), margin, sure = margin >= SURE_SHAPE_MARGIN || sameColors)
+    }
+
+    /** Where the brightness changes on an image, and how much, to the right and to the bottom */
+    private class Lines(val width: Int, val height: Int, brightness: (x: Int, y: Int) -> Float) {
+        val dx = FloatArray(width * height)
+        val dy = FloatArray(width * height)
+
+        init {
+            val values = FloatArray(width * height) { brightness(it % width, it / width) }
+            for (y in 0 until height) for (x in 0 until width) {
+                val i = y * width + x
+                if (x in 1 until width - 1) dx[i] = values[i + 1] - values[i - 1]
+                if (y in 1 until height - 1) dy[i] = values[i + width] - values[i - width]
+            }
+        }
+    }
+
+    /** How much the lines of the sprite are those of the cell, at the best size and place: 1 when they're the same */
+    private fun shapeScore(sprite: Pixels, background: FloatArray, cell: Lines, cellWidth: Int): Double {
+        val centerX = CENTER_X * cellWidth + PADDING
+        val centerY = CENTER_Y * CELL_HEIGHT + PADDING
+        var best = 0.0
+        for (size in SIZES) {
+            val pixels = sprite.fitted(size)
+            // on the cell's background, with some of it around for the outline
+            val lines = Lines(pixels.width + 2 * AROUND, pixels.height + 2 * AROUND) { x, y ->
+                val px = x - AROUND
+                val py = y - AROUND
+                val i = (py * pixels.width + px) * 4
+                val inside = px in 0 until pixels.width && py in 0 until pixels.height
+                val alpha = if (inside) (pixels.rgba[i + 3].toInt() and 0xFF) / 255f else 0f
+                (0..2).maxOf { k ->
+                    val color = if (inside) (pixels.rgba[i + k].toInt() and 0xFF) / 255f else 0f
+                    color * alpha + background[k] * (1 - alpha)
+                }
+            }
+            var own = 0.0
+            for (i in lines.dx.indices) own += lines.dx[i] * lines.dx[i] + lines.dy[i] * lines.dy[i]
+            val left = (centerX - pixels.width / 2.0).roundToInt() - AROUND
+            val top = (centerY - pixels.height / 2.0).roundToInt() - AROUND
+            for (y in top - SLACK..top + SLACK) for (x in left - SLACK..left + SLACK) {
+                if (x < 0 || y < 0 || x + lines.width > cell.width || y + lines.height > cell.height) continue
+                var common = 0.0
+                var under = 0.0
+                for (row in 0 until lines.height) {
+                    var i = row * lines.width
+                    var c = (y + row) * cell.width + x
+                    repeat(lines.width) {
+                        val dx = cell.dx[c]
+                        val dy = cell.dy[c]
+                        // from dark to light or from light to dark: the colors may be the other way around
+                        common += abs(dx * lines.dx[i] + dy * lines.dy[i])
+                        under += dx * dx + dy * dy
+                        i++
+                        c++
+                    }
+                }
+                if (own > 0 && under > 0) best = max(best, common / sqrt(own * under))
+            }
+        }
+        return best
+    }
+
+    private fun Pixels.resizedCell() =
+        resized(min(CELL_WIDTH_MAX, max(1, (CELL_HEIGHT.toDouble() * width / height).roundToInt())), CELL_HEIGHT)
+
     private fun scores(cell: Pixels, candidates: List<Species>): List<Pair<String, Double>> {
-        val width = min(CELL_WIDTH_MAX, max(1, (CELL_HEIGHT.toDouble() * cell.width / cell.height).roundToInt()))
-        val resized = cell.resized(width, CELL_HEIGHT)
+        val resized = cell.resizedCell()
+        val width = resized.width
         // the cell's colors, with a margin around for a sprite going past its edges: a color far from any
         val colors = FloatArray(ROW * ROW * 3) { OUTSIDE }
         for (y in 0 until CELL_HEIGHT) for (x in 0 until width) {
@@ -206,6 +312,22 @@ class SpriteMatcher(templates: List<SpriteTemplate>) {
          * for those drawn as the app's sprites, 1.05 and 1.1 for those drawn with other colors
          */
         const val SURE_MARGIN = 1.2
+
+        /**
+         * of the shapes: on real previews, the Pokémon scored 0.41 to 0.89, and the closest other one of the same types
+         * mostly 1.16 to 2.2 times less, but as little as 1.03 for a shiny Metagross: it's only probable then
+         */
+        private const val MIN_SHAPE = 0.33
+        private const val SURE_SHAPE_MARGIN = 1.12
+
+        /** what a Pokémon that isn't the one shown may score, when it's the only one having the types */
+        private const val OTHER_SHAPE = 0.3
+
+        /** two forms this close have the same shape */
+        private const val SAME_SHAPE = 0.9
+
+        /** how many pixels around a sprite its outline is looked for */
+        private const val AROUND = 2
 
         /** below it, two Pokémon are as close: none is told */
         const val PROBABLE_MARGIN = 1.03

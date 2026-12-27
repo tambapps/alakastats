@@ -25,6 +25,8 @@ class NicknamedBattleAnalyzerTest {
         override suspend fun pixels(t: Double, box: Box): Pixels? {
             // the player's sprites aren't cut out: the hidden row is told by its item
             if (box.x < 0.5) return null
+            // nor the icons of the types, smaller
+            if (box.w < 0.09) return null
             val index = ((box.y - 0.139) / 0.1165).roundToInt()
             val opponent = when {
                 t < 2400 -> "mule"
