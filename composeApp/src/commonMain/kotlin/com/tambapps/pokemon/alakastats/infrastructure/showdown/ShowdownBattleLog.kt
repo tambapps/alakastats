@@ -111,6 +111,8 @@ data class NextGamePrompt(val command: String?)
 data class ShowdownBattleState(
     val request: BattleRequest? = null,
     val requestIndex: Int = -1,
+    /** Whether the player already answered the request, which Showdown only says when they join the battle again */
+    val isChoiceSent: Boolean = false,
     val players: Map<String, String> = emptyMap(),
     val field: Map<String, FieldPokemon> = emptyMap(),
     /** Each side's team (p1, p2), in team preview's order, then the Pokémon sent out it didn't show */
@@ -220,7 +222,10 @@ fun readBattleLog(lines: List<String>): ShowdownBattleState {
                 val team = teams[parts.getOrNull(2)?.take(2)] ?: continue
                 for (i in team.indices) team[i] = team[i].copy(condition = withStatus(team[i].condition, ""))
             }
-            "request" -> parseBattleRequest(line)?.let { state = state.copy(request = it, requestIndex = index) }
+            "request" -> parseBattleRequest(line)?.let {
+                state = state.copy(request = it, requestIndex = index, isChoiceSent = false)
+            }
+            "sentchoice" -> state = state.copy(isChoiceSent = true)
             "player" -> {
                 val side = parts.getOrNull(2)
                 val name = parts.getOrNull(3)
@@ -545,7 +550,7 @@ fun chatSenderId(line: String): String? {
 }
 
 private val APP_ONLY_PREFIXES = listOf(
-    "|request|", "|init|", "|title|", "|noinit|", "|deinit|", "|error|", "|tempnotify", "|controlshtml|",
+    "|request|", "|sentchoice|", "|init|", "|title|", "|noinit|", "|deinit|", "|error|", "|tempnotify", "|controlshtml|",
     "|fieldhtml|", "|selectorhtml|", "|bigerror|", "|popup|", "|updatesearch|", "|cantleave|", "|allowleave|",
 )
 

@@ -305,6 +305,11 @@ class PlayBattleViewModel(
         }
         if (isRestart || newState.timer.secondsLeftIndex != previous.timer.secondsLeftIndex) startCountdown(newState.timer.secondsLeft)
         if (isRestart || newState.requestIndex != previous.requestIndex) startRequest(newState.request)
+        // joined again after a reconnection, the choice already made
+        if (newState.isChoiceSent && (isRestart || !previous.isChoiceSent || newState.requestIndex != previous.requestIndex)) {
+            answeredRequestIndex = newState.requestIndex
+            sentRequestIndex = newState.requestIndex
+        }
         // not those the log already had when the screen opened
         if (!isRestart && newState.lastErrorIndex != previous.lastErrorIndex) newState.lastError?.let(::onError)
         if (newState.isEnded && !isGameEndHandled) {

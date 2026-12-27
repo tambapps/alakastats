@@ -63,6 +63,17 @@ class ShowdownBattleLogTest {
     }
 
     @Test
+    fun tellsTheChoiceMadeBeforeJoiningAgain() {
+        fun request(rqid: Int) = """|request|{"active":[{"moves":[]}],"side":{"name":"Tambapps","id":"p1","pokemon":[]},"rqid":$rqid}"""
+        val rejoined = start + listOf(request(4), "|sentchoice|move 1 2, switch 3")
+        assertFalse(readBattleLog(start + request(4)).isChoiceSent)
+        assertTrue(readBattleLog(rejoined).isChoiceSent)
+        // the next request is to answer
+        assertFalse(readBattleLog(rejoined + request(5)).isChoiceSent)
+        assertTrue(isAppOnlyBattleLine("|sentchoice|move 1 2, switch 3"))
+    }
+
+    @Test
     fun readsTheTimer() {
         val on = readBattleLog(start + listOf(
             "|inactive|Battle timer is ON: inactive players will automatically lose when time's up. (requested by Opponent)",
