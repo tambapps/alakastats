@@ -183,7 +183,9 @@ fun TeamPokemonDialog(viewModel: PlayBattleViewModel, ref: TeamMemberRef, onDism
                         }
                     )
                 }
-                InfoLine("Ability") { Text(sheet?.ability ?: pokemon.ability ?: "Not revealed") }
+                InfoLine("Ability") {
+                    Text(megaAbilityOf(pokemon.species) ?: sheet?.ability ?: pokemon.ability ?: "Not revealed")
+                }
                 sheet?.nature?.let { name ->
                     // with its boosted and lowered stats when the name is one
                     val nature = Nature.entries.find { it.name.equals(name, ignoreCase = true) }

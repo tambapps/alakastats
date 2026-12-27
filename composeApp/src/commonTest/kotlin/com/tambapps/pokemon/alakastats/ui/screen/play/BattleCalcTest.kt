@@ -19,6 +19,7 @@ import com.tambapps.pokemon.champions.engine.Weather
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class BattleCalcTest {
@@ -152,6 +153,15 @@ class BattleCalcTest {
             opponentName = "Opponent",
         )
         assertEquals("", rillaboom.state.item)
+    }
+
+    @Test
+    fun tellsTheAbilityOfAMega() {
+        assertEquals("Drought", megaAbilityOf("Charizard-Mega-Y"))
+        assertEquals("Tough Claws", megaAbilityOf("Charizard-Mega-X"))
+        assertEquals("Parental Bond", megaAbilityOf("Kangaskhan-Mega"))
+        assertNull(megaAbilityOf("Charizard"))
+        assertNull(megaAbilityOf("Urshifu-*"))
     }
 
     @Test

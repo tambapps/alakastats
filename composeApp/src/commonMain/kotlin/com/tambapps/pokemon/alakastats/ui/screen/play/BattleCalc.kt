@@ -425,7 +425,7 @@ class BattleCalc(private val memory: BattleCalcMemory) {
             }
         calcPokemon.knownFacts = listOfNotNull(
             item?.let { if (it.isEmpty()) "No item (${pokemon.item ?: "used"})" else it },
-            ability,
+            megaAbilityOf(battleSpecies) ?: ability,
             (if (sheet != null) "Open team sheet" else null),
         )
         val form = formOf(calcPokemon, battleSpecies)
@@ -679,6 +679,14 @@ private fun formWords(form: PokemonName): Set<String> =
 
 // a Mega, Showdown's (Charizard-Mega-Y) or the calc's (Mega Charizard Y, which PokemonName.isMega misses)
 internal fun isMegaForm(form: PokemonName): Boolean = form.isMega || ChampionsDex.speciesOrNull(form)?.megaStone != null
+
+/** The ability of a Mega of the battle (Charizard-Mega-Y's Drought), not the one it had before; null if it isn't one */
+internal fun megaAbilityOf(species: String): String? {
+    val name = PokemonName(species)
+    if (!isMegaForm(name)) return null
+    val base = ChampionsDex.speciesOrNull(baseSpeciesOf(species)) ?: return null
+    return ChampionsDex.formsOf(base).firstOrNull { isSameForm(it.name, name) }?.defaultAbility?.value
+}
 
 internal fun baseSpeciesOf(species: String): PokemonName = baseSpecies.getOrPut(species) {
     val name = PokemonName(species)
