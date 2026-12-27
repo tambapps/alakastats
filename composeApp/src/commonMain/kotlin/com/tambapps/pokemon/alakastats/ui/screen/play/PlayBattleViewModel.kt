@@ -31,6 +31,8 @@ import com.tambapps.pokemon.alakastats.infrastructure.showdown.needsTarget
 import com.tambapps.pokemon.alakastats.infrastructure.showdown.readBattleLog
 import com.tambapps.pokemon.alakastats.infrastructure.showdown.showdownId
 import com.tambapps.pokemon.alakastats.infrastructure.showdown.teamChoice
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -195,6 +197,35 @@ class PlayBattleViewModel(
     val isWaiting: Boolean
         get() = state.request?.kind == BattleRequest.Kind.WAIT || answeredRequestIndex == state.requestIndex && answeredRequestIndex >= 0
 
+    /** Whether Showdown waits for the player's choice, the only time it takes from their timer */
+    private val isChoosing: Boolean
+        get() = state.request != null && !isWaiting && !isSending && !state.isEnded
+
+    /**
+     * The seconds the player has left this turn, counted down from what Showdown last said, null when it didn't.
+     * Paused once their choice is sent, as Showdown's timer is, until the next one or until they undo it
+     */
+    var timerSecondsLeft by mutableStateOf<Int?>(null)
+        private set
+    private var countdown: Job? = null
+
+    /** Whether the player must hurry: the timer is about to run out and their choice isn't made */
+    val isTimeShort: Boolean
+        get() = state.timer.isOn && isChoosing && timerSecondsLeft.let { it != null && it <= SHORT_TIME_SECONDS }
+
+    private fun startCountdown(seconds: Int?) {
+        countdown?.cancel()
+        timerSecondsLeft = seconds
+        if (seconds == null) return
+        countdown = viewModelScope.launch {
+            var left: Int = seconds
+            while (left > 0 && !state.isEnded) {
+                delay(1000)
+                if (isChoosing) timerSecondsLeft = --left
+            }
+        }
+    }
+
     /** Whether the player won, once the battle ended. Null for a tie */
     val hasWon: Boolean?
         get() = state.winner?.let { winner -> userName != null && showdownId(winner) == showdownId(userName!!) }
@@ -239,6 +270,7 @@ class PlayBattleViewModel(
             answeredRequestIndex = -1
             answeredAtLine = -1
         }
+        if (isRestart || newState.timer.secondsLeftIndex != previous.timer.secondsLeftIndex) startCountdown(newState.timer.secondsLeft)
         if (isRestart || newState.requestIndex != previous.requestIndex) startRequest(newState.request)
         // Showdown refused the choice: it's to make again
         if (newState.lastErrorIndex > answeredAtLine && newState.lastErrorIndex != previous.lastErrorIndex && answeredAtLine >= 0) {
@@ -490,5 +522,6 @@ class PlayBattleViewModel(
 
     private companion object {
         const val NOT_CONNECTED = "Not connected to Showdown"
+        const val SHORT_TIME_SECONDS = 10
     }
 }

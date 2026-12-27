@@ -27,6 +27,7 @@ import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconToggleButton
@@ -44,8 +45,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.tambapps.pokemon.alakastats.infrastructure.showdown.BattleTimer
 import com.tambapps.pokemon.alakastats.ui.composables.BackIconButton
 import com.tambapps.pokemon.alakastats.ui.composables.HtmlView
 import com.tambapps.pokemon.alakastats.ui.screen.teamlytics.tabs.replay.OtsDialog
@@ -54,7 +56,6 @@ import com.tambapps.pokemon.alakastats.ui.navigation.InterceptBack
 import com.tambapps.pokemon.alakastats.ui.navigation.LocalAppNavigator
 import com.tambapps.pokemon.alakastats.ui.theme.LocalIsCompact
 import com.tambapps.pokemon.alakastats.ui.theme.isDarkThemeEnabled
-import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.painterResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
@@ -290,8 +291,7 @@ fun PlayBattleScreen(roomId: String) {
     fullCalc?.let { request ->
         FullCalcDialog(viewModel.calc, request, onDismiss = { fullCalc = null }) {
             // the time left to choose, not to forget it while calculating
-            val state = viewModel.state
-            if (!state.isEnded) TimerChip(state.timer, onToggle = { viewModel.setTimer(!state.timer.isOn) })
+            if (!viewModel.state.isEnded) TimerChip(viewModel)
         }
     }
     chatMessage?.let { message ->
@@ -340,22 +340,21 @@ private fun BattleTopBar(
     onShowOts: () -> Unit,
     onOpenCalc: (() -> Unit)?,
 ) {
-    val state = viewModel.state
     // no title: the field already shows the players and the turn
     Row(Modifier.fillMaxWidth().padding(end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         BackIconButton(onClick = onBack)
         // apart from the buttons used during a turn
-        if (!state.isEnded) TextButton(onClick = onForfeit) { Text("Forfeit", color = MaterialTheme.colorScheme.error) }
+        if (!viewModel.state.isEnded) TextButton(onClick = onForfeit) { Text("Forfeit", color = MaterialTheme.colorScheme.error) }
         Spacer(Modifier.weight(1f))
         // the opponent's whole open team sheet at once, rather than a Pokémon at a time
         if (viewModel.opponentSheet != null) TextButton(onClick = onShowOts) { Text("OTS") }
         // the full damage calc, filled from the battle
-        if (onOpenCalc != null && !state.isEnded) {
+        if (onOpenCalc != null && !viewModel.state.isEnded) {
             IconButton(onClick = onOpenCalc) {
                 Icon(painterResource(Res.drawable.calculate), contentDescription = "Damage calc", modifier = Modifier.size(24.dp))
             }
         }
-        if (!state.isEnded) TimerChip(state.timer, onToggle = { viewModel.setTimer(!state.timer.isOn) })
+        if (!viewModel.state.isEnded) TimerChip(viewModel)
         if (onShowTeams != null) {
             IconButton(onClick = onShowTeams) {
                 Icon(painterResource(Res.drawable.pokeball_icon), contentDescription = "Show the teams", modifier = Modifier.size(24.dp))
@@ -381,30 +380,32 @@ private fun BattleTopBar(
 }
 
 /**
- * The timer: off, or the seconds the player has left this turn, counted down from what Showdown last said. A click
+ * The timer: off, or the seconds the player has left this turn, in bold on a bright red when they must hurry. A click
  * turns it on, or asks to turn it off (Showdown keeps it on while the opponent wants it)
  */
 @Composable
-internal fun TimerChip(timer: BattleTimer, onToggle: () -> Unit) {
-    var secondsLeft by remember { mutableIntStateOf(timer.secondsLeft ?: 0) }
-    LaunchedEffect(timer.secondsLeftIndex, timer.isOn) {
-        secondsLeft = timer.secondsLeft ?: return@LaunchedEffect
-        while (timer.isOn && secondsLeft > 0) {
-            delay(1000)
-            secondsLeft--
-        }
-    }
+private fun TimerChip(viewModel: PlayBattleViewModel) {
+    val isOn = viewModel.state.timer.isOn
+    val secondsLeft = viewModel.timerSecondsLeft
+    val isTimeShort = viewModel.isTimeShort
     FilterChip(
-        selected = timer.isOn,
-        onClick = onToggle,
+        selected = isOn,
+        onClick = { viewModel.setTimer(!isOn) },
         label = {
             Text(
                 when {
-                    !timer.isOn -> "Timer"
-                    timer.secondsLeft != null -> "⏱ ${secondsLeft}s"
+                    !isOn -> "Timer"
+                    secondsLeft != null -> "⏱ ${secondsLeft}s"
                     else -> "Timer on"
-                }
+                },
+                fontWeight = if (isTimeShort) FontWeight.Bold else null,
             )
         },
+        colors = if (isTimeShort) FilterChipDefaults.filterChipColors(
+            selectedContainerColor = SHORT_TIME_COLOR,
+            selectedLabelColor = Color.White,
+        ) else FilterChipDefaults.filterChipColors(),
     )
 }
+
+private val SHORT_TIME_COLOR = Color(0xFFD50000)
