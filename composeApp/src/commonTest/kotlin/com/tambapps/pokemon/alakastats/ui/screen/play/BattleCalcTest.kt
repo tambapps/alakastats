@@ -136,6 +136,25 @@ class BattleCalcTest {
     }
 
     @Test
+    fun usesTheItemAFoeGotInBattleRatherThanItsSheets() {
+        val calc = battleCalc()
+        val rillaboom = calc.foeAt("Rillaboom")!!
+        val tricked = lines + listOf(
+            "|-activate|p1a: Incineroar|move: Trick|[of] p2a: Rillaboom",
+            "|-item|p2a: Rillaboom|Sitrus Berry|[from] move: Trick",
+            "|-item|p1a: Incineroar|Assault Vest|[from] move: Trick",
+        )
+        calc.update(readBattleLog(tricked), mySide = "p1", opponentName = "Opponent")
+        assertEquals("Sitrus Berry", rillaboom.state.item)
+        calc.update(
+            readBattleLog(tricked + "|-enditem|p2a: Rillaboom|Sitrus Berry|[eat]" + "|-heal|p2a: Rillaboom|75/100|[from] item: Sitrus Berry"),
+            mySide = "p1",
+            opponentName = "Opponent",
+        )
+        assertEquals("", rillaboom.state.item)
+    }
+
+    @Test
     fun keepsOnlyTheFoesBroughtOnceTheyAreAllKnown() {
         val calc = BattleCalc(BattleCalcMemory())
         fun remainingFoes(lines: List<String>): List<String> {

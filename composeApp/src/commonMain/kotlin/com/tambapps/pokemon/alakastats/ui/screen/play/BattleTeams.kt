@@ -171,7 +171,8 @@ fun TeamPokemonDialog(viewModel: PlayBattleViewModel, ref: TeamMemberRef, onDism
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.primary,
                 )
-                val item = sheet?.item ?: pokemon.item
+                // the battle's first: it may have got another one since the sheet (Trick)
+                val item = pokemon.item ?: sheet?.item
                 InfoLine("Item") {
                     if (item != null) ItemImage(ItemName(item), Modifier.size(24.dp).padding(end = 4.dp))
                     Text(
@@ -188,7 +189,7 @@ fun TeamPokemonDialog(viewModel: PlayBattleViewModel, ref: TeamMemberRef, onDism
                     val nature = Nature.entries.find { it.name.equals(name, ignoreCase = true) }
                     InfoLine("Nature") { if (nature != null) Text(natureText(nature)) else Text(name) }
                 }
-                SpeedLine(viewModel, pokemon, sheet, item, isMine = ref.isMine)
+                SpeedLine(viewModel, pokemon, sheet, item.takeUnless { pokemon.isItemUsed }, isMine = ref.isMine)
                 val moves = sheet?.moves ?: pokemon.moves
                 Text(
                     if (sheet != null) "Moves" else "Moves revealed (${pokemon.moves.size}/4)",

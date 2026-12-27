@@ -414,7 +414,8 @@ class BattleCalc(private val memory: BattleCalcMemory) {
         }
         val item = when {
             pokemon.isItemUsed -> ""
-            else -> sheet?.item ?: pokemon.item
+            // the battle's first: it may have got another one since the sheet (Trick)
+            else -> pokemon.item ?: sheet?.item
         }
         val ability = pokemon.ability ?: sheet?.ability
         val moves = sheet?.moves?.takeIf { it.isNotEmpty() }
