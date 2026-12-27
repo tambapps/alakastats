@@ -479,6 +479,9 @@ class PlayBattleViewModel(
 
     fun chooseSwitch(pokemonSlot: Int) = choose(BattleChoice.Switch(pokemonSlot))
 
+    /** Leaves the current slot empty, the last Pokémon going in the other one, see [TurnChoices.canPass] */
+    fun passSlot() = choose(BattleChoice.Pass)
+
     /** Back to the choice of the previous Pokémon of the turn */
     fun previousSlot() {
         pendingMove = null

@@ -199,6 +199,24 @@ class ShowdownBattleRequestTest {
     }
 
     @Test
+    fun theLastPokemonLeftCanGoInTheSecondSlot() {
+        fun turnWith(vararg pokemon: String) =
+            TurnChoices.of(parseBattleRequest("""|request|{"forceSwitch":[true,true],"side":${side(*pokemon)},"rqid":12}""")!!)
+        val fainted = arrayOf(pokemon("Incineroar", "0 fnt", true), pokemon("Charizard", "0 fnt", true))
+        val turn = turnWith(*fainted, pokemon("Amoonguss"), pokemon("Garchomp", "0 fnt"))
+        assertTrue(turn.canPass(0))
+        val passed = turn.choose(BattleChoice.Pass)
+        assertEquals(1, passed.currentSlot)
+        // not both
+        assertFalse(passed.canPass(1))
+        assertEquals("pass, switch 3", passed.choose(BattleChoice.Switch(3)).command())
+        // with enough Pokémon for both slots, or a single one to fill
+        assertFalse(turnWith(*fainted, pokemon("Amoonguss"), pokemon("Garchomp")).canPass(0))
+        val single = parseBattleRequest("""|request|{"forceSwitch":[false,true],"side":${side(*team)},"rqid":5}""")!!
+        assertFalse(TurnChoices.of(single).canPass(1))
+    }
+
+    @Test
     fun switchesOnlyTheSlotsThatMust() {
         val request = parseBattleRequest("""|request|{"forceSwitch":[false,true],"side":${side(*team)},"rqid":5}""")!!
         val turn = TurnChoices.of(request)

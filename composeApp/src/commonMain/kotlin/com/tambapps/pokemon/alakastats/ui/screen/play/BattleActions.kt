@@ -263,6 +263,7 @@ private fun SwitchChoices(viewModel: PlayBattleViewModel, turn: TurnChoices, slo
             PokemonChoice(benched, selected = false, badge = null, enabled = true, onClick = { viewModel.chooseSwitch(candidate) })
         }
     }
+    if (turn.canPass(slot)) OutlinedButton(onClick = viewModel::passSlot) { Text("Leave this slot empty") }
 }
 
 @Composable

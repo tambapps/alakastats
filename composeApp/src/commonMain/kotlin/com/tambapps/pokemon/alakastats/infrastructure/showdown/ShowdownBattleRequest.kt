@@ -325,6 +325,17 @@ data class TurnChoices(val request: BattleRequest, val choices: List<BattleChoic
         return switchInsLeft(request, choices, slot)
     }
 
+    /**
+     * Whether the slot can be left empty, for the Pokémon left to go in another one: when more slots must be filled
+     * than there are Pokémon to send in, as after a double KO with one left (sim/side.ts, forcedPassesLeft)
+     */
+    fun canPass(slot: Int): Boolean {
+        if (request.kind != BattleRequest.Kind.FORCE_SWITCH || slotsToChoose.any(::isReviving)) return false
+        val benched = request.side.pokemon.drop(request.activeCount).count { !it.isFainted }
+        val passed = slotsToChoose.count { it != slot && choices[it] == BattleChoice.Pass }
+        return slotsToChoose.size - benched - passed > 0
+    }
+
     /** How the Pokémon in the slot can mega evolve, null if it can't: once a battle, so not after another slot chose to */
     fun megaEvolution(slot: Int): MegaEvolution? {
         val mega = request.active.getOrNull(slot)?.megaEvolution ?: return null
