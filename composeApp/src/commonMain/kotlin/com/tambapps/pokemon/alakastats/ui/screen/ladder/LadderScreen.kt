@@ -173,19 +173,19 @@ private fun LadderControls(viewModel: LadderViewModel, modifier: Modifier) {
     // the web app has no emoji font: it would draw boxes
     val withEmoji = LocalIsCompact.current && platform.type != PlatformType.Web
     val countryField = @Composable { fieldModifier: Modifier ->
-        val countries = listOf<LadderCountry?>(null) + viewModel.countries
+        val places = listOf<LadderPlace?>(null) + viewModel.places
         DropdownField(
             label = "Country",
-            selected = countries.find { it?.name == viewModel.country },
-            options = countries,
-            optionText = { country ->
-                if (country == null) "All countries"
+            selected = places.find { it?.filter == viewModel.place },
+            options = places,
+            optionText = { place ->
+                if (place == null) "All countries"
                 else {
-                    val emoji = if (withEmoji) country.iso?.let(::flagEmoji)?.let { "$it " }.orEmpty() else ""
-                    "$emoji${country.name} (${country.trainers})"
+                    val emoji = if (withEmoji) place.iso?.let(::flagEmoji)?.let { "$it " }.orEmpty() else ""
+                    "$emoji${place.filter.displayedName} (${place.trainers})"
                 }
             },
-            onSelect = { viewModel.country = it?.name },
+            onSelect = { viewModel.place = it?.filter },
             modifier = fieldModifier,
         )
     }

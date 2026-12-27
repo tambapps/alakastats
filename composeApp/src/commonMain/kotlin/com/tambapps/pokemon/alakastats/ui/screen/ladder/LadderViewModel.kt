@@ -8,6 +8,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.tambapps.pokemon.alakastats.domain.model.LadderFormat
 import com.tambapps.pokemon.alakastats.domain.model.LadderTrainer
+import com.tambapps.pokemon.alakastats.domain.model.RatingZone
 import com.tambapps.pokemon.alakastats.domain.model.TrainerLadder
 import com.tambapps.pokemon.alakastats.domain.repository.TrainerLadderRepository
 import kotlinx.coroutines.Job
@@ -29,12 +30,29 @@ private val MIN_REFRESH = 500.milliseconds
 /** The rating needed to hold a place: the one of the trainer at it */
 data class LadderCutoff(val rank: Int, val rating: Double)
 
+/** Where the trainers shown are from */
+sealed interface PlaceFilter {
+    val displayedName: String
+
+    fun matches(trainer: LadderTrainer): Boolean
+
+    data class Zone(val zone: RatingZone) : PlaceFilter {
+        override val displayedName get() = zone.displayedName
+        override fun matches(trainer: LadderTrainer) = trainer.countryIso in zone
+    }
+
+    data class Country(val name: String) : PlaceFilter {
+        override val displayedName get() = name
+        override fun matches(trainer: LadderTrainer) = trainer.country == name
+    }
+}
+
 /**
- * A country of the ladder's trainers, with how many there are
+ * A zone or a country of the ladder's trainers, with how many there are
  *
- * @property iso its ISO 3166-1 alpha-2 code, null for the regions the game doesn't name (Other)
+ * @property iso the country's ISO 3166-1 alpha-2 code, null for a zone and for the regions the game doesn't name (Other)
  */
-data class LadderCountry(val name: String, val iso: String?, val trainers: Int)
+data class LadderPlace(val filter: PlaceFilter, val iso: String?, val trainers: Int)
 
 /**
  * The top trainers of Pokémon Champions' ladders. The ladder kept on the device shows at once, and is only downloaded
@@ -67,16 +85,24 @@ class LadderViewModel(
     /** Filters the trainers by name */
     var query by mutableStateOf("")
 
-    /** Filters the trainers by country, null for all */
-    var country by mutableStateOf<String?>(null)
+    /** Filters the trainers by zone or country, null for all */
+    var place by mutableStateOf<PlaceFilter?>(null)
 
-    /** The countries of the ladder's trainers, the most represented first */
-    val countries by derivedStateOf {
-        ladder?.trainers.orEmpty()
+    /** The zones the ladder's trainers are from, then their countries, the most represented first */
+    val places: List<LadderPlace> by derivedStateOf {
+        val trainers = ladder?.trainers.orEmpty()
+        val zones = RatingZone.entries
+            .map { PlaceFilter.Zone(it) }
+            .map { zone -> LadderPlace(zone, iso = null, trainers = trainers.count(zone::matches)) }
+            .filter { it.trainers > 0 }
+        val countries = trainers
             .filter { it.country != null }
             .groupBy { it.country!! }
-            .map { (name, trainers) -> LadderCountry(name, trainers.firstNotNullOfOrNull { it.countryIso }, trainers.size) }
-            .sortedWith(compareByDescending<LadderCountry> { it.trainers }.thenBy { it.name })
+            .map { (name, trainers) ->
+                LadderPlace(PlaceFilter.Country(name), trainers.firstNotNullOfOrNull { it.countryIso }, trainers.size)
+            }
+            .sortedWith(compareByDescending<LadderPlace> { it.trainers }.thenBy { it.filter.displayedName })
+        zones + countries
     }
 
     /** Of the whole ladder, whatever the filters, for the places it has */
@@ -87,9 +113,9 @@ class LadderViewModel(
 
     val shownTrainers: List<LadderTrainer> by derivedStateOf {
         val query = query.trim()
-        val country = country
+        val place = place
         ladder?.trainers.orEmpty().filter { trainer ->
-            (country == null || trainer.country == country) &&
+            (place == null || place.matches(trainer)) &&
                 (query.isEmpty() || trainer.name.contains(query, ignoreCase = true))
         }
     }

@@ -7,6 +7,7 @@ import com.tambapps.pokemon.alakastats.domain.error.LoadTrainerLadderError
 import com.tambapps.pokemon.alakastats.domain.model.Cached
 import com.tambapps.pokemon.alakastats.domain.model.LadderFormat
 import com.tambapps.pokemon.alakastats.domain.model.LadderTrainer
+import com.tambapps.pokemon.alakastats.domain.model.RatingZone
 import com.tambapps.pokemon.alakastats.domain.model.TrainerLadder
 import com.tambapps.pokemon.alakastats.domain.repository.TrainerLadderRepository
 import kotlinx.coroutines.CompletableDeferred
@@ -32,9 +33,9 @@ class LadderViewModelTest {
 
     private val now = Instant.parse("2026-12-09T10:00:00Z")
 
-    private fun trainer(rank: Int, country: String = "Japan") = LadderTrainer(
+    private fun trainer(rank: Int, country: String = "Japan", countryIso: String? = null) = LadderTrainer(
         rank = rank, id = "t$rank", name = "Trainer $rank", rating = 2000.0 - rank / 10.0,
-        wins = 10, losses = 5, draws = 0, games = 15, winRate = 66.7, country = country, countryIso = null, language = null,
+        wins = 10, losses = 5, draws = 0, games = 15, winRate = 66.7, country = country, countryIso = countryIso, language = null,
     )
 
     private class FakeRepository(private val ladder: Cached<TrainerLadder>) : TrainerLadderRepository {
@@ -108,8 +109,50 @@ class LadderViewModelTest {
     @Test
     fun theCutoffsDontDependOnTheFilters() {
         val viewModel = viewModel((1..1000).map { trainer(it, if (it % 2 == 0) "Japan" else "USA") })
-        viewModel.country = "USA"
+        viewModel.place = PlaceFilter.Country("USA")
         assertEquals(1970.0, viewModel.cutoffs.single { it.rank == CHAMPIONS_CUTOFF_RANK }.rating)
+    }
+
+    @Test
+    fun thePlacesAreTheZonesThenTheCountries() {
+        val viewModel = viewModel(
+            listOf(
+                trainer(1, "Japan", "jp"), trainer(2, "Japan", "jp"), trainer(3, "Japan", "jp"),
+                trainer(4, "France", "fr"), trainer(5, "UK", "gb"), trainer(6, "France", "fr"),
+                trainer(7, "USA", "us"), trainer(8, "Other", null),
+            )
+        )
+        assertEquals(
+            listOf(
+                // no trainer is from Latin America
+                LadderPlace(PlaceFilter.Zone(RatingZone.NORTH_AMERICA), null, 1),
+                LadderPlace(PlaceFilter.Zone(RatingZone.EUROPE), null, 3),
+                LadderPlace(PlaceFilter.Country("Japan"), "jp", 3),
+                LadderPlace(PlaceFilter.Country("France"), "fr", 2),
+                LadderPlace(PlaceFilter.Country("Other"), null, 1),
+                LadderPlace(PlaceFilter.Country("UK"), "gb", 1),
+                LadderPlace(PlaceFilter.Country("USA"), "us", 1),
+            ),
+            viewModel.places,
+        )
+    }
+
+    @Test
+    fun aZoneShowsTheTrainersOfAllItsCountries() {
+        val viewModel = viewModel(
+            listOf(
+                trainer(1, "USA", "us"), trainer(2, "Mexico", "mx"), trainer(3, "Canada", "ca"),
+                trainer(4, "Brazil", "br"), trainer(5, "Italy", "it"), trainer(6, "Other", null),
+            )
+        )
+        viewModel.place = PlaceFilter.Zone(RatingZone.NORTH_AMERICA)
+        assertEquals(listOf(1, 3), viewModel.shownTrainers.map { it.rank })
+        viewModel.place = PlaceFilter.Zone(RatingZone.LATIN_AMERICA)
+        assertEquals(listOf(2, 4), viewModel.shownTrainers.map { it.rank })
+        viewModel.place = PlaceFilter.Country("Italy")
+        assertEquals(listOf(5), viewModel.shownTrainers.map { it.rank })
+        viewModel.place = null
+        assertEquals(6, viewModel.shownTrainers.size)
     }
 
     @Test
