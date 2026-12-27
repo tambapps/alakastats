@@ -156,7 +156,8 @@ private fun LoginCard(viewModel: PlayViewModel, modifier: Modifier) {
             Text("Log in with your Showdown account", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             Text(
                 if (viewModel.isSessionKept) "You stay logged in on this device. Your password isn't kept."
-                else "You stay logged in until the page is reloaded. Your password isn't kept.",
+                else "You stay logged in until the page is reloaded. Your password is never saved, only kept in memory until " +
+                    "then to log in again if the connection drops.",
                 style = MaterialTheme.typography.bodyMedium,
             )
             OutlinedTextField(

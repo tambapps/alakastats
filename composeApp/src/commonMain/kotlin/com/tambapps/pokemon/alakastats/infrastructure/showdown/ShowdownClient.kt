@@ -65,7 +65,8 @@ sealed interface ShowdownStatus {
  * the assertion of a new connection's challenge
  *
  * On the web the login server answers the app's requests (CORS) only when their form has a `sid`, see [sidField]. The
- * session it opens there is only in a cookie the page can't read: the login lasts until the page is reloaded
+ * session it opens there is only in a cookie the page can't read: the login lasts until the page is reloaded,
+ * the password being kept in memory until then to log in again when the connection drops
  *
  * @param httpClient for the login, which goes through Showdown's login server
  * @param secureStore where the session is kept, none on the web
@@ -131,6 +132,10 @@ class ShowdownClient(
     private val renamedRooms = MutableStateFlow(RenamedRooms())
     // the id of the account the battles are played with: another one, logged in after a reconnection, can't join them
     private var playerId: String? = null
+    // what to log in with again after a reconnection when there's no session to do it, only in memory: see [login]
+    private var keptLogin: KeptLogin? = null
+
+    private class KeptLogin(val name: String, val password: String)
 
     private val _lostBattles = MutableStateFlow<Set<String>>(emptySet())
     /** The battles left by a dropped connection that can't be joined again: they ended and Showdown closed their room */
@@ -148,7 +153,7 @@ class ShowdownClient(
             while (true) {
                 _status.value = ShowdownStatus.Connecting(isReconnection)
                 isReconnection = true
-                _isRestoringSession.value = savedSession() != null
+                _isRestoringSession.value = savedSession() != null || keptLogin != null
                 val error = runConnection()
                 _isRestoringSession.value = false
                 // a connection that worked starts the attempts over
@@ -207,6 +212,7 @@ class ShowdownClient(
         renamedRooms.value = RenamedRooms()
         _lostBattles.value = emptySet()
         playerId = null
+        keptLogin = null
         _isRestoringSession.value = false
         _status.value = ShowdownStatus.Disconnected
     }
@@ -341,10 +347,19 @@ class ShowdownClient(
 
     /**
      * Logs in with a Showdown account, kept for the next launches, or takes a name no account has when there's no
-     * password
+     * password.
+     *
+     * Without a session to log in again with (on the web, or for a name without an account), the name and the password
+     * are kept in memory, never stored, until the logout or the end of the app: a connection that drops during a battle
+     * must log in again on its own, or the player would lose it
      * @return why it failed, if it did
      */
-    suspend fun login(name: String, password: String): Either<String, ShowdownUser> {
+    suspend fun login(name: String, password: String): Either<String, ShowdownUser> = logIn(name, password).onRight {
+        // where the session can be kept, the password never is
+        keptLogin = if (password.isEmpty() || !isSessionKept) KeptLogin(name, password) else null
+    }
+
+    private suspend fun logIn(name: String, password: String): Either<String, ShowdownUser> {
         val id = showdownId(name)
         if (id.isEmpty()) return "Enter your Showdown name".left()
         val challenge = withTimeoutOrNull(15.seconds) { challstr.filterNotNull().first() }
@@ -438,10 +453,36 @@ class ShowdownClient(
         return assertion
     }
 
+    // logs in again after a reconnection with what the user logged in with, when no session is kept
+    private fun logInAgain(kept: KeptLogin, challenge: String) {
+        _isRestoringSession.value = true
+        scope.launch {
+            try {
+                var error: String? = null
+                for (attempt in 1..LOGIN_ATTEMPTS) {
+                    // also when Showdown still has the dropped connection under a name without an account
+                    if (attempt > 1) delay(LOGIN_RETRY_DELAY)
+                    // the connection dropped again, which logs in on its own, or the user logged in or out meanwhile
+                    if (challstr.value != challenge || keptLogin !== kept) return@launch
+                    error = logIn(kept.name, kept.password).fold({ it }, { null })
+                    if (error == null) return@launch
+                }
+                _popups.tryEmit("Couldn't log in again as ${kept.name}: $error")
+            } finally {
+                if (challstr.value == challenge) _isRestoringSession.value = false
+            }
+        }
+    }
+
     // logs in the account of the session kept, as Showdown's website does at each visit
     private fun restoreSession(challenge: String) {
         val sid = savedSession()
         val isGuest = (status.value as? ShowdownStatus.Connected)?.user?.isNamed != true
+        val kept = keptLogin
+        if (kept != null && isGuest) {
+            logInAgain(kept, challenge)
+            return
+        }
         if (sid == null || !isGuest) {
             _isRestoringSession.value = false
             return
@@ -608,6 +649,8 @@ class ShowdownClient(
         /** How long to wait before connecting again, after each failed attempt in a row */
         private val RETRY_DELAYS: List<Duration> = listOf(1.seconds, 3.seconds, 5.seconds, 10.seconds, 20.seconds, 30.seconds)
         private val REPLAY_UPLOAD_TIMEOUT = 30.seconds
+        private const val LOGIN_ATTEMPTS = 3
+        private val LOGIN_RETRY_DELAY = 3.seconds
         /** How long Showdown has, once logged in, to join the user again to the battles going on */
         private val REJOIN_DELAY = 2.seconds
     }
