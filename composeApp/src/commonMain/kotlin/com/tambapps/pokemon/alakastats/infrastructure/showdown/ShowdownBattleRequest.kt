@@ -53,6 +53,7 @@ data class RequestSide(val name: String, val id: String, val pokemon: List<Reque
  * @property details e.g. `Incineroar, L50, M`
  * @property condition e.g. `120/202 par`, `0 fnt`
  * @property commanding whether it's a Tatsugiri in a Dondozo, which can't act
+ * @property reviving whether it used Revival Blessing: its forced "switch" picks the fainted Pokémon to revive
  * @property speed its Speed stat, without boosts, as Showdown computed it (that of its Mega once mega evolved)
  * @property stats its stats but HP, without boosts, as Showdown computed them, by stat id (atk, def, spa, spd, spe)
  */
@@ -65,6 +66,7 @@ data class RequestPokemon(
     val ability: String = "",
     val moves: List<String> = emptyList(),
     val commanding: Boolean = false,
+    val reviving: Boolean = false,
     val speed: Int? = null,
     val stats: Map<String, Int> = emptyMap(),
 ) {
@@ -152,6 +154,7 @@ private fun JsonObject.toRequestPokemon() = RequestPokemon(
     ability = string("ability") ?: string("baseAbility").orEmpty(),
     moves = (this["moves"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.contentOrNull },
     commanding = boolean("commanding"),
+    reviving = boolean("reviving"),
     speed = ((this["stats"] as? JsonObject)?.get("spe") as? JsonPrimitive)?.intOrNull,
     stats = (this["stats"] as? JsonObject).orEmpty().mapNotNull { (stat, value) ->
         (value as? JsonPrimitive)?.intOrNull?.let { stat to it }
@@ -275,7 +278,13 @@ data class TurnChoices(val request: BattleRequest, val choices: List<BattleChoic
 
     fun command(): String = turnChoice(choices.map { it ?: BattleChoice.Pass })
 
-    /** The Pokémon of the team that can be sent in the slot: not active, not fainted, not already chosen for another */
+    /** Whether the slot's choice is the fainted Pokémon that Revival Blessing revives, rather than one to send in */
+    fun isReviving(slot: Int): Boolean = isReviving(request, slot)
+
+    /**
+     * The Pokémon of the team that can be sent in the slot: not active, not fainted, not already chosen for another.
+     * Those that can be revived when it's [isReviving]
+     */
     fun switchCandidates(slot: Int): List<Int> {
         if (request.kind == BattleRequest.Kind.MOVE && request.active.getOrNull(slot)?.trapped == true) return emptyList()
         return switchInsLeft(request, choices, slot)
@@ -325,7 +334,14 @@ data class TurnChoices(val request: BattleRequest, val choices: List<BattleChoic
             else -> false
         }
 
+        private fun isReviving(request: BattleRequest, slot: Int): Boolean =
+            request.kind == BattleRequest.Kind.FORCE_SWITCH && request.side.pokemon.getOrNull(slot)?.reviving == true
+
         private fun switchInsLeft(request: BattleRequest, choices: List<BattleChoice?>, slot: Int): List<Int> {
+            // any fainted Pokémon, the ally on the field too (sim/side.ts, chooseSwitch)
+            if (isReviving(request, slot)) {
+                return request.side.pokemon.withIndex().filter { (_, pokemon) -> pokemon.isFainted }.map { it.index + 1 }
+            }
             val chosen = choices.withIndex()
                 .filter { (i, _) -> i != slot }
                 .mapNotNull { (it.value as? BattleChoice.Switch)?.pokemonSlot }

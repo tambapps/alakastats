@@ -165,8 +165,11 @@ private fun TurnActions(viewModel: PlayBattleViewModel, turn: TurnChoices, wide:
     Row(verticalAlignment = Alignment.CenterVertically) {
         if (step > 0) BackIconButton(onClick = viewModel::previousSlot)
         Column(Modifier.weight(1f)) {
-            val question = if (request.kind == BattleRequest.Kind.FORCE_SWITCH) "Send a Pokémon in for ${pokemon?.name ?: "slot ${slot + 1}"}"
-            else "What will ${pokemon?.name} do?"
+            val question = when {
+                turn.isReviving(slot) -> "Choose the Pokémon ${pokemon?.name} revives"
+                request.kind == BattleRequest.Kind.FORCE_SWITCH -> "Send a Pokémon in for ${pokemon?.name ?: "slot ${slot + 1}"}"
+                else -> "What will ${pokemon?.name} do?"
+            }
             Text(question, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             if (slots.size > 1) Text("${step + 1} / ${slots.size}", style = MaterialTheme.typography.bodySmall)
         }
@@ -246,7 +249,8 @@ private fun SwitchChoices(viewModel: PlayBattleViewModel, turn: TurnChoices, slo
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         for (candidate in candidates) {
             val benched = request.side.pokemon[candidate - 1]
-            PokemonChoice(benched, selected = false, badge = null, onClick = { viewModel.chooseSwitch(candidate) })
+            // a fainted one too, to revive
+            PokemonChoice(benched, selected = false, badge = null, enabled = true, onClick = { viewModel.chooseSwitch(candidate) })
         }
     }
 }
@@ -308,10 +312,16 @@ private fun MoveButton(move: RequestMove, onClick: () -> Unit, modifier: Modifie
 }
 
 @Composable
-private fun PokemonChoice(pokemon: RequestPokemon, selected: Boolean, badge: String?, onClick: () -> Unit) {
+private fun PokemonChoice(
+    pokemon: RequestPokemon,
+    selected: Boolean,
+    badge: String?,
+    enabled: Boolean = !pokemon.isFainted,
+    onClick: () -> Unit,
+) {
     OutlinedCard(
         onClick = onClick,
-        enabled = !pokemon.isFainted,
+        enabled = enabled,
         border = BorderStroke(if (selected) 2.dp else 1.dp, if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant),
         modifier = Modifier.width(104.dp),
     ) {

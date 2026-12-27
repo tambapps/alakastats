@@ -8,10 +8,16 @@ import kotlin.test.assertTrue
 
 class ShowdownBattleRequestTest {
 
-    private fun pokemon(name: String, condition: String = "100/100", active: Boolean = false, commanding: Boolean = false) =
+    private fun pokemon(
+        name: String,
+        condition: String = "100/100",
+        active: Boolean = false,
+        commanding: Boolean = false,
+        reviving: Boolean = false,
+    ) =
         """{"ident":"p1: $name","details":"$name, L50, M","condition":"$condition","active":$active,""" +
             """"stats":{"atk":100,"def":100,"spa":100,"spd":100,"spe":100},"moves":["protect"],"baseAbility":"x",""" +
-            """"item":"sitrusberry","pokeball":"pokeball","ability":"x","commanding":$commanding,"reviving":false}"""
+            """"item":"sitrusberry","pokeball":"pokeball","ability":"x","commanding":$commanding,"reviving":$reviving}"""
 
     private fun side(vararg pokemon: String) = """{"name":"Tambapps","id":"p1","pokemon":[${pokemon.joinToString(",")}]}"""
 
@@ -170,6 +176,35 @@ class ShowdownBattleRequestTest {
         val turn = TurnChoices.of(request)
         assertEquals(1, turn.currentSlot)
         assertEquals("pass, switch 4", turn.choose(BattleChoice.Switch(4)).command())
+    }
+
+    @Test
+    fun revivalBlessingPicksAFaintedPokemon() {
+        val bench = arrayOf(
+            pokemon("Pawmot", active = true, reviving = true),
+            pokemon("Charizard", "0 fnt", true),
+            pokemon("Amoonguss"),
+            pokemon("Garchomp", "0 fnt"),
+        )
+        val turn = TurnChoices.of(parseBattleRequest("""|request|{"forceSwitch":[true,false],"side":${side(*bench)},"rqid":9}""")!!)
+        assertTrue(turn.isReviving(0))
+        // the ally on the field too, not the Pokémon left on the bench
+        assertEquals(listOf(2, 4), turn.switchCandidates(0))
+        assertEquals("switch 4, pass", turn.choose(BattleChoice.Switch(4)).command())
+    }
+
+    @Test
+    fun revivalBlessingIsChosenWithNoPokemonLeftToSwitchTo() {
+        val bench = arrayOf(
+            pokemon("Charizard", active = true),
+            pokemon("Pawmot", active = true, reviving = true),
+            pokemon("Amoonguss", "0 fnt"),
+            pokemon("Garchomp", "0 fnt"),
+        )
+        val turn = TurnChoices.of(parseBattleRequest("""|request|{"forceSwitch":[false,true],"side":${side(*bench)},"rqid":9}""")!!)
+        assertEquals(1, turn.currentSlot)
+        assertEquals(listOf(3, 4), turn.switchCandidates(1))
+        assertEquals("pass, switch 3", turn.choose(BattleChoice.Switch(3)).command())
     }
 
     @Test
