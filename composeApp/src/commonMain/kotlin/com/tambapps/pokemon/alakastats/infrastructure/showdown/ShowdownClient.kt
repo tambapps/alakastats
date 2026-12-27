@@ -126,6 +126,8 @@ class ShowdownClient(
     private var roomsToRejoin = emptySet<String>()
     // the rooms of the best-of sets being played: battle rooms too, holding the set's games, which have their own rooms
     private var bestOfRooms = emptySet<String>()
+    // the rooms Showdown renamed since the app knows them
+    private val renamedRooms = MutableStateFlow(RenamedRooms())
 
     /**
      * Connects as a guest, unless already connected or connecting, then logs in the account kept from a previous
@@ -195,6 +197,7 @@ class ShowdownClient(
         _battleLogs.value = emptyMap()
         roomsToRejoin = emptySet()
         bestOfRooms = emptySet()
+        renamedRooms.value = RenamedRooms()
         _isRestoringSession.value = false
         _status.value = ShowdownStatus.Disconnected
     }
@@ -207,7 +210,7 @@ class ShowdownClient(
     suspend fun send(roomId: String, text: String): Boolean {
         val current = session ?: return false
         return try {
-            current.send(Frame.Text("$roomId|$text"))
+            current.send(Frame.Text("${renamedRooms.value.showdownId(roomId)}|$text"))
             true
         } catch (e: CancellationException) {
             throw e
@@ -463,7 +466,25 @@ class ShowdownClient(
      */
     private fun ParametersBuilder.sidField() = append("sid", PLACEHOLDER_SID)
 
-    private fun handle(message: ShowdownMessage) {
+    /**
+     * The app's id of a room of Showdown. A battle left by a dropped connection may have been renamed meanwhile, made
+     * private or public: it's known by its id without its password
+     */
+    private fun appRoomId(showdownRoomId: String): String {
+        val roomId = renamedRooms.value.appId(showdownRoomId)
+        if (roomId in roomsToRejoin || roomId in _battleRooms.value) return roomId
+        val rejoined = roomsToRejoin.find { publicRoomId(it) == publicRoomId(roomId) } ?: return roomId
+        renamedRooms.update { it.rename(rejoined, showdownRoomId) }
+        return rejoined
+    }
+
+    private fun handle(received: ShowdownMessage) {
+        val message = if (received.roomId.isEmpty()) received else received.copy(roomId = appRoomId(received.roomId))
+        val newRoomId = parseRoomRename(message)
+        if (newRoomId != null) {
+            renamedRooms.update { it.rename(message.roomId, newRoomId) }
+            return
+        }
         if (message.roomId.isEmpty()) {
             for (line in message.lines) {
                 when {
@@ -518,12 +539,13 @@ class ShowdownClient(
         }
     }
 
-    private fun updateSearch(search: ShowdownSearch) {
+    private fun updateSearch(received: ShowdownSearch) {
+        val search = received.copy(games = received.games.mapKeys { appRoomId(it.key) })
         _search.value = search
         // the battles left by a dropped connection, joined again as Showdown's client does. Not a battle starting,
         // which Showdown joins the user to
         val roomsToJoin = search.games.keys.filter { it in roomsToRejoin && it !in _battleRooms.value }
-        if (roomsToJoin.isNotEmpty()) scope.launch { roomsToJoin.forEach { send("", "/join $it") } }
+        if (roomsToJoin.isNotEmpty()) scope.launch { roomsToJoin.forEach { send("", "/join ${renamedRooms.value.showdownId(it)}") } }
     }
 
     companion object {

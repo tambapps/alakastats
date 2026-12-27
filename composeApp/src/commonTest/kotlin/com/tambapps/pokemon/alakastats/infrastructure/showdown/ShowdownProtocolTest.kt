@@ -155,6 +155,38 @@ class ShowdownProtocolTest {
     }
 
     @Test
+    fun aSetMadePrivateIsTheSameSet() {
+        val line = "|uhtmlchange|bestof|<h2><strong>Game 2</strong> of <a href=\"/game-bestof3-gen9vgc2026regibo3-123-abcpw\">a best-of-3</a></h2>"
+        assertEquals(BestOfGame("game-bestof3-gen9vgc2026regibo3-123", 2), parseBestOfGame(listOf(line)))
+    }
+
+    @Test
+    fun readsARoomRenamed() {
+        val rename = parseShowdownMessage(">battle-gen9vgc2026regi-123\n|noinit|rename|battle-gen9vgc2026regi-123-abcpw|Alice vs. Bob")
+        assertEquals("battle-gen9vgc2026regi-123-abcpw", parseRoomRename(rename))
+        assertNull(parseRoomRename(ShowdownMessage("battle-gen9vgc2026regi-123", listOf("|init|battle"))))
+    }
+
+    @Test
+    fun keepsTheFirstIdOfARoomRenamed() {
+        val room = "battle-gen9vgc2026regi-123"
+        val renamed = RenamedRooms().rename(room, "$room-abcpw")
+        assertEquals("$room-abcpw", renamed.showdownId(room))
+        assertEquals(room, renamed.appId("$room-abcpw"))
+        // the other rooms, and the global one, are as they are
+        assertEquals("battle-gen9vgc2026regi-124", renamed.showdownId("battle-gen9vgc2026regi-124"))
+        assertEquals("", renamed.showdownId(""))
+        // made public again
+        assertEquals(RenamedRooms(), renamed.rename(room, room))
+    }
+
+    @Test
+    fun givesThePublicIdOfARoom() {
+        assertEquals("battle-gen9vgc2026regi-123", publicRoomId("battle-gen9vgc2026regi-123-abcpw"))
+        assertEquals("battle-gen9vgc2026regi-123", publicRoomId("battle-gen9vgc2026regi-123"))
+    }
+
+    @Test
     fun tellsTheReplayOfARoom() {
         val base = "https://replay.pokemonshowdown.com/"
         assertTrue(isReplayOfRoom("${base}gen9vgc2026regi-123", "battle-gen9vgc2026regi-123"))

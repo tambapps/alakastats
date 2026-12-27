@@ -129,15 +129,45 @@ fun parseReplayUpload(line: String): ShowdownReplayUpload? {
  */
 fun isReplayOfRoom(replayUrl: String, roomId: String): Boolean {
     val replayId = replayUrl.substringBefore('?').substringAfterLast('/')
-    val battleId = roomId.removePrefix("battle-").let { id ->
-        if (id.endsWith("pw")) id.substringBeforeLast('-') else id
-    }
+    val battleId = publicRoomId(roomId).removePrefix("battle-")
     return replayId == battleId || replayId.startsWith("$battleId-") && replayId.endsWith("pw")
+}
+
+/** Whether a battle's room is private: its id then ends with a password, `-PASSWORDpw` */
+fun isPrivateRoomId(roomId: String): Boolean = roomId.endsWith("pw")
+
+/** The id of a battle's room without the password it has when it's private */
+fun publicRoomId(roomId: String): String = if (isPrivateRoomId(roomId)) roomId.substringBeforeLast('-') else roomId
+
+/**
+ * The new id of a room Showdown renamed, from its `|noinit|rename|NEWID|TITLE` line, which it sends to the old one:
+ * a battle's room when a player makes it private or public, or when it ends with its replay hidden. Null when the
+ * message isn't one
+ */
+fun parseRoomRename(message: ShowdownMessage): String? = message.lines.firstOrNull { it.startsWith("|noinit|rename|") }
+    ?.split('|')?.getOrNull(3)?.ifBlank { null }
+
+/**
+ * The rooms Showdown renamed: the app keeps calling a room by its first id, which its screens and replays know it by,
+ * and Showdown is spoken to with the current one
+ * @param currentIds Showdown's current id of each room renamed, by the app's
+ */
+data class RenamedRooms(private val currentIds: Map<String, String> = emptyMap()) {
+
+    /** Showdown's id of a room of the app */
+    fun showdownId(roomId: String): String = currentIds[roomId] ?: roomId
+
+    /** The app's id of a room of Showdown */
+    fun appId(showdownId: String): String = currentIds.entries.find { it.value == showdownId }?.key ?: showdownId
+
+    /** With a room of the app having a new id on Showdown */
+    fun rename(roomId: String, newId: String): RenamedRooms =
+        RenamedRooms(if (newId == roomId) currentIds - roomId else currentIds + (roomId to newId))
 }
 
 /**
  * A game of a best-of set
- * @param setRoomId the set's room, the same for all its games
+ * @param setRoomId the set's room without its password, if any, the same for all its games
  * @param number from 1
  */
 data class BestOfGame(val setRoomId: String, val number: Int)
@@ -149,7 +179,7 @@ data class BestOfGame(val setRoomId: String, val number: Int)
  */
 fun parseBestOfGame(lines: List<String>): BestOfGame? = lines.lastOrNull { it.startsWith("|uhtml|bestof|") || it.startsWith("|uhtmlchange|bestof|") }
     ?.let(BEST_OF_GAME::find)
-    ?.let { match -> BestOfGame(match.groupValues[2], match.groupValues[1].toInt()) }
+    ?.let { match -> BestOfGame(publicRoomId(match.groupValues[2]), match.groupValues[1].toInt()) }
 
 private val BEST_OF_GAME = Regex("Game (\\d+)</strong> of <a href=\"/([^\"]+)\"")
 
