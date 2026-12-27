@@ -30,11 +30,13 @@ import com.tambapps.pokemon.MoveName
 import com.tambapps.pokemon.PokemonName
 import com.tambapps.pokemon.alakastats.domain.model.ReplayAnalytics
 import com.tambapps.pokemon.alakastats.domain.model.Teamlytics
+import com.tambapps.pokemon.alakastats.domain.model.displayNameOf
 import com.tambapps.pokemon.alakastats.domain.model.withContext
 import com.tambapps.pokemon.alakastats.ui.composables.MyCard
 import com.tambapps.pokemon.alakastats.ui.composables.ScrollToTopIfNeeded
 import com.tambapps.pokemon.alakastats.ui.composables.Tooltip
 import com.tambapps.pokemon.alakastats.ui.composables.cardGradientColors
+import com.tambapps.pokemon.alakastats.ui.composables.rememberPokedex
 import com.tambapps.pokemon.alakastats.ui.screen.teamlytics.tabs.replay.NoReplay
 import com.tambapps.pokemon.alakastats.ui.service.PokemonSprite
 import com.tambapps.pokemon.alakastats.ui.theme.LocalIsCompact
@@ -199,11 +201,12 @@ private fun PokemonUsagesDonut(
     usages: PokemonUsages,
     modifier: Modifier = Modifier,
 ) {
+    val pokedex = rememberPokedex()
     val rawEntries = usages.movesCount.entries.filter { !it.key.matches(MOVE_STRUGGLE) }
     val total = rawEntries.sumOf { it.value }
     val entries = rawEntries.map {
         val percentage = if (total > 0) it.value * 100 / total else 0
-        Triple(it.key.pretty, it.value, percentage)
+        Triple(pokedex.displayNameOf(it.key), it.value, percentage)
     }
 
     val diameter = if (LocalIsCompact.current) 150.dp else 200.dp

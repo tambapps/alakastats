@@ -1,5 +1,11 @@
 package com.tambapps.pokemon.alakastats.infrastructure.showdown
 
+import com.tambapps.pokemon.AbilityName
+import com.tambapps.pokemon.ItemName
+import com.tambapps.pokemon.MoveName
+import com.tambapps.pokemon.alakastats.domain.model.Pokedex
+import com.tambapps.pokemon.alakastats.domain.model.nameOf
+
 /**
  * A Pokémon of a team sheet: an open team sheet Showdown shows (`|showteam|`), or the team the user searched with
  * @property nature e.g. Adamant, null when the sheet doesn't say
@@ -32,11 +38,19 @@ fun parsePackedTeam(packed: String?): List<TeamSheetPokemon> {
     }
 }
 
+/** The sheet with the names of the Pokédex: the packed ones, or Showdown's ids, don't have their spaces nor punctuation */
+fun TeamSheetPokemon.withNamesOf(pokedex: Pokedex) = copy(
+    item = item?.let { pokedex.nameOf(ItemName(it)).value },
+    ability = ability?.let { pokedex.nameOf(AbilityName(it)).value },
+    moves = moves.map { pokedex.nameOf(MoveName(it)).value },
+)
+
 /** The sheet of a Pokémon seen in battle, whose species may be its Mega Evolution or its forme hidden at team preview */
 fun List<TeamSheetPokemon>.sheetOf(species: String): TeamSheetPokemon? =
     find { it.species == species } ?: find { isSameSpecies(it.species, species) || isSameSpecies(species, it.species) }
 
-// the packed names lose their spaces, not their capitals: SitrusBerry, FakeOut, U-turn
+// the packed names lose their spaces and punctuation, not their capitals: SitrusBerry, FakeOut. Not always the right
+// name (WillOWisp, GoodasGold), which only the Pokédex tells: see withNamesOf
 private fun unpackName(name: String): String = buildString {
     for ((i, c) in name.withIndex()) {
         val previous = name.getOrNull(i - 1)

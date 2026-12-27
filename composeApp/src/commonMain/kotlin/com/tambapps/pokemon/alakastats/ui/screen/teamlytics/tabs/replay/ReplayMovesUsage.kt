@@ -27,7 +27,9 @@ import androidx.compose.ui.unit.dp
 import com.tambapps.pokemon.alakastats.domain.model.Player
 import com.tambapps.pokemon.alakastats.domain.model.ReplayAnalytics
 import com.tambapps.pokemon.alakastats.domain.model.Teamlytics
+import com.tambapps.pokemon.alakastats.domain.model.displayNameOf
 import com.tambapps.pokemon.alakastats.domain.model.getPlayers
+import com.tambapps.pokemon.alakastats.ui.composables.rememberPokedex
 import com.tambapps.pokemon.alakastats.ui.service.PokemonSprite
 
 /**
@@ -62,6 +64,7 @@ internal fun MovesUsedButton(team: Teamlytics, replay: ReplayAnalytics, modifier
 
 @Composable
 private fun PlayerMovesUsed(title: String, player: Player) {
+    val pokedex = rememberPokedex()
     Text(title, style = MaterialTheme.typography.titleMedium)
     // those brought first, in their order, the leads first
     val pokemons = (player.selection + player.movesUsage.keys).distinct()
@@ -84,7 +87,7 @@ private fun PlayerMovesUsed(title: String, player: Player) {
                     // the most used first
                     player.movesUsage.getValue(pokemon).entries.sortedByDescending { it.value }.forEach { (move, count) ->
                         Text(
-                            "${move.pretty} ×$count",
+                            "${pokedex.displayNameOf(move)} ×$count",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )

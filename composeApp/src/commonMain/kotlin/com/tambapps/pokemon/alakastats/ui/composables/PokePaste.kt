@@ -53,6 +53,7 @@ import com.tambapps.pokemon.Stat
 import com.tambapps.pokemon.alakastats.PlatformType
 import com.tambapps.pokemon.alakastats.domain.model.Format
 import com.tambapps.pokemon.alakastats.domain.model.PokemonData
+import com.tambapps.pokemon.alakastats.domain.model.displayNameOf
 import com.tambapps.pokemon.alakastats.domain.model.usesLegacySystem
 import com.tambapps.pokemon.alakastats.platform
 import com.tambapps.pokemon.alakastats.ui.LocalSnackBar
@@ -153,6 +154,7 @@ fun StaticPokemonStatsRow(pokemon: Pokemon, pokemonData: PokemonData?, format: F
 }
 @Composable
 fun PokemonMoves(pokemon: Pokemon, modifier: Modifier = Modifier) {
+    val pokedex = rememberPokedex()
     Column(modifier) {
         pokemon.moves.forEachIndexed { index, move ->
             Row(
@@ -161,8 +163,7 @@ fun PokemonMoves(pokemon: Pokemon, modifier: Modifier = Modifier) {
                 val iconModifier = Modifier.size(32.dp)
                 MoveSpecImages(move, iconModifier = iconModifier)
                 Spacer(Modifier.width(8.dp))
-                val prettyMove = move.pretty
-                Text(prettyMove, textAlign = TextAlign.Start, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleMedium)
+                Text(pokedex.displayNameOf(move), textAlign = TextAlign.Start, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleMedium)
             }
             if (index < pokemon.moves.lastIndex) {
                 Spacer(Modifier.height(8.dp))
@@ -397,6 +398,7 @@ fun PokepastePokemonHeader(
 
 @Composable
 fun PokepastePokemonItemAndAbility(pokemon: Pokemon) {
+    val pokedex = rememberPokedex()
     Row(verticalAlignment = Alignment.CenterVertically) {
         pokemon.item?.let { item ->
             ItemImage(
@@ -405,7 +407,9 @@ fun PokepastePokemonItemAndAbility(pokemon: Pokemon) {
             )
         }
         Spacer(Modifier.width(4.dp))
-        Text((pokemon.item?.pretty ?: "<no item>") + " | " + (pokemon.ability?.pretty ?: "<no ability>"), style = MaterialTheme.typography.bodyLarge)
+        val item = pokemon.item?.let { pokedex.displayNameOf(it) } ?: "<no item>"
+        val ability = pokemon.ability?.let { pokedex.displayNameOf(it) } ?: "<no ability>"
+        Text("$item | $ability", style = MaterialTheme.typography.bodyLarge)
     }
 
 }

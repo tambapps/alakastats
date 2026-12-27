@@ -85,6 +85,8 @@ import com.tambapps.pokemon.alakastats.domain.model.isYouPlayer1
 import com.tambapps.pokemon.alakastats.domain.model.canEditUnseen
 import com.tambapps.pokemon.alakastats.domain.model.getYouPlayer
 import com.tambapps.pokemon.alakastats.domain.model.isShowdownReplayUrl
+import com.tambapps.pokemon.alakastats.domain.model.withNamesOf
+import com.tambapps.pokemon.alakastats.ui.composables.rememberPokedex
 import com.tambapps.pokemon.alakastats.ui.LocalSnackBar
 import com.tambapps.pokemon.alakastats.ui.composables.FabLayout
 import com.tambapps.pokemon.alakastats.ui.composables.LOOSE_COLOR
@@ -543,7 +545,9 @@ internal fun OtsButton(
 /** A player's open team sheet, which can be copied as a Pokepaste */
 @Composable
 internal fun OtsDialog(playerName: String, format: Format, ots: OpenTeamSheet, onDismissRequest: () -> Unit) {
-    val pokepaste = ots.toPokepaste()
+    // Showdown's sheets, those of the replays saved included, don't have the exact names
+    val pokedex = rememberPokedex()
+    val pokepaste = remember(ots, pokedex) { (pokedex?.let(ots::withNamesOf) ?: ots).toPokepaste() }
     AlertDialog(
         onDismissRequest = onDismissRequest,
         title = { Text("$playerName's team") },

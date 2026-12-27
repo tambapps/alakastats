@@ -5,9 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.tambapps.pokemon.AbilityName
 import com.tambapps.pokemon.ItemName
-import com.tambapps.pokemon.MoveName
 import com.tambapps.pokemon.alakastats.domain.model.Format
 import com.tambapps.pokemon.alakastats.domain.model.Pokedex
 import com.tambapps.pokemon.alakastats.domain.model.TeamlyticsPreview
@@ -31,6 +29,7 @@ import com.tambapps.pokemon.alakastats.infrastructure.showdown.needsTarget
 import com.tambapps.pokemon.alakastats.infrastructure.showdown.readBattleLog
 import com.tambapps.pokemon.alakastats.infrastructure.showdown.showdownId
 import com.tambapps.pokemon.alakastats.infrastructure.showdown.teamChoice
+import com.tambapps.pokemon.alakastats.infrastructure.showdown.withNamesOf
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.SharedFlow
@@ -186,20 +185,24 @@ class PlayBattleViewModel(
      */
     fun requestSheetOf(name: String?): TeamSheetPokemon? {
         val requested = state.request?.side?.pokemon?.find { it.name == name } ?: return null
-        val pokedex = pokedex
         return TeamSheetPokemon(
             species = requested.species,
             // empty once used up or knocked off
-            item = requested.item.ifEmpty { null }?.let { pokedex?.item(ItemName(it))?.name?.en ?: it },
-            ability = requested.ability.ifEmpty { null }?.let { pokedex?.ability(AbilityName(it))?.name?.en ?: it },
-            moves = requested.moves.map { pokedex?.move(MoveName(it))?.name?.en ?: it },
+            item = requested.item.ifEmpty { null },
+            ability = requested.ability.ifEmpty { null },
+            moves = requested.moves,
             nature = null,
-        )
+        ).named()
     }
+
+    // as it is until the Pokédex is loaded
+    private fun TeamSheetPokemon.named() = pokedex?.let { withNamesOf(it) } ?: this
+
+    private fun ShowdownBattleState.withNamedSheets() = copy(sheets = sheets.mapValues { (_, sheet) -> sheet.map { it.named() } })
 
     /** The sheet of the player's team: the one they searched this battle with (nature included), else the open team sheet */
     val mySheet: List<TeamSheetPokemon>
-        get() = myTeamSheet.ifEmpty { mySide?.let { state.sheets[it] }.orEmpty() }
+        get() = myTeamSheet.map { it.named() }.ifEmpty { mySide?.let { state.sheets[it] }.orEmpty() }
     private val myTeamSheet = parsePackedTeam(client.packedTeamOf(roomId))
 
     /** Whether the player made their choice and waits for the opponent, or for the battle to go on */
@@ -253,7 +256,11 @@ class PlayBattleViewModel(
         viewModelScope.launch {
             val loaded = pokedexRepository.getPokedex().getOrNull()
             pokedex = loaded
-            if (loaded != null) calc.onItemNamesLoaded { id -> loaded.item(ItemName(id))?.name?.en }
+            if (loaded != null) {
+                calc.onItemNamesLoaded { id -> loaded.item(ItemName(id))?.name?.en }
+                state = state.withNamedSheets()
+                calc.update(state, mySide, opponentName)
+            }
         }
         viewModelScope.launch { presetSetRepository.get().onRight(calc::onPresetSetsLoaded) }
         client.teamIdOf(roomId)?.let { teamId ->
@@ -276,7 +283,7 @@ class PlayBattleViewModel(
         val previous = state
         val isRestart = log?.generation != newLog.generation
         log = newLog
-        val newState = readBattleLog(newLog.lines)
+        val newState = readBattleLog(newLog.lines).withNamedSheets()
         state = newState
         newState.request?.let { lastRequest = it }
         calc.update(newState, mySide, opponentName)
