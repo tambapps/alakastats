@@ -129,6 +129,12 @@ class ShowdownClient(
     private var bestOfRooms = emptySet<String>()
     // the rooms Showdown renamed since the app knows them
     private val renamedRooms = MutableStateFlow(RenamedRooms())
+    // the id of the account the battles are played with: another one, logged in after a reconnection, can't join them
+    private var playerId: String? = null
+
+    private val _lostBattles = MutableStateFlow<Set<String>>(emptySet())
+    /** The battles left by a dropped connection that can't be joined again: they ended and Showdown closed their room */
+    val lostBattles: StateFlow<Set<String>> = _lostBattles.asStateFlow()
 
     /**
      * Connects as a guest, unless already connected or connecting, then logs in the account kept from a previous
@@ -199,6 +205,8 @@ class ShowdownClient(
         roomsToRejoin = emptySet()
         bestOfRooms = emptySet()
         renamedRooms.value = RenamedRooms()
+        _lostBattles.value = emptySet()
+        playerId = null
         _isRestoringSession.value = false
         _status.value = ShowdownStatus.Disconnected
     }
@@ -324,8 +332,11 @@ class ShowdownClient(
     /** Leaves the battle's room, once it ended or was forfeited, forgetting its lines */
     suspend fun leaveBattle(roomId: String) {
         send(roomId, "/leave")
+        // not to join it again if the connection is being made again
+        roomsToRejoin = roomsToRejoin - roomId
         _battleRooms.update { it - roomId }
         _battleLogs.update { it - roomId }
+        _lostBattles.update { it - roomId }
     }
 
     /**
@@ -495,6 +506,13 @@ class ShowdownClient(
             renamedRooms.update { it.rename(message.roomId, newRoomId) }
             return
         }
+        if (isJoinRefused(message)) {
+            if (message.roomId in roomsToRejoin) {
+                roomsToRejoin = roomsToRejoin - message.roomId
+                _lostBattles.update { it + message.roomId }
+            }
+            return
+        }
         if (message.roomId.isEmpty()) {
             for (line in message.lines) {
                 when {
@@ -505,7 +523,10 @@ class ShowdownClient(
                     line.startsWith("|nametaken|") -> nameError.value =
                         line.split('|').getOrNull(3)?.ifBlank { null } ?: "Showdown refused this name"
                     line.startsWith("|updatesearch|") -> parseUpdateSearch(line)?.let(::updateSearch)
-                    else -> parseUpdateUser(line)?.let { _status.value = ShowdownStatus.Connected(it) }
+                    else -> parseUpdateUser(line)?.let {
+                        _status.value = ShowdownStatus.Connected(it)
+                        if (it.isNamed) onLoggedIn(showdownId(it.name))
+                    }
                 }
             }
         }
@@ -549,6 +570,26 @@ class ShowdownClient(
         }
     }
 
+    // joins again the battles left by a dropped connection. Showdown does it itself for those going on, once logged in:
+    // the others ended meanwhile, and are joined for their end and their replay
+    private fun onLoggedIn(userId: String) {
+        val isSamePlayer = playerId == null || playerId == userId
+        playerId = userId
+        if (roomsToRejoin.isEmpty()) return
+        if (!isSamePlayer) {
+            _lostBattles.update { it + roomsToRejoin }
+            roomsToRejoin = emptySet()
+            return
+        }
+        val challenge = challstr.value
+        scope.launch {
+            delay(REJOIN_DELAY)
+            // the connection dropped again: joined by the next one
+            if (challstr.value != challenge) return@launch
+            roomsToRejoin.forEach { send("", "/join ${renamedRooms.value.showdownId(it)}") }
+        }
+    }
+
     private fun updateSearch(received: ShowdownSearch) {
         val search = received.copy(games = received.games.mapKeys { appRoomId(it.key) })
         _search.value = search
@@ -567,5 +608,7 @@ class ShowdownClient(
         /** How long to wait before connecting again, after each failed attempt in a row */
         private val RETRY_DELAYS: List<Duration> = listOf(1.seconds, 3.seconds, 5.seconds, 10.seconds, 20.seconds, 30.seconds)
         private val REPLAY_UPLOAD_TIMEOUT = 30.seconds
+        /** How long Showdown has, once logged in, to join the user again to the battles going on */
+        private val REJOIN_DELAY = 2.seconds
     }
 }

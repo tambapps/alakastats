@@ -148,6 +148,15 @@ class PlayBattleViewModel(
         private set
     // whether onGameEnded ran, once a game
     private var isGameEndHandled = false
+    // the last request received: a battle joined again once ended doesn't have it anymore
+    private var lastRequest: BattleRequest? = null
+
+    /** Whether the battle ended while the connection was down, without its result: Showdown closed its room */
+    var isLost by mutableStateOf(false)
+        private set
+
+    /** Whether there's nothing left to play, the battle being ended or lost: leaving it doesn't forfeit */
+    val isOver: Boolean get() = state.isEnded || isLost
 
     val status: StateFlow<ShowdownStatus> = client.status
     /** The rooms of the battles starting: the next game of a best-of set */
@@ -199,7 +208,7 @@ class PlayBattleViewModel(
 
     /** Whether Showdown waits for the player's choice, the only time it takes from their timer */
     private val isChoosing: Boolean
-        get() = state.request != null && !isWaiting && !isSending && !state.isEnded
+        get() = state.request != null && !isWaiting && !isSending && !isOver
 
     /**
      * The seconds the player has left this turn, counted down from what Showdown last said, null when it didn't.
@@ -238,6 +247,10 @@ class PlayBattleViewModel(
             client.battleLog(roomId).collect { log -> if (log != null) onLog(log) }
         }
         viewModelScope.launch {
+            // stays so while leaving, which makes the client forget it
+            client.lostBattles.collect { lost -> if (roomId in lost) isLost = true }
+        }
+        viewModelScope.launch {
             val loaded = pokedexRepository.getPokedex().getOrNull()
             pokedex = loaded
             if (loaded != null) calc.onItemNamesLoaded { id -> loaded.item(ItemName(id))?.name?.en }
@@ -265,6 +278,7 @@ class PlayBattleViewModel(
         log = newLog
         val newState = readBattleLog(newLog.lines)
         state = newState
+        newState.request?.let { lastRequest = it }
         calc.update(newState, mySide, opponentName)
         if (isRestart) {
             answeredRequestIndex = -1
@@ -306,7 +320,7 @@ class PlayBattleViewModel(
 
     /** Saves this game's replay and adds it to the team played with, again after it failed */
     fun saveReplay() {
-        replaySaver.save(roomId, log?.lines?.let(::parseBestOfGame), hasWon, state.request?.broughtTeam())
+        replaySaver.save(roomId, log?.lines?.let(::parseBestOfGame), hasWon, lastRequest?.broughtTeam())
     }
 
     /**

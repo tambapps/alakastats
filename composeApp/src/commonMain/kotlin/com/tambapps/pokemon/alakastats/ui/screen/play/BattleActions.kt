@@ -85,6 +85,17 @@ private fun BattleActionsContent(viewModel: PlayBattleViewModel, onLeave: () -> 
         }
         when {
             state.isEnded -> BattleEnd(viewModel, onLeave)
+            viewModel.isLost -> Column(
+                Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Text(
+                    "This battle ended while you were disconnected, and Showdown closed it: its result and its replay aren't available here",
+                    textAlign = TextAlign.Center,
+                )
+                OutlinedButton(onClick = onLeave) { Text("Back to the lobby") }
+            }
             request == null -> Waiting("Waiting for the battle to start…", Modifier.fillMaxWidth(), showsProgress = false)
             viewModel.isSending -> Waiting("Sending…", Modifier.fillMaxWidth(), showsProgress = false)
             viewModel.isWaiting -> {

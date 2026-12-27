@@ -117,7 +117,7 @@ fun PlayBattleScreen(roomId: String) {
     // the next game of a best-of set, once this one ended, opens in place of it
     LaunchedEffect(viewModel) {
         viewModel.battleStarts.collect { nextRoom ->
-            if (viewModel.state.isEnded) {
+            if (viewModel.isOver) {
                 viewModel.leave {}
                 navigator.replaceIfCurrent(AppRoute.PlayBattle(roomId), AppRoute.PlayBattle(nextRoom))
             }
@@ -125,7 +125,7 @@ fun PlayBattleScreen(roomId: String) {
     }
 
     val leave = { viewModel.leave(navigator::pop) }
-    val onBack = { if (viewModel.state.isEnded) leave() else askForfeit = true }
+    val onBack = { if (viewModel.isOver) leave() else askForfeit = true }
     InterceptBack(onBack)
     if (askForfeit) {
         AlertDialog(
@@ -291,7 +291,7 @@ fun PlayBattleScreen(roomId: String) {
     fullCalc?.let { request ->
         FullCalcDialog(viewModel.calc, request, onDismiss = { fullCalc = null }) {
             // the time left to choose, not to forget it while calculating
-            if (!viewModel.state.isEnded) TimerChip(viewModel)
+            if (!viewModel.isOver) TimerChip(viewModel)
         }
     }
     chatMessage?.let { message ->
@@ -344,17 +344,17 @@ private fun BattleTopBar(
     Row(Modifier.fillMaxWidth().padding(end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         BackIconButton(onClick = onBack)
         // apart from the buttons used during a turn
-        if (!viewModel.state.isEnded) TextButton(onClick = onForfeit) { Text("Forfeit", color = MaterialTheme.colorScheme.error) }
+        if (!viewModel.isOver) TextButton(onClick = onForfeit) { Text("Forfeit", color = MaterialTheme.colorScheme.error) }
         Spacer(Modifier.weight(1f))
         // the opponent's whole open team sheet at once, rather than a Pokémon at a time
         if (viewModel.opponentSheet != null) TextButton(onClick = onShowOts) { Text("OTS") }
         // the full damage calc, filled from the battle
-        if (onOpenCalc != null && !viewModel.state.isEnded) {
+        if (onOpenCalc != null && !viewModel.isOver) {
             IconButton(onClick = onOpenCalc) {
                 Icon(painterResource(Res.drawable.calculate), contentDescription = "Damage calc", modifier = Modifier.size(24.dp))
             }
         }
-        if (!viewModel.state.isEnded) TimerChip(viewModel)
+        if (!viewModel.isOver) TimerChip(viewModel)
         if (onShowTeams != null) {
             IconButton(onClick = onShowTeams) {
                 Icon(painterResource(Res.drawable.pokeball_icon), contentDescription = "Show the teams", modifier = Modifier.size(24.dp))

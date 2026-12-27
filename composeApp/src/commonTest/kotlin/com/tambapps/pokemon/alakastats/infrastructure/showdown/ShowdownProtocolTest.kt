@@ -164,7 +164,16 @@ class ShowdownProtocolTest {
     fun readsARoomRenamed() {
         val rename = parseShowdownMessage(">battle-gen9vgc2026regi-123\n|noinit|rename|battle-gen9vgc2026regi-123-abcpw|Alice vs. Bob")
         assertEquals("battle-gen9vgc2026regi-123-abcpw", parseRoomRename(rename))
+        assertFalse(isJoinRefused(rename))
         assertNull(parseRoomRename(ShowdownMessage("battle-gen9vgc2026regi-123", listOf("|init|battle"))))
+    }
+
+    @Test
+    fun readsARoomThatCantBeJoined() {
+        val refusal = parseShowdownMessage(">battle-gen9vgc2026regi-123\n|noinit|nonexistent|The room \"battle-gen9vgc2026regi-123\" does not exist.")
+        assertTrue(isJoinRefused(refusal))
+        assertNull(parseRoomRename(refusal))
+        assertFalse(isJoinRefused(ShowdownMessage("battle-gen9vgc2026regi-123", listOf("|init|battle"))))
     }
 
     @Test

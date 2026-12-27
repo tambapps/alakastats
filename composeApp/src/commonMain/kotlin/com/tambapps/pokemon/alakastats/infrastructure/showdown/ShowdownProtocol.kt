@@ -147,6 +147,10 @@ fun publicRoomId(roomId: String): String = if (isPrivateRoomId(roomId)) roomId.s
 fun parseRoomRename(message: ShowdownMessage): String? = message.lines.firstOrNull { it.startsWith("|noinit|rename|") }
     ?.split('|')?.getOrNull(3)?.ifBlank { null }
 
+/** Whether Showdown refuses to join the room: it no longer exists, or isn't open to the user */
+fun isJoinRefused(message: ShowdownMessage): Boolean =
+    message.roomId.isNotEmpty() && message.lines.any { it.startsWith("|noinit|") } && parseRoomRename(message) == null
+
 /**
  * The rooms Showdown renamed: the app keeps calling a room by its first id, which its screens and replays know it by,
  * and Showdown is spoken to with the current one
