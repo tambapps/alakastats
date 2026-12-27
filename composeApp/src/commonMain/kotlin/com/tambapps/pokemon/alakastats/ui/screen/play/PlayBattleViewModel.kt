@@ -22,6 +22,7 @@ import com.tambapps.pokemon.alakastats.infrastructure.showdown.ShowdownStatus
 import com.tambapps.pokemon.alakastats.infrastructure.showdown.TeamSheetPokemon
 import com.tambapps.pokemon.alakastats.infrastructure.showdown.TurnChoices
 import com.tambapps.pokemon.alakastats.infrastructure.showdown.chatSenderId
+import com.tambapps.pokemon.alakastats.infrastructure.showdown.formatOfRoom
 import com.tambapps.pokemon.alakastats.infrastructure.showdown.isAppOnlyBattleLine
 import com.tambapps.pokemon.alakastats.infrastructure.showdown.parseBestOfGame
 import com.tambapps.pokemon.alakastats.infrastructure.showdown.parsePackedTeam
@@ -169,10 +170,8 @@ class PlayBattleViewModel(
     /** The side of the opponent, `p1` or `p2` */
     val opponentName: String? get() = mySide?.let { side -> state.players[if (side == "p1") "p2" else "p1"] }
 
-    /** The battle's format, from its room (battle-<format>-<number>), [Format.NONE] when the app doesn't know it */
-    val format: Format = roomId.removePrefix("battle-").substringBeforeLast('-').let { id ->
-        Format.entries.find { it.showdownId == id || it.showdownBo3Id == id }
-    } ?: Format.NONE
+    /** The battle's format, [Format.NONE] when the app doesn't know it */
+    val format: Format = formatOfRoom(roomId)
 
     /** The opponent's open team sheet, once both players accepted to show them */
     val opponentSheet: List<TeamSheetPokemon>?

@@ -2,6 +2,7 @@ package com.tambapps.pokemon.alakastats.infrastructure.showdown
 
 import arrow.core.left
 import arrow.core.right
+import com.tambapps.pokemon.alakastats.domain.model.Format
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -193,6 +194,17 @@ class ShowdownProtocolTest {
     fun givesThePublicIdOfARoom() {
         assertEquals("battle-gen9vgc2026regi-123", publicRoomId("battle-gen9vgc2026regi-123-abcpw"))
         assertEquals("battle-gen9vgc2026regi-123", publicRoomId("battle-gen9vgc2026regi-123"))
+    }
+
+    @Test
+    fun tellsTheFormatOfARoom() {
+        val format = Format.entries.first { it.showdownId != null }
+        assertEquals(format, formatOfRoom("battle-${format.showdownId}-123"))
+        assertEquals(format, formatOfRoom("battle-${format.showdownBo3Id}-123"))
+        // private from the start
+        assertEquals(format, formatOfRoom("battle-${format.showdownId}-123-abcpw"))
+        assertEquals(format, formatOfRoom("battle-${format.showdownBo3Id}-123-abcpw"))
+        assertEquals(Format.NONE, formatOfRoom("battle-gen1ou-123"))
     }
 
     @Test

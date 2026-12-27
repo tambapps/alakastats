@@ -3,6 +3,7 @@ package com.tambapps.pokemon.alakastats.infrastructure.showdown
 import arrow.core.Either
 import arrow.core.left
 import arrow.core.right
+import com.tambapps.pokemon.alakastats.domain.model.Format
 import io.ktor.http.decodeURLQueryComponent
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -138,6 +139,14 @@ fun isPrivateRoomId(roomId: String): Boolean = roomId.endsWith("pw")
 
 /** The id of a battle's room without the password it has when it's private */
 fun publicRoomId(roomId: String): String = if (isPrivateRoomId(roomId)) roomId.substringBeforeLast('-') else roomId
+
+/**
+ * The format of a battle, from its room (`battle-FORMAT-NUMBER`, then its password when it's private, which it is from
+ * the start when a player asked for it), [Format.NONE] when the app doesn't know it
+ */
+fun formatOfRoom(roomId: String): Format = publicRoomId(roomId).removePrefix("battle-").substringBeforeLast('-').let { id ->
+    Format.entries.find { it.showdownId == id || it.showdownBo3Id == id }
+} ?: Format.NONE
 
 /**
  * The new id of a room Showdown renamed, from its `|noinit|rename|NEWID|TITLE` line, which it sends to the old one:
