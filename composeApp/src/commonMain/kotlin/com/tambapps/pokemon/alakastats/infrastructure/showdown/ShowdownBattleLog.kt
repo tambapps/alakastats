@@ -91,7 +91,26 @@ data class TeamPokemon(
     val status: String get() = statusOf(condition)
 }
 
-data class BattleTimer(val isOn: Boolean, val secondsLeft: Int?, val message: String?, val secondsLeftIndex: Int = -1)
+data class BattleTimer(
+    val isOn: Boolean,
+    val secondsLeft: Int?,
+    val message: String?,
+    val secondsLeftIndex: Int = -1,
+    /** The seconds Showdown last told everyone each player has left for this turn, by the player's id */
+    val clocks: Map<String, PlayerClock> = emptyMap(),
+) {
+    /**
+     * The seconds the player has left for this turn, from the last line that said it: the one Showdown sends them with
+     * each request, or one for everyone, the only ones after a reconnection
+     */
+    fun clockOf(userName: String?): PlayerClock? = listOfNotNull(
+        secondsLeft?.let { PlayerClock(it, secondsLeftIndex) },
+        userName?.let { clocks[showdownId(it)] },
+    ).maxByOrNull { it.index }
+}
+
+/** The seconds a player has, with the index of the line that said it */
+data class PlayerClock(val seconds: Int, val index: Int)
 
 /**
  * The next game of a best-of set, once a game ended
@@ -413,14 +432,20 @@ fun readBattleLog(lines: List<String>): ShowdownBattleState {
             "-swapsideconditions" -> conditions = conditions.copy(
                 sides = mapOf("p1" to conditions.side("p2"), "p2" to conditions.side("p1"))
             )
-            "turn" -> state = state.copy(turn = parts.getOrNull(2)?.toIntOrNull() ?: state.turn)
+            "turn" -> state = state.copy(
+                turn = parts.getOrNull(2)?.toIntOrNull() ?: state.turn,
+                // what was said of the previous turn. The player's own seconds come with their request, before this line
+                timer = state.timer.copy(clocks = emptyMap()),
+            )
             "inactive" -> {
                 val message = line.removePrefix("|inactive|")
                 val seconds = SECONDS_LEFT.find(message)?.groupValues?.get(1)?.toIntOrNull()
-                state = state.copy(
-                    timer = if (seconds != null) BattleTimer(true, seconds, message, index)
-                    else state.timer.copy(isOn = true, message = message)
-                )
+                var timer = state.timer.copy(isOn = true, message = message)
+                if (seconds != null) timer = timer.copy(secondsLeft = seconds, secondsLeftIndex = index)
+                PLAYER_SECONDS_LEFT.find(message)?.destructured?.let { (player, left) ->
+                    timer = timer.copy(clocks = timer.clocks + (showdownId(player) to PlayerClock(left.toInt(), index)))
+                }
+                state = state.copy(timer = timer)
             }
             "inactiveoff" -> {
                 val message = line.removePrefix("|inactiveoff|")
@@ -556,6 +581,8 @@ private val APP_ONLY_PREFIXES = listOf(
 
 // what Showdown sends the player only at each request, e.g. "Time left: 45 sec this turn | 280 sec total"
 private val SECONDS_LEFT = Regex("^Time left: (\\d+) sec this turn")
+// what it tells everyone, e.g. "Alice has 30 seconds left.", "Alice reconnected and has 45 seconds left."
+private val PLAYER_SECONDS_LEFT = Regex("^(.+?)(?: reconnected and)? has (\\d+) seconds left(?: this turn)?\\.$")
 private val READY_COMMAND = Regex("value=\"([^\"]*/confirmready)\"")
 
 // `p2a: Nickname` -> p2a

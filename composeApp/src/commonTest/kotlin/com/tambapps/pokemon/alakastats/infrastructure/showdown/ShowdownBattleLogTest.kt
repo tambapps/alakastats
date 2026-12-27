@@ -91,6 +91,22 @@ class ShowdownBattleLogTest {
     }
 
     @Test
+    fun readsTheSecondsLeftSaidToEveryone() {
+        // joined again: the player's own seconds aren't said again
+        val rejoined = start + "|inactive|Tambapps reconnected and has 45 seconds left."
+        assertEquals(PlayerClock(45, start.size), readBattleLog(rejoined).timer.clockOf("Tambapps"))
+        assertNull(readBattleLog(rejoined).timer.clockOf("Opponent"))
+        // the last line said is the right one
+        val own = rejoined + "|inactive|Time left: 55 sec this turn | 280 sec total"
+        assertEquals(55, readBattleLog(own).timer.clockOf("Tambapps")?.seconds)
+        assertEquals(30, readBattleLog(own + "|inactive|Tambapps has 30 seconds left.").timer.clockOf("Tambapps")?.seconds)
+        assertEquals(20, readBattleLog(own + "|inactive|Tambapps has 20 seconds left this turn.").timer.clockOf("Tambapps")?.seconds)
+        // what was said of the previous turn no longer holds
+        assertNull(readBattleLog(rejoined + "|turn|2").timer.clockOf("Tambapps"))
+        assertEquals(55, readBattleLog(own + "|turn|2").timer.clockOf("Tambapps")?.seconds)
+    }
+
+    @Test
     fun readsTheEnd() {
         assertEquals("Opponent", readBattleLog(start + "|win|Opponent").winner)
         assertTrue(readBattleLog(start + "|tie").isEnded)

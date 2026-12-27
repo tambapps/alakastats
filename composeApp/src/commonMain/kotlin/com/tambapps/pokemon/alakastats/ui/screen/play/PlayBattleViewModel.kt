@@ -303,7 +303,8 @@ class PlayBattleViewModel(
             sentRequestIndex = -1
             standingRequestIndex = -1
         }
-        if (isRestart || newState.timer.secondsLeftIndex != previous.timer.secondsLeftIndex) startCountdown(newState.timer.secondsLeft)
+        val clock = newState.timer.clockOf(userName)
+        if (isRestart || clock != previous.timer.clockOf(userName)) startCountdown(clock?.seconds)
         if (isRestart || newState.requestIndex != previous.requestIndex) startRequest(newState.request)
         // joined again after a reconnection, the choice already made
         if (newState.isChoiceSent && (isRestart || !previous.isChoiceSent || newState.requestIndex != previous.requestIndex)) {
