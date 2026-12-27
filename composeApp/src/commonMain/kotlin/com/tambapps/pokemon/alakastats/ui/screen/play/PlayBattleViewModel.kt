@@ -197,10 +197,10 @@ class PlayBattleViewModel(
         )
     }
 
-    /** The sheet of the player's team: the one they searched with (nature included), else the open team sheet */
+    /** The sheet of the player's team: the one they searched this battle with (nature included), else the open team sheet */
     val mySheet: List<TeamSheetPokemon>
         get() = myTeamSheet.ifEmpty { mySide?.let { state.sheets[it] }.orEmpty() }
-    private val myTeamSheet = parsePackedTeam(client.searchedTeam)
+    private val myTeamSheet = parsePackedTeam(client.packedTeamOf(roomId))
 
     /** Whether the player made their choice and waits for the opponent, or for the battle to go on */
     val isWaiting: Boolean

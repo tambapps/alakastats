@@ -253,16 +253,16 @@ class ShowdownClient(
         return (botsCommand == null || send("", botsCommand)) && send("", "/utm $packedTeam") && send("", "/search $formatId")
     }
 
-    /**
-     * The team, packed, the user last searched a match with: the team of the battles that start, whose sheet the battle
-     * screen shows. Not kept between launches
-     */
-    var searchedTeam: String? = null
-        private set
-    // the app's team searched with, given to the battles starting
+    // the team, packed, and the app's team last searched with, given to the battles starting
+    private var searchedTeam: String? = null
     private var searchedTeamId: Uuid? = null
-    // the app's team each battle started with, by room. Not kept between launches
+    // the teams each battle started with, by room: another match may be searched with another team while it goes on.
+    // Not kept between launches
+    private var battleTeams = emptyMap<String, String>()
     private var battleTeamIds = emptyMap<String, Uuid>()
+
+    /** The team, packed, the battle is played with, whose sheet its screen shows. Null when unknown, as [teamIdOf] */
+    fun packedTeamOf(roomId: String): String? = battleTeams[roomId]
 
     /**
      * The app's team the battle was played with, the one searched with when it started (the games of a best-of set
@@ -583,6 +583,7 @@ class ShowdownClient(
             // a battle joined again goes on where it's shown
             if (message.roomId in roomsToRejoin) roomsToRejoin = roomsToRejoin - message.roomId
             else {
+                searchedTeam?.let { battleTeams = battleTeams + (message.roomId to it) }
                 searchedTeamId?.let { battleTeamIds = battleTeamIds + (message.roomId to it) }
                 _battleStarts.tryEmit(message.roomId)
             }
