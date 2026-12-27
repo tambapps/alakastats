@@ -413,6 +413,29 @@ class AppNavigationTest {
     }
 
     @Test
+    fun aBattleStartingOpensAboveTheLobby() {
+        fun stackAfter(vararg routes: AppRoute, isSearchedHere: Boolean): List<NavKey> {
+            val backStack = mutableListOf<NavKey>(*routes)
+            AppNavigator(backStack).openStartedBattle("battle-1", isSearchedHere)
+            return backStack
+        }
+        val battle = AppRoute.PlayBattle("battle-1")
+        val lobby = AppRoute.Play()
+        assertEquals(listOf<NavKey>(AppRoute.Home, lobby, battle), stackAfter(AppRoute.Home, lobby, isSearchedHere = true))
+        // searched elsewhere, e.g. on Showdown's website: only in the lobby
+        assertEquals(listOf<NavKey>(AppRoute.Home, lobby, battle), stackAfter(AppRoute.Home, lobby, isSearchedHere = false))
+        assertEquals(listOf<NavKey>(AppRoute.Home, AppRoute.Ladder), stackAfter(AppRoute.Home, AppRoute.Ladder, isSearchedHere = false))
+        // the lobby left meanwhile
+        assertEquals(
+            listOf<NavKey>(AppRoute.Home, AppRoute.Ladder, lobby, battle),
+            stackAfter(AppRoute.Home, AppRoute.Ladder, isSearchedHere = true),
+        )
+        // the battle's screen opens the next game itself
+        val previous = AppRoute.PlayBattle("battle-0")
+        assertEquals(listOf<NavKey>(lobby, previous), stackAfter(lobby, previous, isSearchedHere = true))
+    }
+
+    @Test
     fun anUnknownTeamGoesToTheHomeScreen() = runComposeUiTest {
         var backStack: List<NavKey> = emptyList()
         setContent {

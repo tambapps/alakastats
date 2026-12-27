@@ -222,6 +222,21 @@ class AppNavigator(private val backStack: MutableList<NavKey>) {
     fun replaceIfCurrent(current: AppRoute, route: AppRoute) {
         if (backStack.lastOrNull() == current) replace(route)
     }
+
+    /**
+     * Opens a battle that starts on Showdown: above the lobby, opened above the screen shown if it was left meanwhile,
+     * for that screen to be found again after them
+     * @param isSearchedHere whether the match was searched from the app: one searched elsewhere only opens in the lobby
+     */
+    fun openStartedBattle(roomId: String, isSearchedHere: Boolean) {
+        val shown = backStack.lastOrNull()
+        // a battle's screen opens the next game of its best-of set itself
+        if (shown is AppRoute.PlayBattle || shown !is AppRoute.Play && !isSearchedHere) return
+        Snapshot.withMutableSnapshot {
+            if (backStack.none { it is AppRoute.Play }) backStack.add(AppRoute.Play())
+            backStack.add(AppRoute.PlayBattle(roomId))
+        }
+    }
 }
 
 val LocalAppNavigator = staticCompositionLocalOf<AppNavigator> { error("No AppNavigator provided") }
@@ -247,6 +262,7 @@ fun AppNavDisplay(startRoutes: List<AppRoute>, backStackEffect: @Composable (Nav
     val backInterceptors = remember { BackInterceptors() }
     CompositionLocalProvider(LocalAppNavigator provides navigator, LocalBackInterceptors provides backInterceptors) {
         backStackEffect(backStack)
+        ShowdownMatchEffect(backStack, navigator)
         LaunchedEffect(navigator) {
             // the shortcut the app was opened with, at launch or while running
             AppShortcuts.pending.filterNotNull().collect { shortcut ->

@@ -23,7 +23,6 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
@@ -50,8 +49,6 @@ class PlayViewModel(
     val isSessionKept: Boolean get() = client.isSessionKept
     val search: StateFlow<ShowdownSearch> = client.search
     val battleRooms: StateFlow<List<String>> = client.battleRooms
-    /** The room of each battle starting, to open it */
-    val battleStarts: SharedFlow<String> = client.battleStarts
 
     var name by mutableStateOf("")
     var password by mutableStateOf("")

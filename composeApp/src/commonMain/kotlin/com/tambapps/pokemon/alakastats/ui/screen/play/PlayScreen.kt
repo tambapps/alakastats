@@ -65,18 +65,15 @@ import kotlin.uuid.Uuid
 /**
  * Playing on Pokémon Showdown from the app: the login to a Showdown account, kept between launches (not on the web,
  * see [ShowdownClient]), then the lobby,
- * looking for a match with one of the user's teams. A battle starting opens its screen
+ * looking for a match with one of the user's teams. A battle starting opens its screen, and leaving the lobby cancels
+ * the search, see [ShowdownMatchEffect]
  *
  * @param teamId the team to choose when the lobby opens, null for the last one chosen
  */
 @Composable
 fun PlayScreen(teamId: Uuid?) {
     val viewModel = koinViewModel<PlayViewModel>()
-    val navigator = LocalAppNavigator.current
     LaunchedEffect(teamId) { viewModel.open(teamId) }
-    LaunchedEffect(viewModel) {
-        viewModel.battleStarts.collect { navigator.push(AppRoute.PlayBattle(it)) }
-    }
     val status by viewModel.status.collectAsState()
     val isRestoringSession by viewModel.isRestoringSession.collectAsState()
     val isCompact = LocalIsCompact.current
