@@ -82,7 +82,8 @@ private val TEAMS_COLUMN_WIDTH = 260.dp
  * A battle on Showdown, full screen: Showdown's own field fed live with the battle's lines, and native buttons to
  * choose. The field is on top and the actions below: on a phone the log replaces the actions from its button, on a
  * wide screen it is beside the field, and the teams beside the actions (in a sheet otherwise). Going back before the
- * end forfeits, after asking, staying on the screen: it shows the end, from which the player leaves
+ * end forfeits, after asking, staying on the screen: it shows the end, from which the player leaves. Between two games
+ * of a best-of set too, for the next one not to start unseen
  * @param roomId the battle's room
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -127,9 +128,8 @@ fun PlayBattleScreen(roomId: String) {
         }
     }
 
-    val leave = { viewModel.leave(navigator::pop) }
-    val onBack = { if (viewModel.isOver) leave() else askForfeit = true }
-    InterceptBack(onBack)
+    val leave = { if (viewModel.mustForfeitToLeave) askForfeit = true else viewModel.leave(navigator::pop) }
+    InterceptBack(leave)
     // e.g. the battle ended while asking
     val canForfeit = viewModel.canForfeit
     LaunchedEffect(canForfeit) { if (!canForfeit) askForfeit = false }
@@ -139,11 +139,15 @@ fun PlayBattleScreen(roomId: String) {
         val isBetweenGames = viewModel.isOver
         AlertDialog(
             onDismissRequest = { askForfeit = false },
-            title = { Text("Forfeit?") },
+            title = { Text(if (isBetweenGames) "Leave the series?" else "Forfeit?") },
             text = {
+                val secondsLeft = viewModel.nextGameSecondsLeft
                 Text(
                     if (game == null) "Your opponent wins the battle."
-                    else if (isBetweenGames) "Your opponent wins the whole best-of-3, without playing the next game."
+                    else if (isBetweenGames) {
+                        val start = if (secondsLeft != null && secondsLeft > 0) "in ${secondsLeft}s" else "soon"
+                        "The next game starts $start. Leaving now forfeits the whole best-of-3."
+                    }
                     else "Your opponent wins game ${game.number}, or the whole best-of-3 if you forfeit the series."
                 )
             },
@@ -158,7 +162,7 @@ fun PlayBattleScreen(roomId: String) {
                     viewModel.forfeitSeries()
                 }) { Text("Forfeit series", color = MaterialTheme.colorScheme.error) }
             },
-            dismissButton = { TextButton(onClick = { askForfeit = false }) { Text("Keep playing") } },
+            dismissButton = { TextButton(onClick = { askForfeit = false }) { Text(if (isBetweenGames) "Stay" else "Keep playing") } },
         )
     }
 
@@ -182,7 +186,7 @@ fun PlayBattleScreen(roomId: String) {
         Column(Modifier.fillMaxSize()) {
             BattleTopBar(
                 viewModel,
-                onBack = onBack,
+                onBack = leave,
                 onForfeit = { askForfeit = true },
                 showLogButton = isCompact,
                 showLog = showLog,
