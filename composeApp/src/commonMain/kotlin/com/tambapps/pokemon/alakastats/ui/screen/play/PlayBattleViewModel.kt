@@ -608,10 +608,20 @@ class PlayBattleViewModel(
     /** The place of the battle in its best-of set, null when it's not in one */
     val bestOf: BestOfGame? get() = log?.lines?.let(::parseBestOfGame)
 
-    /** As [forfeit], the whole best-of set: no next game starts */
+    /** Whether there's something to forfeit: the battle, or its best-of set while waiting for the next game */
+    val canForfeit: Boolean get() = !isOver || state.nextGame != null && bestOf != null
+
+    /** Whether the player forfeited the best-of set, which the lines of the battle don't tell once it ended */
+    var isSeriesForfeited by mutableStateOf(false)
+        private set
+
+    /** As [forfeit], the whole best-of set, during a game or between two: no next game starts */
     fun forfeitSeries() {
         val set = bestOf?.setRoomId ?: return
-        viewModelScope.launch { if (!client.forfeitSeries(set)) error = "Couldn't forfeit the series: not connected to it" }
+        viewModelScope.launch {
+            if (client.forfeitSeries(set)) isSeriesForfeited = true
+            else error = "Couldn't forfeit the series: not connected to it"
+        }
     }
 
     /** Leaves the battle once it ended */

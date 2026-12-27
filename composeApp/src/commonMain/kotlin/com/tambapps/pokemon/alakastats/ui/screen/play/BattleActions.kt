@@ -125,6 +125,7 @@ private fun BattleEnd(viewModel: PlayBattleViewModel, onLeave: () -> Unit) {
         Text(title, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, color = color)
         BattleReplays(viewModel, Modifier.fillMaxWidth())
         val nextGame = state.nextGame
+        if (nextGame == null && viewModel.isSeriesForfeited) Text("You forfeited the series")
         if (nextGame != null) {
             if (nextGame.command != null) {
                 Button(onClick = viewModel::readyForNextGame) { Text("Ready for the next game") }

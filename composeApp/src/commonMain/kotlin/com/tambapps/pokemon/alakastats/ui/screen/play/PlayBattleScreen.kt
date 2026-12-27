@@ -128,19 +128,25 @@ fun PlayBattleScreen(roomId: String) {
     val leave = { viewModel.leave(navigator::pop) }
     val onBack = { if (viewModel.isOver) leave() else askForfeit = true }
     InterceptBack(onBack)
+    // e.g. the battle ended while asking
+    val canForfeit = viewModel.canForfeit
+    LaunchedEffect(canForfeit) { if (!canForfeit) askForfeit = false }
     if (askForfeit) {
         val game = remember { viewModel.bestOf }
+        // between two games of a best-of set, there's only the set to forfeit
+        val isBetweenGames = viewModel.isOver
         AlertDialog(
             onDismissRequest = { askForfeit = false },
             title = { Text("Forfeit?") },
             text = {
                 Text(
                     if (game == null) "Your opponent wins the battle."
+                    else if (isBetweenGames) "Your opponent wins the whole best-of-3, without playing the next game."
                     else "Your opponent wins game ${game.number}, or the whole best-of-3 if you forfeit the series."
                 )
             },
             confirmButton = {
-                TextButton(onClick = {
+                if (!isBetweenGames) TextButton(onClick = {
                     askForfeit = false
                     // staying on the screen, which shows the battle's end
                     viewModel.forfeit()
@@ -365,7 +371,7 @@ private fun BattleTopBar(
     Row(Modifier.fillMaxWidth().padding(end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         BackIconButton(onClick = onBack)
         // apart from the buttons used during a turn
-        if (!viewModel.isOver) TextButton(onClick = onForfeit) { Text("Forfeit", color = MaterialTheme.colorScheme.error) }
+        if (viewModel.canForfeit) TextButton(onClick = onForfeit) { Text("Forfeit", color = MaterialTheme.colorScheme.error) }
         Spacer(Modifier.weight(1f))
         // the opponent's whole open team sheet at once, rather than a Pokémon at a time
         if (viewModel.opponentSheet != null) TextButton(onClick = onShowOts) { Text("OTS") }
