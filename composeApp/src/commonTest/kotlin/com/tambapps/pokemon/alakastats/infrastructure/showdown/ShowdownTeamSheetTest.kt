@@ -34,4 +34,14 @@ class ShowdownTeamSheetTest {
         assertNull(sheet.sheetOf("Garchomp"))
         assertTrue(parsePackedTeam(null).isEmpty())
     }
+
+    @Test
+    fun findsTheSheetOfAFormeWithANickname() {
+        val sheet = parsePackedTeam("Washy|RotomWash|Leftovers|Levitate|HydroPump|Calm|||||50|]Flo|FloetteEternal|Floettite|FlowerVeil|Moonblast|Timid|||||50|")
+        assertEquals("Calm", sheet.sheetOf("Rotom-Wash")?.nature)
+        assertNull(sheet.sheetOf("Rotom-Heat"))
+        assertEquals("Timid", sheet.sheetOf("Floette-Eternal")?.nature)
+        assertEquals("Timid", sheet.sheetOf("Floette-Mega")?.nature)
+        assertNull(sheet.sheetOf("Charizard-Mega-Y"))
+    }
 }

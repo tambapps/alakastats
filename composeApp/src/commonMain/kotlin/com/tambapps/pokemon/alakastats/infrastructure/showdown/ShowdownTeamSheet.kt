@@ -45,9 +45,16 @@ fun TeamSheetPokemon.withNamesOf(pokedex: Pokedex) = copy(
     moves = moves.map { pokedex.nameOf(MoveName(it)).value },
 )
 
-/** The sheet of a Pokémon seen in battle, whose species may be its Mega Evolution or its forme hidden at team preview */
+/**
+ * The sheet of a Pokémon seen in battle, whose species may be its Mega Evolution or its forme hidden at team preview.
+ * The sheet's species has no punctuation when the Pokémon has a nickname (RotomWash)
+ */
 fun List<TeamSheetPokemon>.sheetOf(species: String): TeamSheetPokemon? =
-    find { it.species == species } ?: find { isSameSpecies(it.species, species) || isSameSpecies(species, it.species) }
+    find { showdownId(it.species) == showdownId(species) }
+        ?: find { isSameSpecies(it.species, species) || isSameSpecies(species, it.species) }
+        // the Mega of a forme doesn't always have its name: Floette-Eternal's is Floette-Mega
+        ?: species.substringBefore("-Mega", "").ifEmpty { null }
+            ?.let { base -> find { showdownId(it.species).startsWith(showdownId(base)) } }
 
 // the packed names lose their spaces and punctuation, not their capitals: SitrusBerry, FakeOut. Not always the right
 // name (WillOWisp, GoodasGold), which only the Pokédex tells: see withNamesOf
