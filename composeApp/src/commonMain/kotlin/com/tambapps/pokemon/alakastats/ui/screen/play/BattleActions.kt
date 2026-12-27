@@ -129,6 +129,17 @@ private fun BattleEnd(viewModel: PlayBattleViewModel, onLeave: () -> Unit) {
             if (nextGame.command != null) {
                 Button(onClick = viewModel::readyForNextGame) { Text("Ready for the next game") }
             } else Waiting("Waiting for the opponent to be ready…", Modifier.fillMaxWidth(), showsProgress = false)
+            // ready or not
+            val secondsLeft = viewModel.nextGameSecondsLeft
+            Text(
+                when {
+                    secondsLeft == null -> "The next game soon starts on its own"
+                    secondsLeft > 0 -> "The next game starts on its own in ${secondsLeft}s"
+                    else -> "The next game is about to start"
+                },
+                style = MaterialTheme.typography.bodyMedium,
+                textAlign = TextAlign.Center,
+            )
         }
         OutlinedButton(onClick = onLeave) { Text("Back to the lobby") }
     }

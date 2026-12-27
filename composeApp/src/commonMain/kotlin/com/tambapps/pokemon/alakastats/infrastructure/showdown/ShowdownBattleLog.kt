@@ -169,6 +169,8 @@ data class ShowdownBattleState(
     val winner: String? = null,
     val isTie: Boolean = false,
     val nextGame: NextGamePrompt? = null,
+    /** The seconds before the next game of a best-of set starts, ready or not, when Showdown last said it */
+    val nextGameClock: PlayerClock? = null,
     val title: String? = null,
     /** The weather, terrains and other conditions of the field and of each side */
     val conditions: FieldState = FieldState(),
@@ -489,6 +491,12 @@ fun readBattleLog(lines: List<String>): ShowdownBattleState {
                 NO_LONGER_WANTS_TIMER.find(message)?.destructured?.let { (player) ->
                     timer = timer.copy(requesters = timer.requesters - showdownId(player))
                 }
+                // between two games, only said of those who aren't ready, the time being the same for both
+                SECONDS_TO_CONFIRM.find(message)?.destructured?.let { (player, left) ->
+                    state = state.copy(nextGameClock = PlayerClock(left.toInt(), index))
+                    // back, which Showdown doesn't say once the game ended: they'd have the time to reconnect instead
+                    timer = timer.copy(disconnections = timer.disconnections - showdownId(player))
+                }
                 state = state.copy(timer = timer)
             }
             "inactiveoff" -> {
@@ -641,6 +649,7 @@ private val RECONNECTED = Regex("^(.+?) reconnected(?: and has .+)?\\.$")
 private val REQUESTED_BY = Regex("\\(requested by (.+)\\)$")
 private val ALSO_WANTS_TIMER = Regex("^(.+) also wants the timer to be on\\.$")
 private val NO_LONGER_WANTS_TIMER = Regex("^(.+?) no longer wants the timer on")
+private val SECONDS_TO_CONFIRM = Regex("^(.+?) has (\\d+) seconds? to confirm battle start!$")
 private val READY_COMMAND = Regex("value=\"([^\"]*/confirmready)\"")
 
 // `p2a: Nickname` -> p2a

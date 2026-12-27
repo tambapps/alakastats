@@ -127,6 +127,19 @@ class ShowdownBattleLogTest {
     }
 
     @Test
+    fun readsTheTimeBeforeTheNextGame() {
+        val ended = start + listOf("|inactive|Opponent disconnected and has a minute to reconnect!", "|win|Tambapps")
+        assertNull(readBattleLog(ended).nextGameClock)
+        val asked = readBattleLog(ended + "|inactive|Opponent has 30 seconds to confirm battle start!")
+        assertEquals(PlayerClock(30, ended.size), asked.nextGameClock)
+        // they're back
+        assertEquals(emptyMap(), asked.timer.disconnections)
+        val away = readBattleLog(ended + "|inactive|Opponent has 20 seconds to reconnect!")
+        assertNull(away.nextGameClock)
+        assertEquals(mapOf<String, Int?>("opponent" to 20), away.timer.disconnections)
+    }
+
+    @Test
     fun followsTheDisconnections() {
         fun disconnections(vararg messages: String) =
             readBattleLog(start + messages.map { "|inactive|$it" }).timer.disconnections

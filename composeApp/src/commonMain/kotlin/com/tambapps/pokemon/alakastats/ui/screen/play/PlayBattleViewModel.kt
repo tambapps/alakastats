@@ -261,6 +261,26 @@ class PlayBattleViewModel(
         }
     }
 
+    /**
+     * The seconds before the next game of the best-of set starts on its own, counted down, null when not known: the
+     * battle was opened or joined again since the last one ended, until Showdown says it, every 10 seconds
+     */
+    var nextGameSecondsLeft by mutableStateOf<Int?>(null)
+        private set
+    private var nextGameCountdown: Job? = null
+
+    private fun startNextGameCountdown(seconds: Int?) {
+        nextGameCountdown?.cancel()
+        nextGameSecondsLeft = seconds
+        if (seconds == null) return
+        nextGameCountdown = viewModelScope.launch {
+            for (left in seconds - 1 downTo 0) {
+                delay(1000)
+                nextGameSecondsLeft = left
+            }
+        }
+    }
+
     /** Whether the player won, once the battle ended. Null for a tie */
     val hasWon: Boolean?
         get() = state.winner?.let { winner -> userName != null && showdownId(winner) == showdownId(userName!!) }
@@ -318,6 +338,13 @@ class PlayBattleViewModel(
         }
         val clock = newState.timer.clockOf(userName)
         if (isRestart || clock != previous.timer.clockOf(userName)) startCountdown(clock?.seconds)
+        when {
+            // how long ago the lines were received isn't known
+            isRestart -> startNextGameCountdown(null)
+            newState.nextGameClock != previous.nextGameClock -> startNextGameCountdown(newState.nextGameClock?.seconds)
+            // Showdown then asks whether the players are ready, if there's a next game
+            newState.isEnded && !previous.isEnded -> startNextGameCountdown(NEXT_GAME_SECONDS)
+        }
         if (isRestart || newState.requestIndex != previous.requestIndex) startRequest(newState.request)
         // joined again after a reconnection, the choice already made
         if (newState.isChoiceSent && (isRestart || !previous.isChoiceSent || newState.requestIndex != previous.requestIndex)) {
@@ -608,5 +635,7 @@ class PlayBattleViewModel(
     private companion object {
         const val NOT_CONNECTED = "Not connected to Showdown"
         const val SHORT_TIME_SECONDS = 10
+        // Showdown's BEST_OF_IN_BETWEEN_TIME (server/room-battle-bestof.ts)
+        const val NEXT_GAME_SECONDS = 40
     }
 }
