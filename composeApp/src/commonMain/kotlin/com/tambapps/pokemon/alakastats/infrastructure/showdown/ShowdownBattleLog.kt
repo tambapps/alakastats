@@ -150,6 +150,7 @@ fun readBattleLog(lines: List<String>): ShowdownBattleState {
     val field = mutableMapOf<String, FieldPokemon>()
     val players = mutableMapOf<String, String>()
     val teams = mutableMapOf<String, MutableList<TeamPokemon>>()
+    val stays = mutableMapOf<String, FieldStay>()
     // updates the team member of a Pokémon's ident (p1a: Name, or p1: Name off the field)
     fun updateMember(ident: String?, update: (TeamPokemon) -> TeamPokemon) {
         if (ident == null || !ident.contains(": ")) return
@@ -184,6 +185,7 @@ fun readBattleLog(lines: List<String>): ShowdownBattleState {
             "move" -> if (parts.none { it.startsWith("[from]") }) {
                 val move = parts.getOrNull(3)?.trim()?.ifEmpty { null } ?: continue
                 updateMember(parts[2]) { if (move in it.moves) it else it.copy(moves = it.moves + move) }
+                stays[position(parts[2])]?.moves?.add(move)
             }
             "-item" -> {
                 val item = parts.getOrNull(3)?.trim()?.ifEmpty { null } ?: continue
@@ -225,7 +227,7 @@ fun readBattleLog(lines: List<String>): ShowdownBattleState {
                 if (side != null && !name.isNullOrEmpty()) players[side] = name
             }
             "title" -> state = state.copy(title = line.removePrefix("|title|"))
-            "switch", "drag", "replace" -> {
+            "switch", "drag" -> {
                 val position = position(parts.getOrNull(2)) ?: continue
                 val species = parts.getOrNull(3).orEmpty().substringBefore(',').trim()
                 val name = name(parts[2])
@@ -242,13 +244,48 @@ fun readBattleLog(lines: List<String>): ShowdownBattleState {
                         else -> emptySet()
                     },
                 )
-                // its team member: by its name once sent out, by its species from team preview the first time
                 val team = teams.getOrPut(position.take(2)) { mutableListOf() }
-                val memberIndex = team.indexOfFirst { it.name == name }.takeIf { it >= 0 }
-                    ?: team.indexOfFirst { it.name == null && isSameSpecies(it.species, species) }
+                val memberIndex = team.memberIndexOf(name, species)
+                stays[position] = FieldStay(before = team.getOrNull(memberIndex))
                 val member = (team.getOrNull(memberIndex) ?: TeamPokemon(species))
                     .copy(name = name, species = species, isRevealed = true)
                     .let { if (condition != null) it.copy(condition = condition) else it }
+                if (memberIndex >= 0) team[memberIndex] = member else team.add(member)
+            }
+            // the end of an Illusion: what happened to the imitated Pokémon since it came in happened to this one, which
+            // was on the field all along
+            "replace" -> {
+                val position = position(parts.getOrNull(2)) ?: continue
+                val species = parts.getOrNull(3).orEmpty().substringBefore(',').trim()
+                val name = name(parts[2])
+                val side = position.take(2)
+                val disguise = field[position]
+                field[position] = disguise?.copy(name = name, species = species) ?: FieldPokemon(name, species)
+                val team = teams.getOrPut(side) { mutableListOf() }
+                val stay = stays[position]
+                val disguisedIndex = team.indexOfFirst { disguise != null && it.name == disguise.name }
+                val seen = team.getOrNull(disguisedIndex)
+                // the imitated Pokémon as it was, unless it is really on the field too: the battle's lines name both the same
+                val isReallyOnField = field.any { (other, pokemon) ->
+                    other != position && other.startsWith(side) && pokemon.name == disguise?.name
+                }
+                if (stay != null && seen != null && !isReallyOnField) {
+                    if (stay.before != null) team[disguisedIndex] = stay.before else team.removeAt(disguisedIndex)
+                }
+                val memberIndex = team.memberIndexOf(name, species)
+                val member = (team.getOrNull(memberIndex) ?: TeamPokemon(species)).let {
+                    val revealedItem = seen != null && (seen.item != stay?.before?.item || seen.isItemUsed != stay?.before?.isItemUsed)
+                    it.copy(
+                        name = name,
+                        species = species,
+                        isRevealed = true,
+                        condition = seen?.condition ?: it.condition,
+                        moves = (it.moves + stay?.moves.orEmpty()).distinct(),
+                        item = if (revealedItem) seen.item else it.item,
+                        isItemUsed = if (revealedItem) seen.isItemUsed else it.isItemUsed,
+                        ability = "Illusion",
+                    )
+                }
                 if (memberIndex >= 0) team[memberIndex] = member else team.add(member)
             }
             "detailschange", "-formechange" -> {
@@ -273,6 +310,10 @@ fun readBattleLog(lines: List<String>): ShowdownBattleState {
                     val replaced = field[other]
                     if (moved != null) field[other] = moved else field.remove(other)
                     if (replaced != null) field[position] = replaced else field.remove(position)
+                    val movedStay = stays[position]
+                    val replacedStay = stays[other]
+                    if (movedStay != null) stays[other] = movedStay else stays.remove(other)
+                    if (replacedStay != null) stays[position] = replacedStay else stays.remove(position)
                 }
             }
             "-boost", "-unboost" -> {
@@ -409,6 +450,18 @@ fun readBattleLog(lines: List<String>): ShowdownBattleState {
     }
     return state.copy(field = field, players = players, teams = teamsWithActive, sheets = sheets, conditions = conditions)
 }
+
+/**
+ * A Pokémon's stay on the field since it came in, for an Illusion to give it back to the Pokémon it really was
+ * @property before the team member as it was before it, null for one team preview didn't show
+ * @property moves the moves used during it
+ */
+private class FieldStay(val before: TeamPokemon?, val moves: MutableSet<String> = mutableSetOf())
+
+// a Pokémon's team member: by its name once sent out, by its species from team preview the first time, -1 for none
+private fun List<TeamPokemon>.memberIndexOf(name: String, species: String): Int =
+    indexOfFirst { it.name == name }.takeIf { it >= 0 }
+        ?: indexOfFirst { it.name == null && isSameSpecies(it.species, species) }
 
 private const val SPIKES = "Spikes"
 private const val MAX_SPIKES_LAYERS = 3

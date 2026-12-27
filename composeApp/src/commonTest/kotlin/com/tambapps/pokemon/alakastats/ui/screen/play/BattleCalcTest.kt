@@ -156,6 +156,27 @@ class BattleCalcTest {
     }
 
     @Test
+    fun forgetsWhatAnIllusionRevealed() {
+        val calc = battleCalc()
+        // without the open team sheet, only what the battle reveals
+        val disguised = lines.filterNot { it.startsWith("|showteam|") } + listOf(
+            "|switch|p2a: Rillaboom|Rillaboom, L50, F|100/100",
+            "|move|p2a: Rillaboom|Night Daze|p1a: Incineroar",
+            "|-damage|p2a: Rillaboom|90/100|[from] item: Life Orb",
+        )
+        val rillaboom = calc.foeAt("Rillaboom")!!
+        calc.update(readBattleLog(disguised), mySide = "p1", opponentName = "Opponent")
+        assertEquals("Life Orb", rillaboom.state.item)
+        assertTrue("Night Daze" in rillaboom.state.moves)
+        calc.update(readBattleLog(disguised + "|replace|p2a: Zoroark|Zoroark, L50, M"), mySide = "p1", opponentName = "Opponent")
+        assertEquals("Assault Vest", rillaboom.state.item)
+        assertFalse("Night Daze" in rillaboom.state.moves)
+        val zoroark = calc.foeAt("Zoroark")!!
+        assertEquals("Life Orb", zoroark.state.item)
+        assertEquals(90, zoroark.state.currentHpPercent)
+    }
+
+    @Test
     fun tellsTheAbilityOfAMega() {
         assertEquals("Drought", megaAbilityOf("Charizard-Mega-Y"))
         assertEquals("Tough Claws", megaAbilityOf("Charizard-Mega-X"))

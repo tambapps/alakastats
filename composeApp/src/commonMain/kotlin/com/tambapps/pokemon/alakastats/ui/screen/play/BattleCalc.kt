@@ -409,7 +409,13 @@ class BattleCalc(private val memory: BattleCalcMemory) {
         val battleSpecies = onField?.species ?: pokemon.species.removeSuffix("-*")
         calcPokemon.species = battleSpecies
         calcPokemon.knownNature = sheet?.nature?.let { name -> Nature.entries.find { it.name.equals(name, ignoreCase = true) } }
-        if (!calcPokemon.isFilled) {
+        // what it revealed was an Illusion's: filled again without it
+        val isDisproved = calcPokemon.applied?.let { applied ->
+            applied.item != null && pokemon.item == null && sheet?.item == null ||
+                applied.ability != null && pokemon.ability == null && sheet?.ability == null ||
+                applied.moves != null && pokemon.moves.isEmpty() && sheet?.moves.isNullOrEmpty()
+        } == true
+        if (!calcPokemon.isFilled || isDisproved) {
             fillFoe(calcPokemon, sheet, memory.spreadOf(opponentName, calcPokemon.baseSpecies))
         }
         val item = when {

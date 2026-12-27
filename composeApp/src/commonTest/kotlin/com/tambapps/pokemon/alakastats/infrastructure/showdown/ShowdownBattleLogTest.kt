@@ -262,6 +262,61 @@ class ShowdownBattleLogTest {
     }
 
     @Test
+    fun givesWhatAnIllusionDidToThePokemonItWas() {
+        val withZoroark = preview.flatMap { if ("Kangaskhan" in it) listOf(it, "|poke|p2|Zoroark-Hisui, L50, M|item") else listOf(it) }
+        val state = readBattleLog(
+            withZoroark + listOf(
+                "|move|p2a: Rillaboom|Fake Out|p1a: Incineroar",
+                "|-damage|p2a: Rillaboom|80/100",
+                "|switch|p2a: Amoonguss|Amoonguss, L50, F|100/100",
+                // Zoroark as Rillaboom
+                "|switch|p2a: Rillaboom|Rillaboom, L50, F|100/100",
+                "|move|p2a: Rillaboom|Nasty Plot|p2a: Rillaboom",
+                "|-boost|p2a: Rillaboom|spa|2",
+                "|-damage|p2a: Rillaboom|90/100|[from] item: Life Orb",
+                "|-damage|p2a: Rillaboom|30/100",
+                "|replace|p2a: Zoro|Zoroark-Hisui, L50, M",
+                "|-end|p2a: Zoro|Illusion",
+            )
+        )
+        val team = state.teams.getValue("p2")
+        val rillaboom = team[0]
+        assertEquals(0.8f, rillaboom.hpFraction)
+        assertEquals(listOf("Fake Out"), rillaboom.moves)
+        assertNull(rillaboom.item)
+        assertFalse(rillaboom.isActive)
+        val zoroark = team[4]
+        assertEquals("Zoro", zoroark.name)
+        assertEquals(0.3f, zoroark.hpFraction)
+        assertEquals(listOf("Nasty Plot"), zoroark.moves)
+        assertEquals("Life Orb", zoroark.item)
+        assertEquals("Illusion", zoroark.ability)
+        assertTrue(zoroark.isActive)
+        assertEquals(5, team.size)
+        // it didn't leave the field
+        assertEquals(2, state.field["p2a"]?.boost("spa"))
+        assertEquals("Zoroark-Hisui", state.field["p2a"]?.species)
+    }
+
+    @Test
+    fun aPokemonOnlyImitatedWasNotSentOut() {
+        val state = readBattleLog(
+            preview + listOf(
+                "|switch|p2a: Kanga|Kangaskhan, L50, F|100/100",
+                "|-damage|p2a: Kanga|50/100",
+                "|replace|p2a: Zoroark|Zoroark, L50, M",
+            )
+        )
+        val team = state.teams.getValue("p2")
+        val kangaskhan = team[3]
+        assertFalse(kangaskhan.isRevealed)
+        assertNull(kangaskhan.name)
+        assertEquals(1f, kangaskhan.hpFraction)
+        assertEquals("Zoroark", team[4].name)
+        assertEquals(0.5f, team[4].hpFraction)
+    }
+
+    @Test
     fun readsTheOpenTeamSheets() {
         val state = readBattleLog(preview + "|showteam|p2|Rillaboom||MiracleSeed|GrassySurge|FakeOut,GrassyGlide||||||50|")
         assertEquals(listOf("Fake Out", "Grassy Glide"), state.sheets.getValue("p2").single().moves)
