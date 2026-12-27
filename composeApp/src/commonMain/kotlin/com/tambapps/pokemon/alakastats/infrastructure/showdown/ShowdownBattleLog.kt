@@ -162,11 +162,12 @@ fun readBattleLog(lines: List<String>): ShowdownBattleState {
     for ((index, line) in lines.withIndex()) {
         if (!line.startsWith('|')) continue
         val parts = line.split('|')
-        // an item or an ability revealed by its effect: the Pokémon's of [of], else the one the line is about
-        // (not for |-ability|, whose [of] is the Pokémon Trace copied)
-        val owner = parts.firstOrNull { it.startsWith("[of] ") }?.removePrefix("[of] ") ?: parts.getOrNull(2)
+        // an item or an ability revealed by its effect: see effectOwner (not for |-ability|, whose [of] is the Pokémon
+        // Trace copied, nor |-enditem|, which Pickpocket's victim says)
+        val of = parts.firstOrNull { it.startsWith("[of] ") }?.removePrefix("[of] ")
         val from = parts.firstOrNull { it.startsWith("[from]") }?.removePrefix("[from]")?.trim()
-        if (from != null && parts.getOrNull(1) != "-ability") {
+        if (from != null && parts.getOrNull(1) !in setOf("-ability", "-enditem")) {
+            val owner = effectOwner(parts[1], from, subject = parts.getOrNull(2), of = of)
             if (from.startsWith("item: ")) {
                 val item = from.removePrefix("item: ")
                 // a berry heals once eaten: its effect doesn't give it back
@@ -187,6 +188,8 @@ fun readBattleLog(lines: List<String>): ShowdownBattleState {
             "-item" -> {
                 val item = parts.getOrNull(3)?.trim()?.ifEmpty { null } ?: continue
                 updateMember(parts[2]) { it.copy(item = item, isItemUsed = false) }
+                // Magician says nothing of its victim, which no longer has it
+                if (from in STEALING_ABILITIES) updateMember(of) { it.copy(item = item, isItemUsed = true) }
             }
             "-enditem" -> {
                 val item = parts.getOrNull(3)?.trim()?.ifEmpty { null } ?: continue
@@ -391,7 +394,22 @@ private fun FieldPokemon.withBoost(stat: String, stage: Int): FieldPokemon {
     return copy(boosts = if (clamped == 0) boosts - stat else boosts + (stat to clamped))
 }
 
-// an effect's name without its kind: `move: Light Screen` -> Light Screen, `ability: Flash Fire` -> Flash Fire
+private val STEALING_ABILITIES = setOf("ability: Magician", "ability: Pickpocket")
+
+/**
+ * The Pokémon whose item or ability [from] is, in a line about [subject]: [of] in general (Rocky Helmet's damage,
+ * Drought's sun), but the subject itself when it heals (Water Absorb, Shell Bell, whose [of] is the other Pokémon of
+ * the attack) or gets an item (Magician, Pickpocket, whose [of] is the victim)
+ */
+private fun effectOwner(line: String, from: String, subject: String?, of: String?): String? = when (line) {
+    // healed by its ally's
+    "-heal" -> if (from == "ability: Hospitality") of ?: subject else subject
+    // the item Frisk shows is the subject's, Frisk isn't
+    "-item" -> if (from == "ability: Frisk") of ?: subject else subject
+    else -> of ?: subject
+}
+
+// an effect's name without its kind:`move: Light Screen` -> Light Screen, `ability: Flash Fire` -> Flash Fire
 private fun effectName(effect: String?): String? =
     effect?.trim()?.substringAfter(": ")?.trim()?.ifEmpty { null }
 

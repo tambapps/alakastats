@@ -215,6 +215,53 @@ class ShowdownBattleLogTest {
     }
 
     @Test
+    fun aStolenItemChangesHands() {
+        val magician = readBattleLog(
+            preview + "|-item|p2a: Rillaboom|Leftovers|[from] ability: Magician|[of] p1a: Incineroar"
+        )
+        val thief = magician.teams.getValue("p2")[0]
+        assertEquals("Magician", thief.ability)
+        assertEquals("Leftovers", thief.item)
+        assertFalse(thief.isItemUsed)
+        val victim = magician.teams.getValue("p1")[0]
+        assertNull(victim.ability)
+        assertEquals("Leftovers", victim.item)
+        assertTrue(victim.isItemUsed)
+
+        val pickpocket = readBattleLog(
+            preview + listOf(
+                "|-enditem|p1a: Incineroar|Leftovers|[silent]|[from] ability: Pickpocket|[of] p1a: Incineroar",
+                "|-item|p2a: Rillaboom|Leftovers|[from] ability: Pickpocket|[of] p1a: Incineroar",
+            )
+        )
+        assertEquals("Pickpocket", pickpocket.teams.getValue("p2")[0].ability)
+        assertNull(pickpocket.teams.getValue("p1")[0].ability)
+        assertTrue(pickpocket.teams.getValue("p1")[0].isItemUsed)
+    }
+
+    @Test
+    fun tellsWhoseAbilityOrItemAnEffectIs() {
+        val state = readBattleLog(
+            preview + listOf(
+                "|-heal|p2a: Rillaboom|100/100|[from] ability: Water Absorb|[of] p1a: Incineroar",
+                "|-heal|p1b: Zard|153/153|[from] item: Shell Bell|[of] p2b: Urshifu",
+                "|-item|p2b: Urshifu|Choice Band|[from] ability: Frisk|[of] p1a: Incineroar",
+            )
+        )
+        val (incineroar, zard) = state.teams.getValue("p1")
+        val (rillaboom, _, urshifu) = state.teams.getValue("p2")
+        assertEquals("Water Absorb", rillaboom.ability)
+        assertEquals("Shell Bell", zard.item)
+        assertEquals("Frisk", incineroar.ability)
+        assertNull(urshifu.ability)
+        assertEquals("Choice Band", urshifu.item)
+        // healed by its ally
+        val healed = readBattleLog(preview + "|-heal|p2a: Rillaboom|100/100|[from] ability: Hospitality|[of] p2b: Urshifu")
+        assertNull(healed.teams.getValue("p2")[0].ability)
+        assertEquals("Hospitality", healed.teams.getValue("p2")[2].ability)
+    }
+
+    @Test
     fun readsTheOpenTeamSheets() {
         val state = readBattleLog(preview + "|showteam|p2|Rillaboom||MiracleSeed|GrassySurge|FakeOut,GrassyGlide||||||50|")
         assertEquals(listOf("Fake Out", "Grassy Glide"), state.sheets.getValue("p2").single().moves)
