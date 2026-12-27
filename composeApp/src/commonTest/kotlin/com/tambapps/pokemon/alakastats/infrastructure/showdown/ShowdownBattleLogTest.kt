@@ -107,6 +107,26 @@ class ShowdownBattleLogTest {
     }
 
     @Test
+    fun tellsWhyTheTimerStaysOn() {
+        fun timer(vararg lines: String) = readBattleLog(start + lines).timer
+        val on = "|inactive|Battle timer is ON: inactive players will automatically lose when time's up."
+        assertNull(timer("$on (requested by Tambapps)").whyStaysOn("Tambapps"))
+        val opponentWants = "The timer stays on until your opponent turns it off too"
+        assertEquals(opponentWants, timer("$on (requested by Opponent)").whyStaysOn("Tambapps"))
+        val both = arrayOf("$on (requested by Tambapps)", "|inactive|Opponent also wants the timer to be on.")
+        assertEquals(opponentWants, timer(*both).whyStaysOn("Tambapps"))
+        val opponentGaveUp = "|inactive|Opponent no longer wants the timer on, but the timer is staying on because tambapps still does."
+        assertNull(timer(*both, opponentGaveUp).whyStaysOn("Tambapps"))
+        // turned on by Showdown
+        assertEquals("The timer can't be turned off: Showdown turned it on for this battle", timer(on).whyStaysOn("Tambapps"))
+        assertNull(timer(on, "|inactiveoff|Battle timer is now OFF.").whyStaysOn("Tambapps"))
+
+        val refused = timer("|inactiveoff|The timer can't be re-enabled so soon after disabling it (5 seconds remaining).")
+        assertEquals(start.size, refused.refusalIndex)
+        assertFalse(refused.isOn)
+    }
+
+    @Test
     fun followsTheDisconnections() {
         fun disconnections(vararg messages: String) =
             readBattleLog(start + messages.map { "|inactive|$it" }).timer.disconnections

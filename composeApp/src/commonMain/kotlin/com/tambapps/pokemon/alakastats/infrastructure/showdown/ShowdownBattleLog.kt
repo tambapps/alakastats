@@ -103,6 +103,10 @@ data class BattleTimer(
      * didn't. It only tells them while the timer is on
      */
     val disconnections: Map<String, Int?> = emptyMap(),
+    /** The ids of the players who want the timer on, [SHOWDOWN_REQUESTER] for Showdown itself: it's off once none does */
+    val requesters: Set<String> = emptySet(),
+    /** The index of the last line refusing to turn the timer on, which [message] then is, -1 for none */
+    val refusalIndex: Int = -1,
 ) {
     /**
      * The seconds the player has left for this turn, from the last line that said it: the one Showdown sends them with
@@ -112,6 +116,21 @@ data class BattleTimer(
         secondsLeft?.let { PlayerClock(it, secondsLeftIndex) },
         userName?.let { clocks[showdownId(it)] },
     ).maxByOrNull { it.index }
+
+    /** Why the timer stays on when the player asks to turn it off, null when it doesn't */
+    fun whyStaysOn(userName: String?): String? {
+        val others = requesters - userName?.let(::showdownId).orEmpty()
+        return when {
+            SHOWDOWN_REQUESTER in others -> "The timer can't be turned off: Showdown turned it on for this battle"
+            others.isNotEmpty() -> "The timer stays on until your opponent turns it off too"
+            else -> null
+        }
+    }
+
+    companion object {
+        /** No player's id: the timer Showdown turns on by itself, as in some best-of sets */
+        const val SHOWDOWN_REQUESTER = "~"
+    }
 }
 
 /** The seconds a player has, with the index of the line that said it */
@@ -460,13 +479,27 @@ fun readBattleLog(lines: List<String>): ShowdownBattleState {
                 RECONNECTED.find(message)?.destructured?.let { (player) ->
                     timer = timer.copy(disconnections = timer.disconnections - showdownId(player))
                 }
+                if (message.startsWith("Battle timer is ON")) {
+                    val requester = REQUESTED_BY.find(message)?.groupValues?.get(1)?.let(::showdownId)
+                    timer = timer.copy(requesters = setOf(requester ?: BattleTimer.SHOWDOWN_REQUESTER))
+                }
+                ALSO_WANTS_TIMER.find(message)?.destructured?.let { (player) ->
+                    timer = timer.copy(requesters = timer.requesters + showdownId(player))
+                }
+                NO_LONGER_WANTS_TIMER.find(message)?.destructured?.let { (player) ->
+                    timer = timer.copy(requesters = timer.requesters - showdownId(player))
+                }
                 state = state.copy(timer = timer)
             }
             "inactiveoff" -> {
                 val message = line.removePrefix("|inactiveoff|")
                 // also how Showdown refuses to turn it on, which leaves it as it is
                 val isOff = message.startsWith("Battle timer is now OFF")
-                state = state.copy(timer = if (isOff) BattleTimer(false, null, message) else state.timer.copy(message = message))
+                val isRefusal = message.startsWith("The timer can't be")
+                state = state.copy(
+                    timer = if (isOff) BattleTimer(false, null, message)
+                    else state.timer.copy(message = message, refusalIndex = if (isRefusal) index else state.timer.refusalIndex)
+                )
             }
             "error" -> state = state.copy(lastError = line.removePrefix("|error|"), lastErrorIndex = index)
             "win" -> state = state.copy(winner = line.removePrefix("|win|"))
@@ -603,6 +636,11 @@ private val PLAYER_SECONDS_LEFT = Regex("^(.+?)(?: reconnected and)? has (\\d+) 
 private val DISCONNECTED = Regex("^(.+?) disconnected(?: and has (.+?)(?: to reconnect)?)?!$")
 private val SECONDS_TO_RECONNECT = Regex("^(.+?)(?: disconnected and)? has (\\d+) seconds to reconnect!$")
 private val RECONNECTED = Regex("^(.+?) reconnected(?: and has .+)?\\.$")
+// who wants the timer: "Battle timer is ON: … (requested by Alice)", "Bob also wants the timer to be on.", "Alice no
+// longer wants the timer on, but the timer is staying on because bob still does."
+private val REQUESTED_BY = Regex("\\(requested by (.+)\\)$")
+private val ALSO_WANTS_TIMER = Regex("^(.+) also wants the timer to be on\\.$")
+private val NO_LONGER_WANTS_TIMER = Regex("^(.+?) no longer wants the timer on")
 private val READY_COMMAND = Regex("value=\"([^\"]*/confirmready)\"")
 
 // `p2a: Nickname` -> p2a

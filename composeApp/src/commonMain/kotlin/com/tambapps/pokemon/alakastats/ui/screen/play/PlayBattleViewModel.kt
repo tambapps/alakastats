@@ -326,6 +326,8 @@ class PlayBattleViewModel(
         }
         // not those the log already had when the screen opened
         if (!isRestart && newState.lastErrorIndex != previous.lastErrorIndex) newState.lastError?.let(::onError)
+        // e.g. turned on again too soon after having been turned off
+        if (!isRestart && newState.timer.refusalIndex > previous.timer.refusalIndex) error = newState.timer.message
         if (newState.isEnded && !isGameEndHandled) {
             isGameEndHandled = true
             onGameEnded()
@@ -562,7 +564,9 @@ class PlayBattleViewModel(
         viewModelScope.launch { if (!client.send(roomId, command)) error = NOT_CONNECTED }
     }
 
+    /** Turns the timer on, or says the player no longer wants it, telling why when it stays on: Showdown doesn't always */
     fun setTimer(isOn: Boolean) {
+        error = if (isOn) null else state.timer.whyStaysOn(userName)
         viewModelScope.launch { if (!client.setTimer(roomId, isOn)) error = NOT_CONNECTED }
     }
 
