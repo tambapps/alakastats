@@ -35,6 +35,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -271,12 +272,21 @@ class ShowdownClient(
                 _replayUploads.first { it !is ShowdownReplayUpload.Saved || isReplayOfRoom(it.url, roomId) }
             }
         }
-        // hidden before it's saved, for it to never be public
-        if ((isPrivate && !send(roomId, "/hidereplay")) || !send(roomId, "/savereplay")) {
+        // a battle ending with its replay hidden by the opponent has its room renamed just after: Showdown got the
+        // command for a room that no longer exists
+        val resend = launch(start = CoroutineStart.UNDISPATCHED) {
+            renamedRooms.map { it.showdownId(roomId) }.distinctUntilChanged().drop(1).collect { send(roomId, "/savereplay") }
+        }
+        // hidden before it's saved, for it to never be public. A private room's replay is hidden already
+        val mustHide = isPrivate && !isPrivateRoomId(renamedRooms.value.showdownId(roomId))
+        if ((mustHide && !send(roomId, "/hidereplay")) || !send(roomId, "/savereplay")) {
+            resend.cancel()
             answer.cancel()
             return@coroutineScope "Not connected to Showdown".left()
         }
-        when (val upload = answer.await()) {
+        val upload = answer.await()
+        resend.cancel()
+        when (upload) {
             is ShowdownReplayUpload.Saved -> upload.url.right()
             is ShowdownReplayUpload.Failed -> upload.message.left()
             null -> "Showdown didn't answer".left()
