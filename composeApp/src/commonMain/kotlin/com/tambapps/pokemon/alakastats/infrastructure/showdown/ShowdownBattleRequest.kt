@@ -237,6 +237,8 @@ data class BattleError(val kind: Kind, val message: String) {
     enum class Kind {
         /** Showdown refused the choice, which is to make again */
         CHOICE_REFUSED,
+        /** The choice made before stands: Showdown refused to undo it, or to change it */
+        CHOICE_STANDS,
         /** Nothing to do with the choice: a chat message or a command refused */
         UNRELATED,
     }
@@ -245,8 +247,20 @@ data class BattleError(val kind: Kind, val message: String) {
 /** What an `|error|` line's text means for the player's choice: only those starting with its kind are about it */
 fun parseBattleError(error: String): BattleError {
     val prefix = CHOICE_ERROR_PREFIXES.find { error.startsWith(it) } ?: return BattleError(BattleError.Kind.UNRELATED, error)
-    return BattleError(BattleError.Kind.CHOICE_REFUSED, error.removePrefix(prefix).trim())
+    val message = error.removePrefix(prefix).trim()
+    val standing = STANDING_CHOICE_ERRORS.entries.find { message.startsWith(it.key) }
+    return if (standing != null) BattleError(BattleError.Kind.CHOICE_STANDS, standing.value)
+    else BattleError(BattleError.Kind.CHOICE_REFUSED, message)
 }
+
+// how Showdown says the choice made before stands (server/room-battle.ts, sim/battle.ts), with what to tell the player
+private val STANDING_CHOICE_ERRORS = mapOf(
+    // it knows something the player doesn't, e.g. that the Pokémon is trapped
+    "Can't undo" to "Your choice stands: undoing it would reveal whether your Pokémon is trapped or its moves disabled",
+    // after a refused undo
+    "There's nothing to choose" to "Your choice was already made, and can't be changed",
+    "Sorry, too late" to "Too late to change your choice: the turn has already started",
+)
 
 private val CHOICE_ERROR_PREFIXES = listOf("[Invalid choice]", "[Unavailable choice]")
 

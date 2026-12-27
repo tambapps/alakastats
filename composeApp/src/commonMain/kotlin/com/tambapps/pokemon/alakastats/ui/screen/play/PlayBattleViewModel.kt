@@ -143,6 +143,15 @@ class PlayBattleViewModel(
 
     /** The index of the line of the request the choice was sent for: the player waits for the opponent */
     private var answeredRequestIndex by mutableStateOf(-1)
+    // the index of the line of the request the last choice was sent for, undone or not
+    private var sentRequestIndex = -1
+    // the index of the line of the request whose choice Showdown refused to undo
+    private var standingRequestIndex by mutableStateOf(-1)
+
+    /** Whether the choice made can be undone, as far as the app knows: Showdown may still refuse */
+    val canUndo: Boolean
+        get() = state.request?.let { it.kind != BattleRequest.Kind.WAIT && !it.noCancel } == true &&
+            standingRequestIndex != state.requestIndex
     var isSending by mutableStateOf(false)
         private set
     /** Why Showdown refused the last choice, a message or a command, or why it couldn't be sent, until another choice */
@@ -288,7 +297,12 @@ class PlayBattleViewModel(
         state = newState
         newState.request?.let { lastRequest = it }
         calc.update(newState, mySide, opponentName)
-        if (isRestart) answeredRequestIndex = -1
+        if (isRestart) {
+            // the lines' indexes start over
+            answeredRequestIndex = -1
+            sentRequestIndex = -1
+            standingRequestIndex = -1
+        }
         if (isRestart || newState.timer.secondsLeftIndex != previous.timer.secondsLeftIndex) startCountdown(newState.timer.secondsLeft)
         if (isRestart || newState.requestIndex != previous.requestIndex) startRequest(newState.request)
         // not those the log already had when the screen opened
@@ -307,6 +321,13 @@ class PlayBattleViewModel(
             BattleError.Kind.CHOICE_REFUSED -> if (answeredRequestIndex == state.requestIndex) {
                 answeredRequestIndex = -1
                 startRequest(state.request)
+            }
+            // waiting again, the choices begun since the undo forgotten. Not when it's the previous request's: this one
+            // is still to answer
+            BattleError.Kind.CHOICE_STANDS -> if (sentRequestIndex == state.requestIndex) {
+                startRequest(state.request)
+                answeredRequestIndex = sentRequestIndex
+                standingRequestIndex = sentRequestIndex
             }
             // the choice made, if any, goes on
             BattleError.Kind.UNRELATED -> Unit
@@ -470,8 +491,9 @@ class PlayBattleViewModel(
         if (turn.isComplete) send(turn.command())
     }
 
-    /** Takes back the choice sent, while the opponent hasn't made theirs */
+    /** Takes back the choice sent, while the opponent hasn't made theirs. Showdown only answers when it refuses */
     fun undo() {
+        error = null
         viewModelScope.launch {
             if (client.undoChoice(roomId)) {
                 answeredRequestIndex = -1
@@ -486,6 +508,7 @@ class PlayBattleViewModel(
         isSending = true
         // before sending it, for Showdown's answer to always come after
         answeredRequestIndex = state.requestIndex
+        sentRequestIndex = state.requestIndex
         viewModelScope.launch {
             if (!client.choose(roomId, choice, request.rqid)) {
                 error = NOT_CONNECTED

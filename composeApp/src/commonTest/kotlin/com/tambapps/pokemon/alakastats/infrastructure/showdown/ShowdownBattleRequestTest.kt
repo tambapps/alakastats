@@ -53,6 +53,18 @@ class ShowdownBattleRequestTest {
     }
 
     @Test
+    fun tellsWhenTheChoiceMadeStands() {
+        for (error in listOf(
+            "[Invalid choice] Can't undo: A trapping/disabling effect would cause undo to leak information",
+            "[Invalid choice] There's nothing to choose",
+            "[Invalid choice] Sorry, too late to cancel; the next turn has already started",
+            "[Invalid choice] Sorry, too late to make a different move; the next turn has already started",
+        )) assertEquals(BattleError.Kind.CHOICE_STANDS, parseBattleError(error).kind, error)
+        // there's no choice then
+        assertEquals(BattleError.Kind.CHOICE_REFUSED, parseBattleError("[Invalid choice] There's nothing to cancel").kind)
+    }
+
+    @Test
     fun parsesAMoveRequest() {
         val request = parseBattleRequest(doublesMoveRequest)!!
         assertEquals(BattleRequest.Kind.MOVE, request.kind)

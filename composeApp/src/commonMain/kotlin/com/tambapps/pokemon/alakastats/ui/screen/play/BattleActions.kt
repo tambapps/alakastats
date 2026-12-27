@@ -100,8 +100,7 @@ private fun BattleActionsContent(viewModel: PlayBattleViewModel, onLeave: () -> 
             viewModel.isSending -> Waiting("Sending…", Modifier.fillMaxWidth(), showsProgress = false)
             viewModel.isWaiting -> {
                 Waiting("Waiting for the opponent…", Modifier.fillMaxWidth(), showsProgress = false)
-                val canUndo = request.kind != BattleRequest.Kind.WAIT && !request.noCancel
-                if (canUndo) {
+                if (viewModel.canUndo) {
                     OutlinedButton(onClick = viewModel::undo, modifier = Modifier.align(Alignment.CenterHorizontally)) {
                         Text("Undo")
                     }
