@@ -35,6 +35,23 @@ class BackInterceptors {
 val LocalBackInterceptors = staticCompositionLocalOf { BackInterceptors() }
 
 /**
+ * Takes over all the ways to leave the screen while in the composition: the back, as [InterceptBack], the drawer and the
+ * app's shortcuts
+ * @param onLeave given what leaves the screen, to call once it can be left
+ */
+@Composable
+fun InterceptLeave(onLeave: (leave: () -> Unit) -> Unit) {
+    val navigator = LocalAppNavigator.current
+    val currentOnLeave by rememberUpdatedState(onLeave)
+    InterceptBack { currentOnLeave(navigator::pop) }
+    DisposableEffect(navigator) {
+        val interceptor: (() -> Unit) -> Unit = { currentOnLeave(it) }
+        navigator.leaveInterceptor = interceptor
+        onDispose { if (navigator.leaveInterceptor === interceptor) navigator.leaveInterceptor = null }
+    }
+}
+
+/**
  * Takes over the back while in the composition, whether it's the system's (Android's gesture or button, the Escape
  * key) or the browser's back button: e.g. to ask before discarding changes, instead of leaving the screen
  */

@@ -244,7 +244,6 @@ class ShowdownClient(
     suspend fun search(formatId: String, packedTeam: String, teamId: Uuid?, allowBots: Boolean): Boolean {
         searchedTeam = packedTeam
         searchedTeamId = teamId
-        ownSearch.onSearched()
         val allowsBots = (status.value as? ShowdownStatus.Connected)?.user?.allowsLadderBots == true
         val botsCommand = when {
             allowBots == allowsBots -> null
@@ -308,21 +307,7 @@ class ShowdownClient(
         }
     }
 
-    suspend fun cancelSearch(): Boolean {
-        ownSearch.onCancelled()
-        return send("", "/cancelsearch")
-    }
-
-    private val ownSearch = OwnSearch()
-    private val ownBattles = MutableStateFlow<Set<String>>(emptySet())
-
-    /** Cancels the search made from the app, if any: not one made elsewhere, e.g. on Showdown's website */
-    suspend fun cancelOwnSearch() {
-        if (ownSearch.isGoingOn) cancelSearch()
-    }
-
-    /** Whether the battle is a match searched from the app, rather than elsewhere, e.g. on Showdown's website */
-    fun isSearchedHere(roomId: String): Boolean = roomId in ownBattles.value
+    suspend fun cancelSearch(): Boolean = send("", "/cancelsearch")
 
     /**
      * Forfeits the battle, for the opponent not to wait. The room stays, showing the end of the battle until
@@ -610,7 +595,6 @@ class ShowdownClient(
             else {
                 searchedTeam?.let { battleTeams = battleTeams + (message.roomId to it) }
                 searchedTeamId?.let { battleTeamIds = battleTeamIds + (message.roomId to it) }
-                if (ownSearch.onBattleStarted()) ownBattles.update { it + message.roomId }
                 _battleStarts.tryEmit(message.roomId)
             }
         } else if (isRoomDeinit(message)) {

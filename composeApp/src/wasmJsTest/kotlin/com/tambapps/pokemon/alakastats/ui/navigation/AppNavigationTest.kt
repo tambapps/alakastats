@@ -401,6 +401,34 @@ class AppNavigationTest {
     fun onDesktopTheDrawerIsClosedUntilTheMenuButtonOpensIt() = drawerIsClosedUntilTheMenuButtonOpensIt(isCompact = false)
 
     @Test
+    fun aScreenCanHoldTheDrawersNavigationUntilItCanBeLeft() = runComposeUiTest {
+        val backStack = NavBackStack<NavKey>(AppRoute.Home, AppRoute.Quizzes)
+        val navigator = AppNavigator(backStack)
+        var isHeld by mutableStateOf(true)
+        var leave: (() -> Unit)? = null
+        setContent {
+            CompositionLocalProvider(LocalAppNavigator provides navigator) {
+                WithAppNavigationDrawer(backStack, navigator) {
+                    if (isHeld) InterceptLeave { leave = it }
+                }
+            }
+        }
+        onNode(hasContentDescription("Menu")).performClick()
+        waitForIdle()
+        onNodeWithText("Damage Calc").performClick()
+        waitForIdle()
+        assertEquals(listOf<NavKey>(AppRoute.Home, AppRoute.Quizzes), backStack.toList())
+        leave!!()
+        assertEquals(listOf<NavKey>(AppRoute.Home, AppRoute.DamageCalc), backStack.toList())
+
+        // no longer held
+        isHeld = false
+        waitForIdle()
+        navigator.leaveScreen { navigator.navigateToTopLevel(AppRoute.Pokedex) }
+        assertEquals(listOf<NavKey>(AppRoute.Home, AppRoute.Pokedex), backStack.toList())
+    }
+
+    @Test
     fun aPartOfTheAppIsRightAboveTheRoot() {
         val backStack = mutableListOf<NavKey>(AppRoute.Home, AppRoute.Quizzes, AppRoute.NatureQuizSetup)
         val navigator = AppNavigator(backStack)
@@ -410,29 +438,6 @@ class AppNavigationTest {
         assertEquals(listOf<NavKey>(AppRoute.Home, AppRoute.ShowdownReplays), backStack)
         navigator.navigateToTopLevel(AppRoute.Home)
         assertEquals(listOf<NavKey>(AppRoute.Home), backStack)
-    }
-
-    @Test
-    fun aBattleStartingOpensAboveTheLobby() {
-        fun stackAfter(vararg routes: AppRoute, isSearchedHere: Boolean): List<NavKey> {
-            val backStack = mutableListOf<NavKey>(*routes)
-            AppNavigator(backStack).openStartedBattle("battle-1", isSearchedHere)
-            return backStack
-        }
-        val battle = AppRoute.PlayBattle("battle-1")
-        val lobby = AppRoute.Play()
-        assertEquals(listOf<NavKey>(AppRoute.Home, lobby, battle), stackAfter(AppRoute.Home, lobby, isSearchedHere = true))
-        // searched elsewhere, e.g. on Showdown's website: only in the lobby
-        assertEquals(listOf<NavKey>(AppRoute.Home, lobby, battle), stackAfter(AppRoute.Home, lobby, isSearchedHere = false))
-        assertEquals(listOf<NavKey>(AppRoute.Home, AppRoute.Ladder), stackAfter(AppRoute.Home, AppRoute.Ladder, isSearchedHere = false))
-        // the lobby left meanwhile
-        assertEquals(
-            listOf<NavKey>(AppRoute.Home, AppRoute.Ladder, lobby, battle),
-            stackAfter(AppRoute.Home, AppRoute.Ladder, isSearchedHere = true),
-        )
-        // the battle's screen opens the next game itself
-        val previous = AppRoute.PlayBattle("battle-0")
-        assertEquals(listOf<NavKey>(lobby, previous), stackAfter(lobby, previous, isSearchedHere = true))
     }
 
     @Test

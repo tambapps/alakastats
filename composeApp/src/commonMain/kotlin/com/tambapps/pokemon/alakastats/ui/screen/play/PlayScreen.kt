@@ -57,6 +57,7 @@ import com.tambapps.pokemon.alakastats.infrastructure.showdown.ShowdownUser
 import com.tambapps.pokemon.alakastats.ui.composables.DropdownField
 import com.tambapps.pokemon.alakastats.ui.composables.PokemonTeamPreview
 import com.tambapps.pokemon.alakastats.ui.navigation.AppRoute
+import com.tambapps.pokemon.alakastats.ui.navigation.InterceptLeave
 import com.tambapps.pokemon.alakastats.ui.navigation.LocalAppNavigator
 import com.tambapps.pokemon.alakastats.ui.theme.LocalIsCompact
 import org.koin.compose.viewmodel.koinViewModel
@@ -65,15 +66,20 @@ import kotlin.uuid.Uuid
 /**
  * Playing on Pokémon Showdown from the app: the login to a Showdown account, kept between launches (not on the web,
  * see [ShowdownClient]), then the lobby,
- * looking for a match with one of the user's teams. A battle starting opens its screen, and leaving the lobby cancels
- * the search, see [ShowdownMatchEffect]
+ * looking for a match with one of the user's teams. A battle starting opens its screen. Leaving the lobby while
+ * searching cancels the search first
  *
  * @param teamId the team to choose when the lobby opens, null for the last one chosen
  */
 @Composable
 fun PlayScreen(teamId: Uuid?) {
     val viewModel = koinViewModel<PlayViewModel>()
+    val navigator = LocalAppNavigator.current
     LaunchedEffect(teamId) { viewModel.open(teamId) }
+    LaunchedEffect(viewModel) {
+        viewModel.battleStarts.collect { navigator.push(AppRoute.PlayBattle(it)) }
+    }
+    if (viewModel.mustCancelToLeave) InterceptLeave(viewModel::leaveLobby)
     val status by viewModel.status.collectAsState()
     val isRestoringSession by viewModel.isRestoringSession.collectAsState()
     val isCompact = LocalIsCompact.current
@@ -238,7 +244,7 @@ private fun BattlesInProgress(battleRooms: List<String>, search: ShowdownSearch,
             for (roomId in battleRooms) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(search.games[roomId] ?: roomId, Modifier.weight(1f))
-                    Button(onClick = { navigator.push(AppRoute.PlayBattle(roomId)) }) { Text("Open") }
+                    Button(onClick = { navigator.leaveScreen { navigator.push(AppRoute.PlayBattle(roomId)) } }) { Text("Open") }
                 }
             }
         }
@@ -326,7 +332,14 @@ private fun SearchOption(
 
 @Composable
 private fun SearchCard(viewModel: PlayViewModel, search: ShowdownSearch, modifier: Modifier) {
-    if (search.isSearching) {
+    if (viewModel.isLeavingLobby) {
+        ElevatedCard(modifier) {
+            Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                CircularProgressIndicator(Modifier.size(24.dp))
+                Text("Cancelling the search…", Modifier.padding(start = 12.dp), fontWeight = FontWeight.Bold)
+            }
+        }
+    } else if (search.isSearching) {
         ElevatedCard(modifier) {
             Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                 CircularProgressIndicator(Modifier.size(24.dp))

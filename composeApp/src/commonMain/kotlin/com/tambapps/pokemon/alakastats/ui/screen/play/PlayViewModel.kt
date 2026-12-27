@@ -3,6 +3,7 @@ package com.tambapps.pokemon.alakastats.ui.screen.play
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.tambapps.pokemon.alakastats.domain.model.Teamlytics
@@ -23,7 +24,9 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.merge
@@ -49,6 +52,8 @@ class PlayViewModel(
     val isSessionKept: Boolean get() = client.isSessionKept
     val search: StateFlow<ShowdownSearch> = client.search
     val battleRooms: StateFlow<List<String>> = client.battleRooms
+    /** The room of each battle starting, to open it */
+    val battleStarts: SharedFlow<String> = client.battleStarts
 
     var name by mutableStateOf("")
     var password by mutableStateOf("")
@@ -142,8 +147,13 @@ class PlayViewModel(
         }
     }
 
+    // whether the search going on was made here, rather than elsewhere with the same account, e.g. on Showdown's website
+    private var isOwnSearch by mutableStateOf(false)
+
     init {
         viewModelScope.launch { client.popups.collect { popup = it } }
+        // cancelled, or a match was found
+        viewModelScope.launch { client.search.collect { if (!it.isSearching) isOwnSearch = false } }
         viewModelScope.launch {
             val saved = preferences.get()
             allowBots = saved.playAllowBots
@@ -232,8 +242,42 @@ class PlayViewModel(
                     } else answer.await()
                 }
             } finally {
+                // not when Showdown refused the team
+                isOwnSearch = client.search.value.isSearching
                 isStartingSearch = false
             }
+        }
+    }
+
+    /** Whether leaving the lobby must cancel the search first, see [leaveLobby] */
+    val mustCancelToLeave: Boolean
+        get() = isStartingSearch || isOwnSearch || isLeavingLobby
+
+    /** Whether the search is being cancelled for the lobby to be left */
+    var isLeavingLobby by mutableStateOf(false)
+        private set
+
+    /**
+     * Cancels the search, which would go on unseen, then leaves the lobby with [leave]. Showdown may have found a match
+     * before it knows: the lobby stays a little, for the battle to open, and isn't left if it does
+     */
+    fun leaveLobby(leave: () -> Unit) {
+        if (isLeavingLobby) return
+        isLeavingLobby = true
+        viewModelScope.launch {
+            val battle = async(start = CoroutineStart.UNDISPATCHED) { client.battleStarts.first() }
+            // a search Showdown is still checking the team of can't be cancelled. A dropped connection cancels it
+            combine(snapshotFlow { isStartingSearch }, client.status) { isStarting, status ->
+                !isStarting || status !is ShowdownStatus.Connected
+            }.first { it }
+            if (isOwnSearch) {
+                client.cancelSearch()
+                withTimeoutOrNull(LATE_MATCH_DELAY) { battle.join() }
+            }
+            val isBattleStarted = battle.isCompleted
+            battle.cancel()
+            isLeavingLobby = false
+            if (!isBattleStarted) leave()
         }
     }
 
@@ -248,5 +292,7 @@ class PlayViewModel(
     private companion object {
         /** the team last chosen, chosen again when the lobby opens again */
         var lastTeamId: Uuid? = null
+        // the time for Showdown to receive the search's cancellation, and for the battle it just started to be received
+        val LATE_MATCH_DELAY = 2.seconds
     }
 }

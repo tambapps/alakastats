@@ -108,7 +108,7 @@ internal fun WithAppNavigationDrawer(backStack: List<NavKey>, navigator: AppNavi
                             selected = destination == current,
                             onClick = {
                                 scope.launch { drawerState.close() }
-                                if (destination != current) navigator.navigateToTopLevel(destination.route)
+                                if (destination != current) navigator.leaveScreen { navigator.navigateToTopLevel(destination.route) }
                             },
                             icon = { DestinationIcon(destination) },
                             label = { Text(destination.label) },
@@ -122,7 +122,7 @@ internal fun WithAppNavigationDrawer(backStack: List<NavKey>, navigator: AppNavi
                     selected = false,
                     onClick = {
                         scope.launch { drawerState.close() }
-                        navigator.push(AppRoute.About)
+                        navigator.leaveScreen { navigator.push(AppRoute.About) }
                     },
                     icon = { Icon(painter = painterResource(Res.drawable.info), contentDescription = null, modifier = Modifier.size(24.dp)) },
                     label = { Text("About") },
