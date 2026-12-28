@@ -55,6 +55,7 @@ internal class SpectatedBattleAnalyzer(
         val leads: List<String>,
         val revealed: List<RevealedPokemon>,
         val warnings: List<String>,
+        val unknownNicknames: List<UnknownNickname>,
     )
 
     suspend fun analyze(frames: List<FrameText>, video: BattleVideo): List<RecordedBattle> {
@@ -236,6 +237,7 @@ internal class SpectatedBattleAnalyzer(
                 leads = opponent.leads,
                 previewImages = opponent.images,
                 preview = opponent.preview,
+                unknownNicknames = opponent.unknownNicknames,
             ),
             winner = winner?.first?.let { if (flipped) it.other else it },
             winnerSource = winner?.second,
@@ -276,7 +278,7 @@ internal class SpectatedBattleAnalyzer(
     }
 
     private fun opponentWarnings(opponent: PlayerReading) = opponent.warnings + buildList {
-        if (opponent.leads.size < 2) add("${opponent.leads.size} leads of the opponent found instead of 2")
+        messages.opponentLeadsWarning(opponent.leads)?.let(::add)
         for (id in opponent.unsure) add("$id only probably in the opponent's team preview: check it")
     }
 
@@ -505,9 +507,10 @@ internal class SpectatedBattleAnalyzer(
         )
         val owner = name ?: if (side == Side.PLAYER) "the left player" else "the right player"
         val species = messages.opponentPreview(told, named + allNicknames.values, if (preview != null) warnings else mutableListOf(), owner)
-        (own.mapNotNull { it.nickname } + hpBarNames.values.mapNotNull { it.nickname }).distinct()
+        val unknown = (own.mapNotNull { it.nickname } + hpBarNames.values.mapNotNull { it.nickname }).distinct()
             .filter { it !in allNicknames }
-            .forEach { warnings.add("the species of the Pokémon of $owner named \"$it\" wasn't found") }
+            .associateWith { "the species of the Pokémon of $owner named \"$it\" wasn't found" }
+        warnings.addAll(unknown.values)
 
         // the form of the sprite when the name doesn't tell it, e.g. of a female Indeedee
         fun form(id: String) = species.firstOrNull { it != null && it.startsWith("$id-") } ?: id
@@ -561,7 +564,8 @@ internal class SpectatedBattleAnalyzer(
             val match = told[index].match
             match != null && !match.sure && species[index] == match.speciesId && match.speciesId !in seen
         }.mapNotNull { species[it] }.toSet()
-        return PlayerReading(name, species, unsure, images, leads, revealed, warnings.distinct()) to events
+        val unknownNicknames = messages.unknownNicknames(unknown, events, species, named + allNicknames.values, leads, side)
+        return PlayerReading(name, species, unsure, images, leads, revealed, warnings.distinct(), unknownNicknames) to events
     }
 
     /** The Pokémon on the HP bars of the first turn of a battle, before anything happens: none when it was joined later */

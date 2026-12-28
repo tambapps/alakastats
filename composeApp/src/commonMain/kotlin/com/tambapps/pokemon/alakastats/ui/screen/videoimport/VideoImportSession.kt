@@ -7,6 +7,7 @@ import com.tambapps.pokemon.alakastats.domain.recorder.VideoBattleNames
 import com.tambapps.pokemon.alakastats.domain.recorder.VideoReadProgress
 import com.tambapps.pokemon.alakastats.domain.recorder.VideoRecorder
 import com.tambapps.pokemon.alakastats.domain.recorder.VideoRecorderNames
+import com.tambapps.pokemon.alakastats.domain.recorder.VideoUnknownNickname
 import com.tambapps.pokemon.alakastats.domain.recorder.matchingSide
 import com.tambapps.pokemon.alakastats.domain.recorder.matchingTeam
 import com.tambapps.pokemon.alakastats.domain.recorder.missingInManualReplay
@@ -60,6 +61,7 @@ sealed interface VideoImportState {
  * @param replay null without a team
  * @param checked whether it will be saved
  * @param reviewed whether the user reviewed the replay: its warnings are no longer a concern
+ * @param nicknames the species ids the user told for the opponent's nicknames the battle doesn't tell
  */
 data class ImportedVideoBattle(
     val battle: VideoBattle,
@@ -69,7 +71,19 @@ data class ImportedVideoBattle(
     val checked: Boolean,
     val reviewed: Boolean = false,
     val saved: Boolean = false,
+    val nicknames: Map<String, String> = emptyMap(),
 ) {
+    /** The battle as read, completed with the [nicknames] */
+    val completedBattle: VideoBattle = battle.withNicknames(nicknames)
+
+    /** The nicknames the user may tell the species of. Not once reviewed: the replay is no longer made from the battle */
+    val nicknamesToTell get() =
+        if (saved || reviewed) emptyList() else battle.unknownNicknames.filter { it.candidates.isNotEmpty() }
+
+    /** The species ids a nickname may be, without those told for the others */
+    fun candidates(nickname: VideoUnknownNickname) =
+        nickname.candidates - nicknames.filterKeys { it != nickname.nickname }.values.toSet()
+
     /** What the replay misses to be saved, null when nothing */
     val missing: String? get() = if (replay == null) "Choose the team this battle was played with" else replay.missingInManualReplay()
 
@@ -169,17 +183,23 @@ class VideoImportSession(
         if (_state.value !is VideoImportState.Reading) _state.value = VideoImportState.Idle
     }
 
-    private suspend fun imported(battle: VideoBattle, team: TeamlyticsPreview?): ImportedVideoBattle {
+    private suspend fun imported(
+        battle: VideoBattle,
+        team: TeamlyticsPreview?,
+        nicknames: Map<String, String> = emptyMap(),
+    ): ImportedVideoBattle {
+        val completed = battle.withNicknames(nicknames)
         val replay = team?.let { teamlyticsRepository.get(it.id).getOrNull() }?.let {
-            battle.toReplay(it, names, battle.replayReference(videoKey), clock.now().epochSeconds)
+            completed.toReplay(it, names, battle.replayReference(videoKey), clock.now().epochSeconds)
         }
         // the battles of another team are left out until the user chooses it
         return ImportedVideoBattle(
             battle = battle,
             team = team,
             replay = replay?.replay,
-            warnings = replay?.warnings ?: battle.warnings,
+            warnings = replay?.warnings ?: completed.warnings,
             checked = replay != null,
+            nicknames = nicknames,
         )
     }
 
@@ -197,8 +217,28 @@ class VideoImportSession(
         val state = _state.value as? VideoImportState.Read ?: return
         val battle = state.battles.getOrNull(index) ?: return
         val team = state.teams.find { it.id == teamId } ?: return
-        val imported = imported(battle.battle, team)
+        val imported = imported(battle.battle, team, battle.nicknames)
         updateBattle(index) { imported.copy(checked = imported.replay != null) }
+    }
+
+    /**
+     * Tells the species of a nickname of the opponent the battle doesn't tell, for this battle only: another player may
+     * give it to another Pokémon. The replay is made again with it
+     *
+     * @param speciesId null when the user doesn't know it
+     */
+    suspend fun setNickname(index: Int, nickname: String, speciesId: String?) {
+        val state = _state.value as? VideoImportState.Read ?: return
+        val current = state.battles.getOrNull(index) ?: return
+        if (current.nicknamesToTell.none { it.nickname == nickname }) return
+        val nicknames = if (speciesId == null) current.nicknames - nickname else current.nicknames + (nickname to speciesId)
+        val imported = imported(current.battle, current.team, nicknames)
+        updateBattle(index) {
+            imported.copy(
+                checked = it.checked,
+                warnings = listOf(AMBIGUOUS_SIDE_WARNING).filter(it.warnings::contains) + imported.warnings,
+            )
+        }
     }
 
     /**

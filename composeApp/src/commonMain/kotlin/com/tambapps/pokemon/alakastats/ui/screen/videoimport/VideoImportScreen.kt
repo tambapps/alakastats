@@ -9,6 +9,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -47,6 +48,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.result.LocalResultEventBus
+import com.tambapps.pokemon.PokemonName
 import com.tambapps.pokemon.alakastats.domain.model.TeamlyticsPreview
 import com.tambapps.pokemon.alakastats.domain.recorder.formatVideoTime
 import com.tambapps.pokemon.alakastats.ui.LocalSnackBar
@@ -277,6 +279,30 @@ private fun PlayerSelector(session: VideoImportSession, battle: ImportedVideoBat
     )
 }
 
+/** The species of the opponent's nicknames the battle doesn't tell, among the few it may be: nothing when all are known */
+@Composable
+private fun NicknameSelectors(session: VideoImportSession, battle: ImportedVideoBattle, index: Int, modifier: Modifier = Modifier) {
+    val nicknames = battle.nicknamesToTell
+    if (nicknames.isEmpty()) return
+    val scope = rememberCoroutineScope()
+    FlowRow(
+        modifier,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        nicknames.forEach { nickname ->
+            DropdownField(
+                label = "Opponent's \"${nickname.nickname}\"",
+                selected = battle.nicknames[nickname.nickname],
+                options = listOf(null) + battle.candidates(nickname),
+                optionText = { id -> id?.let { PokemonName(it).pretty } ?: "Not known" },
+                onSelect = { id -> scope.launch { session.setNickname(index, nickname.nickname, id) } },
+                modifier = Modifier.width(240.dp),
+            )
+        }
+    }
+}
+
 @Composable
 private fun ReviewButton(battle: ImportedVideoBattle, index: Int, modifier: Modifier = Modifier) {
     val navigator = LocalAppNavigator.current
@@ -317,6 +343,7 @@ private fun BattlesDesktop(session: VideoImportSession, read: VideoImportState.R
                 TeamSelector(session, read, index, Modifier.width(280.dp))
                 ReviewButton(battle, index)
             }
+            NicknameSelectors(session, battle, index, Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp))
             VideoBattleDetails(battle, Modifier.weight(1f).fillMaxWidth())
         }
     }
@@ -339,6 +366,7 @@ private fun BattlesMobile(session: VideoImportSession, read: VideoImportState.Re
                     }
                     PlayerSelector(session, battle, index, Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 12.dp))
                     TeamSelector(session, read, index, Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 12.dp))
+                    NicknameSelectors(session, battle, index, Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 12.dp))
                 }
             }
         }

@@ -82,6 +82,26 @@ data class OpponentSide(
      * seen in battle: null for one not known
      */
     val preview: List<String?> = emptyList(),
+    /** those of its Pokémon seen in battle whose species couldn't be deduced */
+    val unknownNicknames: List<UnknownNickname> = emptyList(),
+)
+
+/**
+ * A nickname whose species the battle doesn't tell
+ *
+ * @property nickname as in the [BattleEvent]s
+ * @property candidates the ids of the species it may be, those that nothing in the battle rules out. Empty when nothing
+ * narrows them
+ * @property lead whether it was sent out first
+ * @property warnings those of the battle that are no longer true once its species is known. One that several nicknames
+ * have is so once all of them are
+ */
+@Serializable
+data class UnknownNickname(
+    val nickname: String,
+    val candidates: List<String>,
+    val lead: Boolean,
+    val warnings: List<String>,
 )
 
 @Serializable

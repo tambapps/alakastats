@@ -8,6 +8,7 @@ import com.tambapps.pokemon.alakastats.domain.recorder.VideoRecorderNames
 import com.tambapps.pokemon.alakastats.domain.recorder.VideoRevealedPokemon
 import com.tambapps.pokemon.alakastats.domain.recorder.VideoStanding
 import com.tambapps.pokemon.alakastats.domain.recorder.VideoTeamMember
+import com.tambapps.pokemon.alakastats.domain.recorder.VideoUnknownNickname
 import com.tambapps.pokemon.alakastats.recorder.BattleEvent
 import com.tambapps.pokemon.alakastats.recorder.RecordedBattle
 import com.tambapps.pokemon.alakastats.recorder.RecorderDex
@@ -58,13 +59,16 @@ internal fun RecordedBattle.toVideoBattle(): VideoBattle = VideoBattle(
     opponentPreviewImages = opponent.previewImages,
     opponentPreview = opponent.preview,
     winner = winner?.toVideoSide(),
-    events = events.map { VideoBattleEvent(it.seconds, it.kind.toVideoKind(), it.side?.toVideoSide(), it.speciesId, it.detail) },
+    events = events.map {
+        VideoBattleEvent(it.seconds, it.kind.toVideoKind(), it.side?.toVideoSide(), it.speciesId, it.detail, it.nickname)
+    },
     warnings = warnings,
     playerStandingBefore = player.standingBefore?.toVideoStanding(),
     playerStandingAfter = player.standingAfter?.toVideoStanding(),
     opponentStandingBefore = opponent.standingBefore?.toVideoStanding(),
     endReason = endReason,
     otherSide = otherSide?.toVideoBattle(),
+    unknownNicknames = opponent.unknownNicknames.map { VideoUnknownNickname(it.nickname, it.candidates, it.lead, it.warnings) },
 )
 
 private fun Standing.toVideoStanding() = VideoStanding(rank, level, rating, position)

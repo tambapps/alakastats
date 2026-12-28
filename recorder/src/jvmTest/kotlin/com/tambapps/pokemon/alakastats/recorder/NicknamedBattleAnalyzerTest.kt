@@ -100,7 +100,43 @@ class NicknamedBattleAnalyzerTest {
         assertTrue(battle.opponent.revealed.single().megaEvolved)
         // Fake Out and Parting Shot: Incineroar, Grimmsnarl or others, the shiny Grimmsnarl's sprite not being recognized
         assertTrue("the species of the opponent's Pokémon named \"lifeorbtrust\" wasn't found" in battle.warnings)
+        // both leads are known once it's told
+        val unknown = battle.opponent.unknownNicknames.single { it.nickname == "lifeorbtrust" }
+        assertTrue(unknown.lead)
+        assertTrue(battle.warnings.containsAll(unknown.warnings), "${unknown.warnings}")
+        assertEquals(2, unknown.warnings.size)
         assertEquals(Side.PLAYER, battle.winner)
+    }
+
+    @Test
+    fun aNicknameNotFoundHasTheSpeciesNothingRulesOut() {
+        val warning = "the species of the opponent's Pokémon named \"jeff\" wasn't found"
+        fun event(kind: BattleEvent.Kind, detail: String?, text: String) =
+            BattleEvent(10.0, kind, Side.OPPONENT, null, detail, text, "jeff")
+        fun unknown(preview: List<String?>, leads: List<String>) = BattleAnalyzer(championsDex(), championsSpriteMatcher).unknownNicknames(
+            nicknames = mapOf("jeff" to warning),
+            events = listOf(
+                event(BattleEvent.Kind.SWITCH_IN, null, "AcidReign envoie Jeff !"),
+                event(BattleEvent.Kind.MOVE, "dragon-claw", "Le Jeff ennemi utilise Draco-Griffe !"),
+            ),
+            preview = preview,
+            taken = listOf("golisopod"),
+            leads = leads,
+        ).single()
+
+        val preview = listOf("venusaur", "garchomp", "golisopod", "charizard", "politoed", "grimmsnarl")
+        val leadsWarning = "1 leads of the opponent found instead of 2"
+        assertEquals(
+            UnknownNickname("jeff", listOf("garchomp", "charizard"), lead = true, warnings = listOf(warning, leadsWarning)),
+            unknown(preview, leads = listOf("golisopod")),
+        )
+        // the other lead wasn't read either: telling this one isn't enough
+        assertEquals(listOf(warning), unknown(preview, leads = emptyList()).warnings)
+        // one of the preview not recognized may be any of the many others learning it: only those recognized are offered
+        assertEquals(
+            listOf("garchomp", "charizard"),
+            unknown(preview.map { id -> id.takeIf { it != "venusaur" } }, leads = listOf("golisopod")).candidates,
+        )
     }
 
     @Test

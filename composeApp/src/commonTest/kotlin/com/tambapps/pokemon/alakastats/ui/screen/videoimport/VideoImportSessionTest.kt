@@ -3,6 +3,8 @@ package com.tambapps.pokemon.alakastats.ui.screen.videoimport
 import arrow.core.Either
 import arrow.core.left
 import arrow.core.right
+import com.tambapps.pokemon.MoveName
+import com.tambapps.pokemon.PokemonName
 import com.tambapps.pokemon.alakastats.domain.error.GetPokemonDataError
 import com.tambapps.pokemon.alakastats.domain.error.GetTeamlyticsError
 import com.tambapps.pokemon.alakastats.domain.error.TeamlyticsNotFound
@@ -10,7 +12,10 @@ import com.tambapps.pokemon.alakastats.domain.model.Pokedex
 import com.tambapps.pokemon.alakastats.domain.model.Teamlytics
 import com.tambapps.pokemon.alakastats.domain.model.TeamlyticsPreview
 import com.tambapps.pokemon.alakastats.domain.recorder.VideoBattle
+import com.tambapps.pokemon.alakastats.domain.recorder.VideoBattleEvent
+import com.tambapps.pokemon.alakastats.domain.recorder.VideoBattleSide
 import com.tambapps.pokemon.alakastats.domain.recorder.VideoReadProgress
+import com.tambapps.pokemon.alakastats.domain.recorder.VideoUnknownNickname
 import com.tambapps.pokemon.alakastats.domain.recorder.preview
 import com.tambapps.pokemon.alakastats.domain.recorder.videoBattle
 import com.tambapps.pokemon.alakastats.domain.recorder.videoTeam
@@ -157,6 +162,79 @@ class VideoImportSessionTest {
         assertEquals(shown, session.battle.battle.playerName)
         assertTrue(session.battle.checked)
         assertFalse(AMBIGUOUS_SIDE_WARNING in session.battle.warnings)
+    }
+
+    private fun nicknamedBattle(): VideoBattle {
+        val jeff = "the species of \"jeff\" wasn't found"
+        val thor = "the species of \"thor\" wasn't found"
+        val leads = "0 leads of the opponent found instead of 2"
+        fun event(kind: VideoBattleEvent.Kind, nickname: String, detail: String? = null) =
+            VideoBattleEvent(30.0, kind, VideoBattleSide.OPPONENT, null, detail, nickname)
+        return VideoBattle(
+            startSeconds = 0.0, endSeconds = 300.0, format = null, playerName = "Noslen",
+            playerTeam = videoBattle().playerTeam, playerPicks = videoBattle().playerPicks, playerLeads = videoBattle().playerLeads,
+            opponentName = "AcidReign", opponentRevealed = emptyList(), opponentLeads = emptyList(),
+            opponentPreviewImages = emptyList(), winner = VideoBattleSide.PLAYER,
+            events = listOf(
+                event(VideoBattleEvent.Kind.SWITCH_IN, "jeff"),
+                event(VideoBattleEvent.Kind.SWITCH_IN, "thor"),
+                event(VideoBattleEvent.Kind.MOVE, "jeff", "dragon-claw"),
+                event(VideoBattleEvent.Kind.FAINT, "jeff"),
+            ),
+            warnings = listOf(jeff, thor, leads),
+            opponentPreview = listOf("charizard", "garchomp", "raichu", "politoed", "grimmsnarl", "golisopod"),
+            unknownNicknames = listOf(
+                VideoUnknownNickname("jeff", listOf("charizard", "garchomp"), lead = true, warnings = listOf(jeff, leads)),
+                VideoUnknownNickname("thor", listOf("garchomp", "raichu"), lead = true, warnings = listOf(thor, leads)),
+            ),
+        )
+    }
+
+    @Test
+    fun theSpeciesToldForTheNicknamesCompleteTheReplay() = runTest {
+        val session = session(MemoryRepository(team))
+        session.read(nicknamedBattle())
+        runCurrent()
+        assertEquals(2, session.battle.nicknamesToTell.size)
+        assertFalse(session.battle.isReady)
+
+        session.setNickname(0, "jeff", "garchomp")
+        val garchomp = PokemonName("garchomp")
+        with(session.battle.replay!!.player2) {
+            assertEquals(listOf(garchomp), selection)
+            assertEquals(mapOf(MoveName("dragon-claw") to 1), movesUsage[garchomp])
+            assertEquals(listOf(garchomp), fainted)
+        }
+        // no longer one of the other's, whose warnings are still there
+        val thor = session.battle.nicknamesToTell.last()
+        assertEquals(listOf("raichu"), session.battle.candidates(thor))
+        assertTrue(session.battle.warnings.none { "jeff" in it })
+        assertTrue(session.battle.warnings.any { "thor" in it })
+        assertTrue(session.battle.warnings.any { "leads of the opponent" in it })
+
+        session.setNickname(0, "thor", "raichu")
+        assertEquals(listOf(garchomp, PokemonName("raichu")), session.battle.replay!!.player2.selection)
+        assertEquals(emptyList(), session.battle.warnings)
+        assertTrue(session.battle.isReady)
+
+        // changed, then no longer known
+        session.setNickname(0, "jeff", "charizard")
+        assertEquals(listOf("charizard", "raichu"), session.battle.replay!!.player2.selection.map { it.value })
+        session.setNickname(0, "jeff", null)
+        assertEquals(listOf("raichu"), session.battle.replay!!.player2.selection.map { it.value })
+        assertTrue(session.battle.warnings.any { "jeff" in it })
+    }
+
+    @Test
+    fun aNicknameNoLongerChangesAReviewedReplay() = runTest {
+        val session = session(MemoryRepository(team))
+        session.read(nicknamedBattle())
+        runCurrent()
+        val reviewed = session.battle.replay!!.copy(notes = "reviewed")
+        session.updateReplay(0, reviewed)
+        assertEquals(emptyList(), session.battle.nicknamesToTell)
+        session.setNickname(0, "jeff", "garchomp")
+        assertEquals(reviewed, session.battle.replay)
     }
 
     @Test

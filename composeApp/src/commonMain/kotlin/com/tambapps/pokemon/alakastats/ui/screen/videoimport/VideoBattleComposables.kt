@@ -230,7 +230,7 @@ internal fun VideoBattleDetails(battle: ImportedVideoBattle, modifier: Modifier 
             SectionTitle("Opponent's Pokémon seen in battle")
             Sprites(replay.player2.selection, leads = 2, megaEvolution = replay.player2.megaEvolution)
         }
-        val revealed = battle.battle.opponentRevealed.filter { it.abilityIds.isNotEmpty() || it.itemIds.isNotEmpty() }
+        val revealed = battle.completedBattle.opponentRevealed.filter { it.abilityIds.isNotEmpty() || it.itemIds.isNotEmpty() }
         if (revealed.isNotEmpty()) {
             SectionTitle("Revealed")
             revealed.forEach { pokemon ->

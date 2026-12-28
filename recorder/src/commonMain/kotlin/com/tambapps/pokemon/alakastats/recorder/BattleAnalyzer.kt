@@ -170,15 +170,15 @@ class BattleAnalyzer(private val dex: RecorderDex, private val sprites: SpriteMa
         // with the Pokémon found by their nicknames, e.g. one the sprites didn't recognize
         val opponentPreview = sprites?.let { opponentPreview(it, named + nicknames.values, warnings) }.orEmpty()
         val events = read.map { e -> e.nickname?.let { nicknames[it] }?.let { e.copy(speciesId = it) } ?: e }
-        read.mapNotNull { it.nickname }.distinct().filter { it !in nicknames }.forEach {
-            warnings.add("the species of the opponent's Pokémon named \"$it\" wasn't found")
-        }
+        val unknown = read.mapNotNull { it.nickname }.distinct().filter { it !in nicknames }
+            .associateWith { "the species of the opponent's Pokémon named \"$it\" wasn't found" }
+        warnings.addAll(unknown.values)
 
         val sentOut = sentOutFirst(events, Side.OPPONENT)
         val opponentLeads = sentOut.takeIf { it.size == 2 }
             ?: firstActive(segment.frames, opponent = true).takeIf { it.size > sentOut.size }
             ?: sentOut
-        if (opponentLeads.size < 2) warnings.add("${opponentLeads.size} leads of the opponent found instead of 2")
+        opponentLeadsWarning(opponentLeads)?.let(warnings::add)
         val revealed = revealed(events, opponentLeads, segment.frames)
         if (revealed.size > 4) warnings.add("${revealed.size} Pokémon of the opponent seen, more than 4: some are misread")
         if (sprites != null) {
@@ -213,6 +213,7 @@ class BattleAnalyzer(private val dex: RecorderDex, private val sprites: SpriteMa
                 previewImages = (0 until 6).mapNotNull { video.cropPng(t, opponentCell(it)) },
                 preview = opponentPreview,
                 standingBefore = vs?.opponent,
+                unknownNicknames = unknownNicknames(unknown, events, opponentPreview, named + nicknames.values, opponentLeads),
             ),
             winner = winner,
             winnerSource = winnerSource,
@@ -481,8 +482,6 @@ class BattleAnalyzer(private val dex: RecorderDex, private val sprites: SpriteMa
         side: Side = Side.OPPONENT,
     ): Map<String, String> {
         if (preview.isEmpty()) return emptyMap()
-        val recognized = preview.filterNotNull().distinct()
-        val someUnknown = preview.any { it == null }
         val own = events.filter { it.side == side && it.speciesId == null && it.nickname != null }
             .groupBy { it.nickname!! }
         val found = mutableMapOf<String, String>()
@@ -491,23 +490,78 @@ class BattleAnalyzer(private val dex: RecorderDex, private val sprites: SpriteMa
             val before = found.size
             for ((nickname, its) in own) {
                 if (nickname in found || its.none { it.kind == Kind.SWITCH_IN }) continue
-                val moves = its.filter { it.kind == Kind.MOVE }.mapNotNull { it.detail }.distinct()
-                val abilities = its.filter { it.kind == Kind.ABILITY }.mapNotNull { it.detail }.distinct()
-                fun fits(id: String) = taken.none { sameSpecies(it, id) } &&
-                    dex.learnsets[id]?.containsAll(moves) ?: true &&
-                    dex.speciesAbilities[id]?.containsAll(abilities) ?: true
-                val candidates = recognized.filter(::fits).toMutableList()
-                if (someUnknown) {
-                    // without anything telling it, any species would do
-                    if (moves.isEmpty() && abilities.isEmpty()) continue
-                    candidates += dex.species.map { it.id }
-                        .filter { id -> recognized.none { sameSpecies(it, id) } && fits(id) }
-                }
-                candidates.singleOrNull()?.let { found[nickname] = it }
+                val candidates = candidates(its, preview, taken)
+                // without anything telling it, any species would do
+                val others = candidates.others ?: continue
+                (candidates.recognized + others).singleOrNull()?.let { found[nickname] = it }
             }
         } while (found.size > before)
         return found
     }
+
+    /**
+     * The species a nickname may be
+     *
+     * @property recognized those of the team preview
+     * @property others those that a Pokémon of the team preview not recognized may be: null when it may be any
+     */
+    private class Candidates(val recognized: List<String>, val others: List<String>?)
+
+    /**
+     * The species that the [events] of a nickname don't rule out: able to learn its moves, having its abilities, and
+     * not one of those [taken] by the other Pokémon
+     */
+    private fun candidates(events: List<BattleEvent>, preview: List<String?>, taken: List<String>): Candidates {
+        val moves = events.filter { it.kind == Kind.MOVE }.mapNotNull { it.detail }.distinct()
+        val abilities = events.filter { it.kind == Kind.ABILITY }.mapNotNull { it.detail }.distinct()
+        fun fits(id: String) = taken.none { sameSpecies(it, id) } &&
+            dex.learnsets[id]?.containsAll(moves) ?: true &&
+            dex.speciesAbilities[id]?.containsAll(abilities) ?: true
+        val recognized = preview.filterNotNull().distinct()
+        val others = when {
+            preview.none { it == null } -> emptyList()
+            moves.isEmpty() && abilities.isEmpty() -> null
+            else -> dex.species.map { it.id }.filter { id -> recognized.none { sameSpecies(it, id) } && fits(id) }
+        }
+        return Candidates(recognized.filter(::fits), others)
+    }
+
+    /**
+     * The nicknames whose species wasn't found, for the user to tell it among the few it may be
+     *
+     * @param nicknames with the warning of each
+     * @param taken the species of the other Pokémon seen
+     */
+    internal fun unknownNicknames(
+        nicknames: Map<String, String>,
+        events: List<BattleEvent>,
+        preview: List<String?>,
+        taken: List<String>,
+        leads: List<String>,
+        side: Side = Side.OPPONENT,
+    ): List<UnknownNickname> {
+        val firstSentOut = events.firstOrNull { it.kind == Kind.SWITCH_IN && it.side == side }
+        val unknownLeads = events
+            .filter { it.kind == Kind.SWITCH_IN && it.side == side && it.speciesId == null && it.text == firstSentOut?.text }
+            .mapNotNull { it.nickname }.filter { it in nicknames }.distinct()
+        // when a lead wasn't even read, telling the others isn't enough
+        val leadsWarning = opponentLeadsWarning(leads)?.takeIf { leads.size + unknownLeads.size >= 2 }
+        return nicknames.map { (nickname, warning) ->
+            val candidates = candidates(events.filter { it.side == side && it.nickname == nickname }, preview, taken)
+            // the many others learning a common move aren't a choice
+            val all = (candidates.recognized + candidates.others.orEmpty()).takeIf { it.size <= MAX_CANDIDATES }
+            val lead = nickname in unknownLeads
+            UnknownNickname(
+                nickname = nickname,
+                candidates = all ?: candidates.recognized,
+                lead = lead,
+                warnings = listOfNotNull(warning, leadsWarning?.takeIf { lead }),
+            )
+        }
+    }
+
+    internal fun opponentLeadsWarning(leads: List<String>) =
+        if (leads.size < 2) "${leads.size} leads of the opponent found instead of 2" else null
 
     /** e.g. a form told by the battle that the sprite doesn't tell, as Basculegion's */
     internal fun sameSpecies(a: String, b: String) = a == b || a.startsWith("$b-") || b.startsWith("$a-")
@@ -549,6 +603,9 @@ class BattleAnalyzer(private val dex: RecorderDex, private val sprites: SpriteMa
 
         /** between two frames of the same team preview: too short for a battle, even one forfeited at once */
         const val MAX_SECONDS_PREVIEW_UNREAD = 5.0
+
+        /** the species offered for a nickname: as many as in a team */
+        const val MAX_CANDIDATES = 6
 
         /** the player's column of the team preview: the top of the first name, and from a row to the next */
         const val ROW_NAME_TOP = 0.161
