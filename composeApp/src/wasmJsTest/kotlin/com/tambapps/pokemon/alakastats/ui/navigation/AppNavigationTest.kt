@@ -323,16 +323,17 @@ class AppNavigationTest {
                 App(backStackEffect = { backStack = it })
             }
         }
-        waitUntil(timeoutMillis = 20_000) { onAllNodes(hasText("Pokédex")).fetchSemanticsNodes().isNotEmpty() }
+        // the app shows nothing until the formats are loaded, in the background
+        awaitUntil("the home screen is shown") { onAllNodes(hasText("Pokédex")).fetchSemanticsNodes().isNotEmpty() }
         goToPart("Pokédex")
-        waitUntil(timeoutMillis = 20_000) { onAllNodes(hasText("Abilities")).fetchSemanticsNodes().isNotEmpty() }
+        awaitUntil("the Pokédex is shown") { onAllNodes(hasText("Abilities")).fetchSemanticsNodes().isNotEmpty() }
         assertEquals(listOf<NavKey>(AppRoute.Home, AppRoute.Pokedex), backStack.toList())
         // a part replaces the other one: a back from it goes to the teams
         goToPart("Quizzes")
-        waitUntil(timeoutMillis = 20_000) { onAllNodes(hasText("Abilities")).fetchSemanticsNodes().isEmpty() }
+        awaitUntil("the Pokédex is left") { onAllNodes(hasText("Abilities")).fetchSemanticsNodes().isEmpty() }
         assertEquals(listOf<NavKey>(AppRoute.Home, AppRoute.Quizzes), backStack.toList())
         goToPart("Teams")
-        waitUntil(timeoutMillis = 20_000) { backStack.toList() == listOf<NavKey>(AppRoute.Home) }
+        awaitUntil("the back stack is the home screen") { backStack.toList() == listOf<NavKey>(AppRoute.Home) }
     }
 
     private val partsOfTheApp = listOf<AppRoute>(AppRoute.Home, AppRoute.ShowdownReplays, AppRoute.Ladder, AppRoute.ChampionsUsage, AppRoute.DamageCalc, AppRoute.Quizzes, AppRoute.Pokedex)
