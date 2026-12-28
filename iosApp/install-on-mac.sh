@@ -17,7 +17,9 @@ INSTALL_DIR="$HOME/Applications/$APP_NAME.app"
 BUILT_APP="$ROOT/composeApp/build-isolated/compose/binaries/main/app/$APP_NAME.app"
 
 echo "Building $APP_NAME..."
-(cd "$ROOT" && ./gradlew -PisolatedBuild --project-cache-dir .gradle-isolated --quiet :composeApp:createDistributable)
+# installed between two versions, the app shows its commit too
+COMMIT="$(git -C "$ROOT" rev-parse HEAD)"
+(cd "$ROOT" && ./gradlew -PisolatedBuild --project-cache-dir .gradle-isolated --quiet -PappCommit="$COMMIT" :composeApp:createDistributable)
 
 # next to the installed one, which is only replaced once the new one is ready
 NEW_APP="$HOME/Applications/.$APP_NAME.new.app"

@@ -22,7 +22,14 @@ plugins {
 }
 
 val generateBuildConfig by tasks.registering(GenerateBuildConfigTask::class) {
-    versionName.set(libs.versions.app.versionName)
+    // the web and Mac apps, deployed and installed between two versions, show their commit too (e.g. 1.8+79b1322): given
+    // by deploy-web.yml and install-on-mac.sh, rather than read from git here, for a commit not to recompile everything
+    // while developing
+    versionName.set(
+        libs.versions.app.versionName.zip(providers.gradleProperty("appCommit").orElse("")) { version, commit ->
+            if (commit.isEmpty()) version else "$version+${commit.take(7)}"
+        }
+    )
     outputDir.set(layout.buildDirectory.dir("generated/buildconfig/commonMain/kotlin"))
 }
 

@@ -61,6 +61,9 @@ import com.tambapps.pokemon.alakastats.ui.navigation.AppRoute
 import com.tambapps.pokemon.alakastats.ui.navigation.LocalAppNavigator
 import org.koin.compose.viewmodel.koinViewModel
 import com.tambapps.pokemon.PokemonName
+import com.tambapps.pokemon.alakastats.AppBuildConfig
+import com.tambapps.pokemon.alakastats.PlatformType
+import com.tambapps.pokemon.alakastats.platform
 import com.tambapps.pokemon.alakastats.domain.model.TeamlyticsPreview
 import com.tambapps.pokemon.alakastats.ui.LocalSnackBar
 import com.tambapps.pokemon.alakastats.ui.composables.MyCard
@@ -463,20 +466,42 @@ private fun ImportChoice(title: String, description: String, onClick: () -> Unit
     }
 }
 
-private const val PRIVACY_POLICY_URL = "https://alakastats.com/privacy.html"
+internal const val PRIVACY_POLICY_URL = "https://alakastats.com/privacy.html"
 
 /**
- * Google requires a link to the privacy policy on the home page
+ * The app's version, always visible below the teams. On the web, the link to the privacy policy too: Google requires it
+ * on the website's home page (https://support.google.com/cloud/answer/13807376), on top of the one in the navigation's
+ * menu
  */
 @Composable
-internal fun PrivacyPolicyLink(modifier: Modifier = Modifier) {
+internal fun HomeFooter(modifier: Modifier = Modifier) {
     val uriHandler = LocalUriHandler.current
-    TextButton(onClick = { uriHandler.openUri(PRIVACY_POLICY_URL) }, modifier = modifier) {
+    val style = MaterialTheme.typography.bodySmall
+    val color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f)
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         Text(
-            "Privacy policy",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f),
+            "Version ${AppBuildConfig.VERSION_NAME}",
+            style = style,
+            color = color,
+            modifier = Modifier.padding(vertical = 8.dp),
         )
+        if (platform.type == PlatformType.Web) {
+            Text("·", style = style, color = color, modifier = Modifier.padding(start = 6.dp))
+            // not a TextButton, whose minimum height would take some from the teams
+            Text(
+                "Privacy policy",
+                style = style,
+                color = color,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(8.dp))
+                    .clickable { uriHandler.openUri(PRIVACY_POLICY_URL) }
+                    .padding(horizontal = 6.dp, vertical = 8.dp),
+            )
+        }
     }
 }
 

@@ -8,10 +8,14 @@ import alakastats.composeapp.generated.resources.leaderboard
 import alakastats.composeapp.generated.resources.menu
 import alakastats.composeapp.generated.resources.play_arrow
 import alakastats.composeapp.generated.resources.pokedex
+import alakastats.composeapp.generated.resources.privacy_tip
 import alakastats.composeapp.generated.resources.quiz
 import alakastats.composeapp.generated.resources.showdown
 import alakastats.composeapp.generated.resources.trending_up
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
@@ -37,9 +41,11 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.NavKey
+import com.tambapps.pokemon.alakastats.ui.screen.home.PRIVACY_POLICY_URL
 import com.tambapps.pokemon.alakastats.ui.theme.LocalIsCompact
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.DrawableResource
@@ -85,6 +91,7 @@ internal fun WithAppNavigationDrawer(backStack: List<NavKey>, navigator: AppNavi
     val destinations = TopLevelDestination.entries
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
+    val uriHandler = LocalUriHandler.current
     // a screen without the drawer can't have it open
     LaunchedEffect(current == null) {
         if (current == null) drawerState.snapTo(DrawerValue.Closed)
@@ -96,38 +103,52 @@ internal fun WithAppNavigationDrawer(backStack: List<NavKey>, navigator: AppNavi
         gesturesEnabled = drawerState.isOpen,
         drawerContent = {
             ModalDrawerSheet(Modifier.width(280.dp)) {
-                Text(
-                    "Alakastats",
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(horizontal = 28.dp, vertical = 24.dp),
-                )
-                for (section in DrawerSection.entries) {
-                    for (destination in destinations.filter { it.section == section }) {
-                        NavigationDrawerItem(
-                            selected = destination == current,
-                            onClick = {
-                                scope.launch { drawerState.close() }
-                                if (destination != current) navigator.leaveScreen { navigator.navigateToTopLevel(destination.route) }
-                            },
-                            icon = { DestinationIcon(destination) },
-                            label = { Text(destination.label) },
-                            modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding),
-                        )
+                // all the items don't fit on a small phone, or in landscape
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    Text(
+                        "Alakastats",
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(horizontal = 28.dp, vertical = 24.dp),
+                    )
+                    for (section in DrawerSection.entries) {
+                        for (destination in destinations.filter { it.section == section }) {
+                            NavigationDrawerItem(
+                                selected = destination == current,
+                                onClick = {
+                                    scope.launch { drawerState.close() }
+                                    if (destination != current) navigator.leaveScreen { navigator.navigateToTopLevel(destination.route) }
+                                },
+                                icon = { DestinationIcon(destination) },
+                                label = { Text(destination.label) },
+                                modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding),
+                            )
+                        }
+                        HorizontalDivider(Modifier.padding(horizontal = 28.dp, vertical = 8.dp))
                     }
-                    HorizontalDivider(Modifier.padding(horizontal = 28.dp, vertical = 8.dp))
+                    // not a part of the app: opened above the current one, its back button going back to it
+                    NavigationDrawerItem(
+                        selected = false,
+                        onClick = {
+                            scope.launch { drawerState.close() }
+                            navigator.leaveScreen { navigator.push(AppRoute.About) }
+                        },
+                        icon = { Icon(painter = painterResource(Res.drawable.info), contentDescription = null, modifier = Modifier.size(24.dp)) },
+                        label = { Text("About") },
+                        modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding),
+                    )
+                    // a web page, opened in the browser
+                    NavigationDrawerItem(
+                        selected = false,
+                        onClick = {
+                            scope.launch { drawerState.close() }
+                            uriHandler.openUri(PRIVACY_POLICY_URL)
+                        },
+                        icon = { Icon(painter = painterResource(Res.drawable.privacy_tip), contentDescription = null, modifier = Modifier.size(24.dp)) },
+                        label = { Text("Privacy policy") },
+                        modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding),
+                    )
                 }
-                // not a part of the app: opened above the current one, its back button going back to it
-                NavigationDrawerItem(
-                    selected = false,
-                    onClick = {
-                        scope.launch { drawerState.close() }
-                        navigator.leaveScreen { navigator.push(AppRoute.About) }
-                    },
-                    icon = { Icon(painter = painterResource(Res.drawable.info), contentDescription = null, modifier = Modifier.size(24.dp)) },
-                    label = { Text("About") },
-                    modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding),
-                )
             }
         },
     ) {

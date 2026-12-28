@@ -54,6 +54,9 @@ jobs:
     runs-on: ubuntu-latest
     env:
       SITE: composeApp/build/dist/wasmJs/productionExecutable
+      # the Gradle property appCommit, for the app to show the commit deployed. For the whole job, as the tests and the
+      # build share what they compile
+      ORG_GRADLE_PROJECT_appCommit: ${{ github.sha }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/download-artifact@v8

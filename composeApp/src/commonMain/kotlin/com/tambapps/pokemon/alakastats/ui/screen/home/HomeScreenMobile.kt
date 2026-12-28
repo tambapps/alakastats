@@ -10,12 +10,17 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeContentPadding
+import androidx.compose.foundation.layout.safeContent
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
@@ -42,8 +47,10 @@ internal fun HomeScreenMobile(viewModel: HomeViewModel) {
             .background(MaterialTheme.colorScheme.background)
     ) {
         Column(
+            // the footer stays visible below, and takes the bottom inset
             modifier = Modifier.fillMaxWidth()
-                .safeContentPadding()
+                .weight(1f)
+                .windowInsetsPadding(WindowInsets.safeContent.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top))
                 .verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
@@ -82,8 +89,11 @@ internal fun HomeScreenMobile(viewModel: HomeViewModel) {
             for (team in viewModel.teamlyticsList) {
                 TeamCard(viewModel, team, Modifier.padding(all = 8.dp))
             }
-            Spacer(Modifier.height(8.dp))
-            PrivacyPolicyLink(Modifier.align(Alignment.End).padding(end = 8.dp))
         }
+        HomeFooter(
+            Modifier
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
+                .padding(horizontal = 16.dp)
+        )
     }
 }
