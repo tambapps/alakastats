@@ -94,6 +94,33 @@ Tyranitar, have no image on this site: they stay the old pokemondb ones.
    It needs Pillow and numpy (a virtualenv works). The folder defaults to the sprites folder; the sprites already
    normalized are left as they are.
 
+## Sprites of Pokémon Champions (video recorder)
+
+`recorder/champions-sprites/` holds the images the game draws on its team preview, one by species, named after its id
+(e.g. `rotom-wash.png`, `mr.-mime.png`). The apps neither show nor ship them: `recorder_sprite_templates.py` makes
+`sprites.bin` out of them, which the video recorder recognizes the Pokémon of the videos with.
+
+They come from [pokeos' Champions assets](https://www.pokeos.com/fr/archive/assets/champions) (266 of the 290):
+
+```text
+https://s3.pokeos.com/pokeos-uploads/assets/pokemon/games/champions/<dex>[-<form>].png?v=3
+```
+
+- 128×128, same naming as the RK9 renders. **Keep their transparent margins**: the game always draws the whole image at
+  the same place, so they tell where the Pokémon is. Never crop them nor run `normalize_sprites.py` on them.
+- The list of those that exist: `https://api.pokeos.com/api/poke/game/assets?versionGroupCode=champions`.
+- The 24 Pokémon it doesn't have (e.g. Heatran, Regidrago, Latios, Tatsugiri; December 2026) are pokeos' HOME sprites,
+  see above, converted to PNG: they have the same size and margins.
+- `shiny/<dex>[-<form>].png` are the shiny ones: not needed, the recorder tells the Pokémon by its types and shape.
+- pokeos' terms (December 2026): personal, non-commercial use, no disruptive scraping.
+
+For a new regulation: add the images of the new Pokémon, then run the script, which lists the Pokémon without one (it
+needs Pillow):
+
+```bash
+python3 recorder_sprite_templates.py
+```
+
 ## Artworks
 
 The official artworks of the games, taken from [Poképédia](https://www.pokepedia.fr), by their French name:

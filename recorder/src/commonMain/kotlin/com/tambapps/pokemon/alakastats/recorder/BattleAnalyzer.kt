@@ -392,8 +392,8 @@ class BattleAnalyzer(private val dex: RecorderDex, private val sprites: SpriteMa
         icons?.let(TypeIcons::read)?.let(dex::speciesOfTypes)?.let { sprites.matchShape(cell, it) } ?: sprites.match(cell)
 
     /**
-     * The opponent's 6 Pokémon, recognized from their sprites. Those Pokémon Champions draws otherwise, e.g. shiny
-     * ones, aren't, or only probably: the Pokémon [seen] in battle and not recognized go there, each in the cell whose
+     * The opponent's 6 Pokémon, recognized from their sprites. Some may not be, or only probably, e.g. shiny ones
+     * whose types can't be read: the Pokémon [seen] in battle and not recognized go there, each in the cell whose
      * pixels are the closest to its sprite
      */
     internal fun opponentPreview(

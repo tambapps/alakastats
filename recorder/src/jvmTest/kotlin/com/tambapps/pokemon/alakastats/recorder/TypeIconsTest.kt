@@ -7,7 +7,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * On sprites of real team previews and the icons of their types, cut as the analyzers cut them: of three streams, whose
+ * On sprites of real team previews and the icons of their types, cut as the analyzers cut them: of several streams, whose
  * colors differ, "-played" ones being of battles played and the others of battles watched
  */
 class TypeIconsTest {
@@ -51,6 +51,7 @@ class TypeIconsTest {
         val names = listOf(
             "charizard-shiny-left", "charizard-shiny-right", "charizard-shiny-played", "rillaboom-shiny", "tyranitar-shiny",
             "excadrill-shiny", "salamence-shiny", "politoed-shiny-played", "grimmsnarl-shiny-played", "sneasler-shiny-played",
+            "metagross-shiny-played", "metagross-shiny-english", "dragapult-shiny-played", "dondozo-shiny-played",
         )
         for (name in names) {
             val match = analyzer.recognized(sprite(name), icons(name), championsSpriteMatcher)
@@ -60,19 +61,16 @@ class TypeIconsTest {
     }
 
     @Test
-    fun aShinyPokemonWithAShapeCloseToAnothersIsOnlyProbable() {
-        val name = "metagross-shiny-played"
-        val match = analyzer.recognized(sprite(name), icons(name), championsSpriteMatcher)
-        assertEquals("metagross", match?.speciesId)
-        // the user is told to check it
-        assertEquals(false, match?.sure)
-    }
-
-    @Test
     fun recognizesTheOthersToo() {
-        for (name in listOf("metagross", "farigiraf", "golisopod-played")) {
+        // small ones too, which the game draws at the bottom of the cell
+        val names = mapOf(
+            "metagross" to "metagross", "farigiraf" to "farigiraf", "golisopod-played" to "golisopod",
+            "floette-played" to "floette-eternal", "maushold-played" to "maushold", "tatsugiri-played" to "tatsugiri",
+            "heatran-played" to "heatran",
+        )
+        for ((name, species) in names) {
             val match = analyzer.recognized(sprite(name), icons(name), championsSpriteMatcher)
-            assertEquals(name.removeSuffix("-played"), match?.speciesId)
+            assertEquals(species, match?.speciesId, name)
             assertTrue(match!!.sure, "$name $match")
         }
     }

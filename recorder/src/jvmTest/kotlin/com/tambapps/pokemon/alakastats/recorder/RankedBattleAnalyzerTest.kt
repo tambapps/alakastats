@@ -68,11 +68,8 @@ class RankedBattleAnalyzerTest {
             battle.opponent.preview,
         )
         assertEquals(6, battle.opponent.previewImages.size)
-        // Dragonite, yellower in Pokémon Champions than the app's sprite, and not seen in battle, is only probable
-        assertEquals(
-            listOf("dragonite only probably in the opponent's team preview: check it"),
-            battle.warnings.filter { "team preview" in it },
-        )
+        // all sure
+        assertEquals(emptyList(), battle.warnings.filter { "team preview" in it })
     }
 
     @Test
