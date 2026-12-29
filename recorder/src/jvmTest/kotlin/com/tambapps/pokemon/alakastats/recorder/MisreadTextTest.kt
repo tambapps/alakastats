@@ -33,6 +33,53 @@ class MisreadTextTest {
         assertEquals(listOf("gensha", "gensha"), events.drop(1).map { it.nickname })
     }
 
+    /** read again and again on the frames of a message, the last "!" isn't always there */
+    @Test
+    fun aMessageIsReadWithoutItsExclamationMark() {
+        val events = events(
+            "Skraw! envoie Ectoplasma et Oyacata le Maître du Classement",
+            "Le Drattak ennemi est K.O",
+            "Dracaufeu est K.O.",
+            "Le Drattak ennemi est K.O. !",
+        )
+        assertEquals(
+            listOf(Kind.SWITCH_IN to "gengar", Kind.SWITCH_IN to "dondozo", Kind.FAINT to "salamence", Kind.FAINT to "charizard", Kind.FAINT to "salamence"),
+            events.map { it.kind to it.speciesId },
+        )
+        assertEquals(listOf(Side.OPPONENT, Side.PLAYER, Side.OPPONENT), events.drop(2).map { it.side })
+    }
+
+    @Test
+    fun theLeadsAreThoseOfTheFirstMessageHoweverItIsRead() {
+        fun leads(vararg texts: String): List<String> {
+            val frames = texts.mapIndexed { i, text -> FrameText(i * 0.5, listOf(line(text, 0.13, 0.72))) } +
+                FrameText(60.0, listOf(line("Noslen envoie Métalosse !", 0.13, 0.72)))
+            return analyzer.sentOutFirst(analyzer.events(frames, "Noslen"), Side.PLAYER)
+        }
+        assertEquals(listOf("charizard", "regidrago"), leads("Dracaufeu et Regidrago ! Go !"))
+        // the second one is misread on the first frame
+        assertEquals(listOf("charizard", "regidrago"), leads("Dracaufeu et R ! Go !", "Dracaufeu et Regidrago! Go!"))
+    }
+
+    /** the player reads again what happened: a panel with the messages of each turn, "Tour 14" at its top */
+    @Test
+    fun theHistoryIsNotReadAsNewMessages() {
+        val message = line("Métalosse est K.O. !", 0.13, 0.72)
+        val history = line("Tour 14", 0.45, 0.05)
+        assertEquals(emptyList(), analyzer.events(listOf(FrameText(0.0, listOf(history, message))), "Noslen"))
+        // but the turn of a battle watched, on the right
+        assertEquals(1, analyzer.events(listOf(FrameText(0.0, listOf(history.copy(x = 0.88), message))), "Noslen").size)
+    }
+
+    @Test
+    fun aSpeciesHasTheFormOfTheTeamPreview() {
+        val preview = listOf("archaludon", null, "basculegion-f")
+        assertEquals("basculegion-f", analyzer.form("basculegion", preview))
+        assertEquals("archaludon", analyzer.form("archaludon", preview))
+        assertEquals("sneasler", analyzer.form("sneasler", preview))
+        assertEquals("basculegion", analyzer.form("basculegion", preview + "basculegion"))
+    }
+
     @Test
     fun aMisreadForfeitIsAForfeit() {
         assertEquals("forfait", analyzer.endReason(listOf(FrameText(0.0, listOf(line("Le combat se termine par un fortait.", 0.13, 0.72))))))

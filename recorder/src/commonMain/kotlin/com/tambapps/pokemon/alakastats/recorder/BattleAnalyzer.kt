@@ -136,8 +136,8 @@ class BattleAnalyzer(private val dex: RecorderDex, private val sprites: SpriteMa
         // ranked battles: the "VS" screen tells the names too, e.g. when a stream's webcam hides the preview's
         val vs = vsScreen(segment.frames)
         val playerName = best.playerName ?: vs?.playerName
-        val opponentName = opponentName(best, vs, video)
-        val read = events(segment.frames, playerName)
+        val opponentName = opponentName(best, segment.previews, vs, video)
+        val read = events(withJapaneseNicknames(segment.frames, playerName, video), playerName)
 
         // the selection: the Pokémon with a white band in the preview, and those seen in battle. The band of a row
         // hidden, e.g. by a webcam, can't be seen
@@ -166,20 +166,25 @@ class BattleAnalyzer(private val dex: RecorderDex, private val sprites: SpriteMa
         val named = read.filter { it.side == Side.OPPONENT }.mapNotNull { it.speciesId }.distinct()
         val sure = nicknamesForSure(read)
         val firstPreview = sprites?.let { opponentPreview(it, named + sure.values, mutableListOf()) }.orEmpty()
-        val nicknames = sure + nicknamesByElimination(read, firstPreview, named + sure.values)
+        val shown = sure + nicknamesByIcon(read.filter { it.nickname !in sure }, segment.frames, firstPreview, named, video)
+        val nicknames = shown +
+            nicknamesByElimination(read.filter { it.nickname !in shown }, firstPreview, named + shown.values)
         // with the Pokémon found by their nicknames, e.g. one the sprites didn't recognize
         val opponentPreview = sprites?.let { opponentPreview(it, named + nicknames.values, warnings) }.orEmpty()
-        val events = read.map { e -> e.nickname?.let { nicknames[it] }?.let { e.copy(speciesId = it) } ?: e }
+        val events = read.map { e ->
+            val id = e.speciesId ?: e.nickname?.let { nicknames[it] }
+            if (id == null || e.side != Side.OPPONENT) e else e.copy(speciesId = form(id, opponentPreview))
+        }
         val unknown = read.mapNotNull { it.nickname }.distinct().filter { it !in nicknames }
             .associateWith { "the species of the opponent's Pokémon named \"$it\" wasn't found" }
         warnings.addAll(unknown.values)
 
         val sentOut = sentOutFirst(events, Side.OPPONENT)
         val opponentLeads = sentOut.takeIf { it.size == 2 }
-            ?: firstActive(segment.frames, opponent = true).takeIf { it.size > sentOut.size }
+            ?: firstActive(segment.frames, opponent = true).map { form(it, opponentPreview) }.takeIf { it.size > sentOut.size }
             ?: sentOut
         opponentLeadsWarning(opponentLeads)?.let(warnings::add)
-        val revealed = revealed(events, opponentLeads, segment.frames)
+        val revealed = revealed(events, opponentLeads, segment.frames, opponentPreview)
         if (revealed.size > 4) warnings.add("${revealed.size} Pokémon of the opponent seen, more than 4: some are misread")
         if (sprites != null) {
             val confirmed = revealed.map { it.speciesId }
@@ -263,20 +268,23 @@ class BattleAnalyzer(private val dex: RecorderDex, private val sprites: SpriteMa
     /**
      * The opponent's name: the one of the team preview, else the one of the "VS" screen of ranked battles, e.g. when
      * the preview only tells "Dresseur". A name the "VS" screen has nothing for in latin letters is read in Japanese
-     * there, the preview's being then a misreading of it: what is read in latin letters is never replaced
+     * there, the preview's being then a misreading of it. So is one read differently from a frame to the next, e.g. "UOTD"
+     * then "UHTY" for ひめてゃ: a name really in latin letters is about always read the same, and is never replaced
      */
-    private suspend fun opponentName(preview: Preview, vs: VsScreen?, video: BattleVideo): String? {
-        if (vs == null) return preview.opponentName
-        val previewName = preview.opponentName?.takeUnless { fold(it) == "dresseur" }
-        if (vs.opponentName != null) return previewName ?: vs.opponentName
+    private suspend fun opponentName(preview: Preview, previews: List<Preview>, vs: VsScreen?, video: BattleVideo): String? {
+        val previewName = preview.opponentName?.takeUnless { vs != null && fold(it) == "dresseur" }
+        val latinName = previewName ?: vs?.opponentName
+        val reads = previews.mapNotNull { it.opponentName }
+        val unstable = reads.size >= MIN_NAME_READS && reads.count { it == reads.mode() } * 2 < reads.size
+        if (!unstable && (vs == null || vs.opponentName != null)) return latinName
+        val (times, box) =
+            if (vs != null) vs.times to VS_OPPONENT_NAME
+            else listOf(1, 2, 3).map { previews[previews.size * it / 4].frame.t } to PREVIEW_OPPONENT_NAME
         // on a few frames, a dakuten being sometimes missed: e.g. ショルノ for ジョルノ
-        return vs.times.map { t ->
-            video.readJapanese(t, VS_OPPONENT_NAME).firstOrNull { line -> line.any(::isJapanese) }?.trim()
-        }.mode() ?: preview.opponentName
+        return times.map { t ->
+            video.readJapanese(t, box).firstOrNull { line -> if (unstable) hasJapaneseName(line) else line.any(::isJapanese) }?.trim()
+        }.mode() ?: latinName ?: preview.opponentName
     }
-
-    /** kana and kanji, e.g. ジョルノ: not what's misread from latin letters */
-    private fun isJapanese(c: Char) = c in '぀'..'ヿ' || c in '一'..'鿿' || c in 'ｦ'..'ﾟ'
 
     /**
      * The card shown to the player after a ranked battle: rank, level, position and rating. It first shows the ones
@@ -470,6 +478,134 @@ class BattleAnalyzer(private val dex: RecorderDex, private val sprites: SpriteMa
         }.toMap()
 
     /**
+     * The frames, with the messages about the opponent's Pokémon given a Japanese nickname read again, in Japanese: French
+     * reads something else on each frame for it, e.g. "=31" then "=5-1" for ミダーシュ. Only done when a Pokémon sent out
+     * has such a nickname: what's in latin letters is never replaced
+     */
+    private suspend fun withJapaneseNicknames(frames: List<FrameText>, playerName: String?, video: BattleVideo): List<FrameText> {
+        val player = playerName?.let(::fold)
+        suspend fun japanese(frame: FrameText, line: TextLine) =
+            readJapanese(frame, line, video)?.replace('！', '!')
+        val sentOut = frames.flatMap { frame ->
+            frame.lines.filter { SEND_OUT.matches(fold(it.text)) && namesNickname(it, frame, player) }.map { frame to it }
+        }.distinctBy { (_, line) -> fold(line.text) }
+        // a few of them are enough, spread over the battle: the opponent's Pokémon may not all have such a nickname
+        val step = (sentOut.size / MAX_JAPANESE_TRIES).coerceAtLeast(1)
+        if (sentOut.filterIndexed { i, _ -> i % step == 0 }.none { (frame, line) -> japanese(frame, line) != null }) return frames
+        val read = mutableMapOf<TextLine, String>()
+        val reread = frames.map { frame ->
+            if (frame.lines.none { namesNickname(it, frame, player) }) frame
+            else frame.copy(lines = frame.lines.map { line ->
+                if (!namesNickname(line, frame, player)) line
+                else japanese(frame, line)?.let { text -> line.copy(text = text).also { read[it] = text } } ?: line
+            })
+        }
+        val spellings = japaneseSpellings(read.values)
+        return reread.map { frame ->
+            if (frame.lines.none { it in read }) frame
+            else frame.copy(lines = frame.lines.map { if (it in read) it.copy(text = spellings(it.text)) else it })
+        }
+    }
+
+    /** the text of the line in Japanese, null when there's no Japanese name in it */
+    private suspend fun readJapanese(frame: FrameText, line: TextLine, video: BattleVideo): String? {
+        val x = (line.x - 0.01).coerceAtLeast(0.0)
+        // what's Japanese at the end of the line may have been left out
+        val w = (line.w + 0.05).coerceAtMost(1 - x)
+        return video.readJapanese(frame.t, Box(x, line.y - 0.015, w, line.h + 0.03)).firstOrNull(::hasJapaneseName)
+    }
+
+    /** Whether the line is a message, or the end of a banner, on a Pokémon of the opponent whose name isn't a species */
+    private fun namesNickname(line: TextLine, frame: FrameText, player: String?): Boolean {
+        val text = fold(line.text)
+        val names = (OPPONENT_MOVE.matchEntire(text) ?: OPPONENT_FAINT.matchEntire(text) ?: OPPONENT_MEGA.find(text))
+            ?.let { listOf(it.groupValues[1]) }
+            ?: OPPONENT_MEGA_STONE.find(text)?.let { listOf(it.groupValues[2]) }
+            ?: SEND_OUT.matchEntire(text)?.let { m ->
+                if (m.groupValues[1] == player) emptyList() else m.groupValues.drop(2).filter { it.isNotBlank() }
+            }
+            // "Orbe Vie", and "de ミダーシュ" just below
+            ?: text.takeIf { line.midX > 0.5 && it.startsWith("de ") }?.removePrefix("de ")?.takeIf {
+                frame.lines.any { above ->
+                    abs(above.midX - line.midX) < 0.06 && line.y > above.y && line.y - above.y < 0.07 &&
+                        (dex.ability(above.text, minScore = 0.85) ?: dex.item(above.text, minScore = 0.85)) != null
+                }
+            }?.let(::listOf)
+        return names.orEmpty().any { named(it).species == null }
+    }
+
+    /**
+     * The species of the opponent's Pokémon given a nickname, shown by the HP bars: left of its name is the very drawing
+     * of the team preview, as big. It's compared by its shape, a shiny one being drawn as such, to the Pokémon of the
+     * [preview] only, on a few frames. Once it mega evolved, its icon is its Mega's
+     */
+    private suspend fun nicknamesByIcon(
+        events: List<BattleEvent>,
+        frames: List<FrameText>,
+        preview: List<String?>,
+        named: List<String>,
+        video: BattleVideo,
+    ): Map<String, String> {
+        val sprites = sprites ?: return emptyMap()
+        val species = preview.filterNotNull().filter { id -> named.none { sameSpecies(it, id) } }
+        if (species.isEmpty()) return emptyMap()
+        val found = mutableMapOf<String, String>()
+        for ((nickname, its) in events.filter { it.side == Side.OPPONENT && it.nickname != null }.groupBy { it.nickname!! }) {
+            val votes = mutableListOf<String?>()
+            for ((t, line) in hpBars(nickname, its, frames, video)) {
+                val x = if (line.x > HP_BAR_NAMES_X.average()) HP_BAR_ICONS_X[1] else HP_BAR_ICONS_X[0]
+                val icon = video.pixels(t, Box(x, HP_BAR_ICON_Y, 0.095, 0.115)) ?: continue
+                votes.add(sprites.matchShape(icon, species)?.speciesId)
+            }
+            val id = votes.mode() ?: continue
+            if (votes.count { it == id } >= MIN_ICONS && votes.count { it == id } * 2 > votes.size && fits(id, its)) found[nickname] = id
+        }
+        return found
+    }
+
+    /** The lines of the HP bars with the nickname, and their times: a few, from when its Pokémon is sent out */
+    private suspend fun hpBars(
+        nickname: String,
+        events: List<BattleEvent>,
+        frames: List<FrameText>,
+        video: BattleVideo,
+    ): List<Pair<Double, TextLine>> {
+        val sentOut = events.filter { it.kind == Kind.SWITCH_IN }.map { it.seconds }
+        val mega = events.firstOrNull { it.kind == Kind.MEGA }?.seconds ?: Double.MAX_VALUE
+        val japanese = hasJapaneseName(nickname)
+        val found = mutableListOf<Pair<Double, TextLine>>()
+        var tries = 0
+        var lastTry = -ICON_SECONDS
+        for (frame in frames) {
+            if (sentOut.none { it <= frame.t } || frame.t >= mega || frame.t - lastTry < ICON_SECONDS) continue
+            // where the names are once the bars are in place: they come from the side
+            val names = frame.lines.filter { line ->
+                line.y in 0.03..0.08 && HP_BAR_NAMES_X.any { abs(it - line.x) < 0.015 }
+            }
+            if (names.isEmpty()) continue
+            if (japanese) lastTry = frame.t
+            val line = names.firstOrNull { line ->
+                val name = if (!japanese) fold(line.text) else if (dex.species(line.text) != null) null else {
+                    tries++
+                    readJapanese(frame, line, video)?.trim()
+                }
+                name != null && nameSimilarity(name, nickname) >= 0.8
+            }
+            if (line != null) {
+                found.add(frame.t to line)
+                lastTry = frame.t
+            }
+            if (found.size == MAX_ICONS || tries >= MAX_JAPANESE_BARS) break
+        }
+        return found
+    }
+
+    /** Whether a species can do all that was seen of a Pokémon */
+    private fun fits(id: String, events: List<BattleEvent>) =
+        dex.learnsets[id]?.containsAll(events.filter { it.kind == Kind.MOVE }.mapNotNull { it.detail }) ?: true &&
+            dex.speciesAbilities[id]?.containsAll(events.filter { it.kind == Kind.ABILITY }.mapNotNull { it.detail }) ?: true
+
+    /**
      * The species of the opponent's other Pokémon given a nickname: the only one left to it. It must be able to learn
      * the moves it used and to have the abilities it showed, and isn't one of those [named] in battle. It's one of the
      * team preview recognized from the sprites or, when some of it isn't recognized, any other species: e.g. the only one
@@ -514,9 +650,7 @@ class BattleAnalyzer(private val dex: RecorderDex, private val sprites: SpriteMa
     private fun candidates(events: List<BattleEvent>, preview: List<String?>, taken: List<String>): Candidates {
         val moves = events.filter { it.kind == Kind.MOVE }.mapNotNull { it.detail }.distinct()
         val abilities = events.filter { it.kind == Kind.ABILITY }.mapNotNull { it.detail }.distinct()
-        fun fits(id: String) = taken.none { sameSpecies(it, id) } &&
-            dex.learnsets[id]?.containsAll(moves) ?: true &&
-            dex.speciesAbilities[id]?.containsAll(abilities) ?: true
+        fun fits(id: String) = taken.none { sameSpecies(it, id) } && fits(id, events)
         val recognized = preview.filterNotNull().distinct()
         val others = when {
             preview.none { it == null } -> emptyList()
@@ -540,9 +674,7 @@ class BattleAnalyzer(private val dex: RecorderDex, private val sprites: SpriteMa
         leads: List<String>,
         side: Side = Side.OPPONENT,
     ): List<UnknownNickname> {
-        val firstSentOut = events.firstOrNull { it.kind == Kind.SWITCH_IN && it.side == side }
-        val unknownLeads = events
-            .filter { it.kind == Kind.SWITCH_IN && it.side == side && it.speciesId == null && it.text == firstSentOut?.text }
+        val unknownLeads = firstSendOut(events, side).filter { it.speciesId == null }
             .mapNotNull { it.nickname }.filter { it in nicknames }.distinct()
         // when a lead wasn't even read, telling the others isn't enough
         val leadsWarning = opponentLeadsWarning(leads)?.takeIf { leads.size + unknownLeads.size >= 2 }
@@ -566,11 +698,21 @@ class BattleAnalyzer(private val dex: RecorderDex, private val sprites: SpriteMa
     /** e.g. a form told by the battle that the sprite doesn't tell, as Basculegion's */
     internal fun sameSpecies(a: String, b: String) = a == b || a.startsWith("$b-") || b.startsWith("$a-")
 
+    /**
+     * The form a species named by the battle has: the game names them all the same, e.g. Paragruel for a female
+     * Basculegion too, but draws the right one in the team preview
+     */
+    internal fun form(id: String, preview: List<String?>) =
+        if (id in preview) id else preview.firstOrNull { it != null && it.startsWith("$id-") } ?: id
+
     /** the Pokémon of the first message sending out Pokémon of the side: "Pohmarmotte et Farfaduvet ! Go !" */
-    internal fun sentOutFirst(events: List<BattleEvent>, side: Side): List<String> {
-        val first = events.firstOrNull { it.kind == Kind.SWITCH_IN && it.side == side } ?: return emptyList()
-        return events.filter { it.kind == Kind.SWITCH_IN && it.side == side && it.text == first.text }
-            .mapNotNull { it.speciesId }
+    internal fun sentOutFirst(events: List<BattleEvent>, side: Side): List<String> =
+        firstSendOut(events, side).mapNotNull { it.speciesId }.distinct()
+
+    /** the events of that message, which may be read a bit differently on each of its frames */
+    private fun firstSendOut(events: List<BattleEvent>, side: Side): List<BattleEvent> {
+        val sendOuts = events.filter { it.kind == Kind.SWITCH_IN && it.side == side }
+        return sendOuts.filter { it.seconds - sendOuts.first().seconds < SECONDS_OF_A_MESSAGE }
     }
 
     /** the ids of the Pokémon of the player seen in battle, in the order they were first seen */
@@ -607,6 +749,31 @@ class BattleAnalyzer(private val dex: RecorderDex, private val sprites: SpriteMa
         /** the species offered for a nickname: as many as in a team */
         const val MAX_CANDIDATES = 6
 
+        /** a message stays for 2 s at most, and the first Pokémon don't leave the field so soon */
+        const val SECONDS_OF_A_MESSAGE = 3.0
+
+        /** the frames a name must be read on to tell whether it's always read the same */
+        const val MIN_NAME_READS = 4
+
+        /** the messages sending out Pokémon read again to tell whether their nicknames are Japanese */
+        const val MAX_JAPANESE_TRIES = 8
+
+        /**
+         * the opponent's two HP bars, at the top: the left of their names, and of the cell their icons would be in in the
+         * team preview, whose size is the same
+         */
+        val HP_BAR_NAMES_X = listOf(0.628, 0.833)
+        val HP_BAR_ICONS_X = listOf(0.5376, 0.7434)
+        const val HP_BAR_ICON_Y = 0.0336
+
+        /** the icons looked at for a nickname, how far from each other, and how many must be of the same Pokémon */
+        const val MAX_ICONS = 5
+        const val ICON_SECONDS = 2.0
+        const val MIN_ICONS = 2
+
+        /** the names of HP bars read in Japanese to find those of a nickname */
+        const val MAX_JAPANESE_BARS = 24
+
         /** the player's column of the team preview: the top of the first name, and from a row to the next */
         const val ROW_NAME_TOP = 0.161
         const val ROW_HEIGHT = 0.1165
@@ -617,7 +784,8 @@ class BattleAnalyzer(private val dex: RecorderDex, private val sprites: SpriteMa
 
         // the article is sometimes not read: "Gromago ennemi utilise Abri !"
         val OPPONENT_MOVE = Regex("""^(?:le |la |l' ?)?(.+?) ennemie? utilise (.+?) ?!$""")
-        val OPPONENT_FAINT = Regex("""^(?:le |la |l' ?)?(.+?) ennemie? est k\.? ?o\.? ?!$""")
+        // the end is sometimes not read: "Le Drattak ennemi est K.O", "Le Drattak ennemi est K."
+        val OPPONENT_FAINT = Regex("""^(?:le |la |l' ?)?(.+?) ennemie? est k\b[^a-z]*o?[^a-z]*$""")
         // "Le Mence Sana ennemi méga-évolue en Méga-Drattak !": the Mega tells the species of a nickname
         val OPPONENT_MEGA = Regex("""^(?:le |la |l' ?)?(.+?) ennemie? mega-evolue(?: en mega-([^!.]+))?""")
         // "La Drattakite du Mence Sana ennemi réagit à l'Omni-Anneau de Il Mule !"
@@ -625,9 +793,10 @@ class BattleAnalyzer(private val dex: RecorderDex, private val sprites: SpriteMa
         val PLAYER_MEGA = Regex("""^(.+?) mega-evolue(?: en mega-([^!.]+))?""")
         // "La Métalossite de Métalosse réagit à l'Omni-Anneau de Noslen !"
         val PLAYER_MEGA_STONE = Regex("""^(?:le |la |l' ?)(.+?) (?:de |du |d' ?)(.+?) reagit a """)
-        val PLAYER_FAINT = Regex("""^(.+?) est k\.? ?o\.? ?!$""")
+        val PLAYER_FAINT = Regex("""^(.+?) est k\b[^a-z]*o?[^a-z]*$""")
         val PLAYER_MOVE = Regex("""^(.+?) utilise (.+?) ?!$""")
-        val SEND_OUT = Regex("""^(.+?) envoie (.+?)(?: et (.+?))? ?!$""")
+        // the last "!" sometimes not read, or as another mark: "Skraw! envoie Ectoplasma et Oyacata le Maître du Classement*"
+        val SEND_OUT = Regex("""^(.+?) envoie (.+?)(?: et (.+?))?[^\p{L}\p{N}]*$""")
         val LOST = Regex("""^(.+?) a perdu ?!$""")
         // the last "!" sometimes not read, or read as other marks: "Farfaduvet et Paragruel ! Go"
         val GO = Regex("""^(.+?) ?! ?go\b[^a-z0-9]*$""")
@@ -648,6 +817,10 @@ class BattleAnalyzer(private val dex: RecorderDex, private val sprites: SpriteMa
 
         /** where the opponent's name is on the "VS" screen: right of the middle, left of its rating */
         val VS_OPPONENT_NAME = Box(x = 0.5, y = 0.88, w = 0.3, h = 0.1)
+        val PREVIEW_OPPONENT_NAME = Box(x = 0.8, y = 0.08, w = 0.18, h = 0.065)
+
+        /** "Tour 14": the title of the panel telling again the messages of each turn, opened by the player */
+        val HISTORY = Regex("""^tour \S+$""")
         const val FORFEIT = "forfait"
         val END = Regex("""^le combat se termine par (?:un |une |l' ?)?(.+?) ?\.?$""")
     }
@@ -670,7 +843,8 @@ class BattleAnalyzer(private val dex: RecorderDex, private val sprites: SpriteMa
     ): List<BattleEvent> {
         val events = mutableListOf<BattleEvent>()
         fun add(frame: FrameText, kind: Kind, side: Side?, named: Named?, detail: String?, text: String) {
-            if (named != null && named.species == null && named.nickname == null) return
+            // but the one telling who lost, a message names a Pokémon
+            if (side != null && named?.species == null && named?.nickname == null) return
             // a message stays on screen for several frames
             if (events.any {
                     it.kind == kind && it.side == side && it.speciesId == named?.species?.id &&
@@ -690,6 +864,8 @@ class BattleAnalyzer(private val dex: RecorderDex, private val sprites: SpriteMa
         val player = playerName?.let(::fold)
 
         for (frame in frames) {
+            // already read when they happened
+            if (frame.lines.any { it.y < 0.1 && it.midX in 0.4..0.6 && HISTORY.matches(fold(it.text)) }) continue
             for (line in frame.lines) {
                 val text = message(line, frame) ?: continue
                 OPPONENT_MOVE.matchEntire(text)?.let { m ->
@@ -771,7 +947,7 @@ class BattleAnalyzer(private val dex: RecorderDex, private val sprites: SpriteMa
             val nicknames = hpBarNames[side].orEmpty().values.mapNotNull { it.nickname }.toMutableList()
             val sentOut = events.filter { it.kind == Kind.SWITCH_IN && it.side == side }.mapNotNull { it.nickname }
             for (nickname in sentOut.groupingBy { it }.eachCount().entries.sortedByDescending { it.value }.map { it.key }) {
-                if (nicknames.none { similarity(it, nickname) >= 0.8 }) nicknames.add(nickname)
+                if (nicknames.none { nameSimilarity(it, nickname) >= 0.8 }) nicknames.add(nickname)
             }
             nicknames
         }
@@ -779,8 +955,8 @@ class BattleAnalyzer(private val dex: RecorderDex, private val sprites: SpriteMa
         for (event in events) {
             val nickname = event.nickname
             val named = if (nickname == null) event else {
-                val closest = nicknamesBySide[event.side].orEmpty().maxByOrNull { similarity(it, nickname) }
-                    ?.takeIf { similarity(it, nickname) >= 0.8 } ?: continue
+                val closest = nicknamesBySide[event.side].orEmpty().maxByOrNull { nameSimilarity(it, nickname) }
+                    ?.takeIf { nameSimilarity(it, nickname) >= 0.8 } ?: continue
                 event.copy(nickname = closest)
             }
             // the same message read differently on its frames
@@ -826,10 +1002,15 @@ class BattleAnalyzer(private val dex: RecorderDex, private val sprites: SpriteMa
         return read(text, owner.removePrefix("de "))
     }
 
-    private fun revealed(events: List<BattleEvent>, leads: List<String>, frames: List<FrameText>): List<RevealedPokemon> {
+    private fun revealed(
+        events: List<BattleEvent>,
+        leads: List<String>,
+        frames: List<FrameText>,
+        preview: List<String?>,
+    ): List<RevealedPokemon> {
         val start = frames.firstOrNull()?.t ?: 0.0
         val seen = leads.map { start to it } +
-            frames.flatMap { frame -> activeNames(frame, opponent = true).map { frame.t to it.id } } +
+            frames.flatMap { frame -> activeNames(frame, opponent = true).map { frame.t to form(it.id, preview) } } +
             events.filter { it.side == Side.OPPONENT }.mapNotNull { e -> e.speciesId?.let { e.seconds to it } }
         val firstSeen = linkedMapOf<String, Double>()
         for ((seconds, id) in seen.sortedBy { it.first }) firstSeen.getOrPut(id) { seconds }

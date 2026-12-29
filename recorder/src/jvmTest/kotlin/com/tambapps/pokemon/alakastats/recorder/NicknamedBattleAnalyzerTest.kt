@@ -28,6 +28,8 @@ class NicknamedBattleAnalyzerTest {
             // nor the icons of the types, smaller
             if (box.w < 0.09) return null
             val index = ((box.y - 0.139) / 0.1165).roundToInt()
+            // nor the icons of the HP bars, above
+            if (index < 0) return null
             val opponent = when {
                 t < 2400 -> "mule"
                 t < 3700 -> "acid"

@@ -512,11 +512,10 @@ internal class SpectatedBattleAnalyzer(
             .associateWith { "the species of the Pokémon of $owner named \"$it\" wasn't found" }
         warnings.addAll(unknown.values)
 
-        // the form of the sprite when the name doesn't tell it, e.g. of a female Indeedee
-        fun form(id: String) = species.firstOrNull { it != null && it.startsWith("$id-") } ?: id
+        fun form(id: String) = messages.form(id, species)
         val events = own.map { e -> (e.speciesId ?: e.nickname?.let { allNicknames[it] })?.let { e.copy(speciesId = form(it)) } ?: e }
 
-        val sentOut = messages.sentOutFirst(events, side).distinct()
+        val sentOut = messages.sentOutFirst(events, side)
         val leads = when {
             // those sent out first weren't seen, but are still there at the first turn
             segment.previews.isEmpty() -> firstTurn(segment, side, read, hpBarNames).mapNotNull { named ->
