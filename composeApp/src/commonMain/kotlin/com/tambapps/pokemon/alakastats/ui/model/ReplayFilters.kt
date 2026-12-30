@@ -4,16 +4,30 @@ import com.tambapps.pokemon.PokemonName
 import com.tambapps.pokemon.alakastats.domain.model.GameOutcome
 import com.tambapps.pokemon.alakastats.domain.model.Player
 import com.tambapps.pokemon.alakastats.domain.model.UserName
+import com.tambapps.pokemon.alakastats.domain.model.toShowdownUserId
 
+/**
+ * The filters of a team's replays
+ *
+ * @param bots the Showdown ids of the players known to be bots, whose replays are left out. Null for the replays with a
+ * bot to be shown
+ */
 data class ReplayFilters(
     val opponentTeam: List<PokemonFilter> = listOf(),
     val opponentSelection: List<PokemonFilter> = listOf(),
     val usernames: Set<UserName> = setOf(),
     val yourSelection: List<PokemonFilter> = listOf(),
     val gameOutcome: GameOutcome? = null,
+    val bots: Set<String>? = null,
 ) {
+    val noBots get() = bots != null
+
     fun hasAny() = opponentTeam.isNotEmpty() || opponentSelection.isNotEmpty() || yourSelection.isNotEmpty()
-            || usernames.isNotEmpty() || gameOutcome != null
+            || usernames.isNotEmpty() || gameOutcome != null || noBots
+
+    /** Whether one of these Showdown players is a bot to leave out */
+    fun leavesOut(showdownPlayers: List<Player>) =
+        bots != null && showdownPlayers.any { toShowdownUserId(it.name.value) in bots }
 
     fun matches(opponentPlayer: Player, youPlayer: Player, gameOutcome: GameOutcome): Boolean = when {
         opponentTeam.isNotEmpty() && !teamMatches(opponentPlayer, opponentTeam) -> false

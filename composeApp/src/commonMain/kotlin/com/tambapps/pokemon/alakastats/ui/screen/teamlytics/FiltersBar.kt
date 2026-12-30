@@ -23,6 +23,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ElevatedCard
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -55,6 +56,7 @@ import com.tambapps.pokemon.alakastats.domain.model.UserName
 import com.tambapps.pokemon.alakastats.domain.usecase.ManageReplayFiltersUseCase
 import com.tambapps.pokemon.alakastats.ui.LocalSnackBar
 import com.tambapps.pokemon.alakastats.ui.SnackBar
+import com.tambapps.pokemon.alakastats.ui.composables.BotCheckStatus
 import com.tambapps.pokemon.alakastats.ui.composables.SelectPokemonDialog
 import com.tambapps.pokemon.alakastats.ui.composables.ClearTextButton
 import com.tambapps.pokemon.alakastats.ui.composables.PokemonFilterChip
@@ -161,9 +163,19 @@ fun FiltersBar(
 
                 GameOutcomeButton(viewModel)
 
+                FilterChip(
+                    selected = filters.noBots,
+                    // the bots are then looked for
+                    onClick = { viewModel.applyFilters(filters.copy(bots = if (filters.noBots) null else emptySet())) },
+                    label = { Text("No bots") },
+                    // the same margins as the filters' buttons
+                    modifier = Modifier.padding(horizontal = if (LocalIsCompact.current) 8.dp else 32.dp),
+                )
+
                 additionalFilters?.invoke()
             }
             Spacer(Modifier.height(16.dp))
+            parentViewModel.useCase.botCheck?.let { BotCheckStatus(it) }
         }
     }
 

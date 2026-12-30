@@ -9,6 +9,8 @@ import com.tambapps.pokemon.alakastats.domain.model.ShowdownBotCheck
 interface ShowdownBotRepository {
 
     /**
+     * To call from a single thread, e.g. the main one: the players are looked up several at once
+     *
      * @param userNames the players' names, whatever their case
      * @param onProgress called with what's known at first, then after each player looked up on Showdown
      */

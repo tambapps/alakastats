@@ -288,7 +288,7 @@ val appModules = listOf(module {
     }
 
     factory { (teamId: Uuid) ->
-        TeamlyticsViewModel(teamId, get(), get(), get())
+        TeamlyticsViewModel(teamId, get(), get(), get(), get())
     }
     factory { (teamId: Uuid, replayReference: String?) ->
         ManualReplayLoaderViewModel(teamId, replayReference, get(), get())

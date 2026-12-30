@@ -12,6 +12,7 @@ import com.tambapps.pokemon.alakastats.domain.model.Format
 import com.tambapps.pokemon.alakastats.domain.model.FormatData
 import com.tambapps.pokemon.alakastats.domain.model.MatchupPlan
 import com.tambapps.pokemon.alakastats.domain.model.ReplayAnalytics
+import com.tambapps.pokemon.alakastats.domain.model.ShowdownBotCheck
 import com.tambapps.pokemon.alakastats.domain.model.Teamlytics
 import com.tambapps.pokemon.alakastats.domain.model.TeamlyticsData
 import com.tambapps.pokemon.alakastats.domain.model.TeamlyticsNotes
@@ -19,6 +20,7 @@ import com.tambapps.pokemon.alakastats.domain.model.UserName
 import com.tambapps.pokemon.alakastats.domain.model.withComputedElo
 import com.tambapps.pokemon.alakastats.domain.model.withContext
 import com.tambapps.pokemon.alakastats.domain.repository.FormatDataRepository
+import com.tambapps.pokemon.alakastats.domain.repository.ShowdownBotRepository
 import com.tambapps.pokemon.alakastats.domain.usecase.ConsultTeamlyticsUseCase
 import com.tambapps.pokemon.alakastats.domain.usecase.ManageMatchupPlansUseCase
 import com.tambapps.pokemon.alakastats.domain.usecase.ManageTeamOverviewUseCase
@@ -47,6 +49,7 @@ class TeamlyticsViewModel(
     private val useCase: ManageTeamlyticsUseCase,
     val formatDataRepository: FormatDataRepository,
     private val syncService: TeamSyncService,
+    private val botRepository: ShowdownBotRepository,
 ) : ViewModel(), ConsultTeamlyticsUseCase, ManageTeamReplaysUseCase, ManageTeamOverviewUseCase,
     ManageMatchupPlansUseCase, PagerViewModel {
 
@@ -56,6 +59,9 @@ class TeamlyticsViewModel(
         private set
     override var filters by mutableStateOf(ReplayFilters())
         private set
+    override var botCheck by mutableStateOf<ShowdownBotCheck?>(null)
+        private set
+    private var botCheckJob: Job? = null
 
     override var scrollToTopIndex by mutableStateOf<Int?>(null)
 
@@ -116,6 +122,7 @@ class TeamlyticsViewModel(
 
     override fun onCleared() {
         syncChangesJob.cancel()
+        botCheckJob?.cancel()
     }
 
     /**
@@ -125,7 +132,7 @@ class TeamlyticsViewModel(
         val team = useCase.get(teamId).getOrNull() ?: return
         withContext(Dispatchers.Main) {
             teamState = TeamState.Loaded(team, (teamState as? TeamState.Loaded)?.formatData)
-            reloadFilteredTeam()
+            onReplaysModified()
         }
     }
 
@@ -150,6 +157,34 @@ class TeamlyticsViewModel(
     }
 
     override fun applyFilters(filters: ReplayFilters) {
+        val noBotsChanged = filters.noBots != this.filters.noBots
+        filterReplays(filters)
+        if (noBotsChanged) checkBots()
+    }
+
+    /** Looks for the bots among the players of the team's replays, when filtering them out */
+    private fun checkBots() {
+        botCheckJob?.cancel()
+        // on the main thread, as the repository needs
+        botCheckJob = scope.launch(Dispatchers.Main) {
+            botCheck = null
+            if (!filters.noBots) return@launch
+            val userNames = originalTeam.replays.flatMap { replay -> replay.showdownPlayers.map { it.name.value } }
+            val check = botRepository.check(userNames) {
+                // the ones already known at once, but the ones found only at the end: each change of the filters goes
+                // back to the top of the list and computes the stats again
+                if (botCheck == null) leaveOutBots(it.bots)
+                botCheck = it
+            }
+            leaveOutBots(check.bots)
+        }
+    }
+
+    private fun leaveOutBots(bots: Set<String>) {
+        if (filters.noBots && filters.bots != bots) filterReplays(filters.copy(bots = bots))
+    }
+
+    private fun filterReplays(filters: ReplayFilters) {
         this.filters = filters
         isApplyingFiltersLoading = true
         scope.launch {
@@ -232,6 +267,8 @@ class TeamlyticsViewModel(
 
     private fun onReplaysModified() {
         reloadFilteredTeam()
+        // the new replays may have bots
+        if (filters.noBots) checkBots()
     }
 
     private fun reloadFilteredTeam() {

@@ -41,11 +41,13 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.tambapps.pokemon.alakastats.domain.model.GameOutcome
-import com.tambapps.pokemon.alakastats.domain.model.ShowdownBotCheck
 import com.tambapps.pokemon.alakastats.domain.model.ShowdownReplayFilters
+import com.tambapps.pokemon.alakastats.ui.composables.BotCheckStatus
 import com.tambapps.pokemon.alakastats.ui.composables.FormatSelector
 import com.tambapps.pokemon.alakastats.ui.composables.SortChip
 import com.tambapps.pokemon.alakastats.ui.composables.doneKeyboardActions
+import com.tambapps.pokemon.alakastats.ui.composables.formatCount
+import com.tambapps.pokemon.alakastats.ui.composables.uncheckedPlayersText
 import com.tambapps.pokemon.alakastats.ui.model.PokemonFilter
 import com.tambapps.pokemon.alakastats.ui.model.ShowdownReplaySort
 import com.tambapps.pokemon.alakastats.ui.model.ShowdownReplaySortCriterion
@@ -61,12 +63,6 @@ import org.jetbrains.compose.resources.painterResource
 
 private const val TEAM_FILTER_MAX = 6
 private const val SELECTION_FILTER_MAX = 4
-
-/** E.g. 10,000 */
-private fun formatCount(count: Int) = count.toString().reversed().chunked(3).joinToString(",").reversed()
-
-private fun uncheckedPlayersText(count: Int) =
-    (if (count == 1) "1 player" else "${formatCount(count)} players") + " couldn't be checked and may be bots"
 
 /** E.g. "Regulation M-C Bo3" */
 private val ShowdownReplaysViewModel.formatLabel get() = format.displayedName + if (bestOf3) " Bo3" else " Bo1"
@@ -446,22 +442,6 @@ internal fun ShowdownReplayFiltersCard(viewModel: ShowdownReplaysViewModel, modi
             onDismiss = { dialogState.value = null },
         )
     }
-}
-
-/** Where the search for bots among the saved replays' players is at: their replays disappear as they're found */
-@Composable
-private fun BotCheckStatus(check: ShowdownBotCheck) {
-    val text = when {
-        check.done < check.total -> "Looking for bots… ${formatCount(check.done)} / ${formatCount(check.total)} players"
-        check.failed.isNotEmpty() -> uncheckedPlayersText(check.failed.size)
-        else -> return
-    }
-    Text(
-        text,
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(start = 8.dp, bottom = 8.dp),
-    )
 }
 
 @Composable

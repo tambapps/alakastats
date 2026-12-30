@@ -92,7 +92,7 @@ class TeamlyticsContext(val team: Teamlytics) {
         get() = gameOutcome != GameOutcome.UNKNOWN && !isInternalMatch(team.sdNames)
 
 
-    fun ReplayFilters.matches(replay: ReplayAnalytics): Boolean = matches(
+    fun ReplayFilters.matches(replay: ReplayAnalytics): Boolean = !leavesOut(replay.showdownPlayers) && matches(
         opponentPlayer = replay.opponentPlayer,
         youPlayer = replay.youPlayer,
         gameOutcome = replay.gameOutcome
@@ -174,6 +174,12 @@ data class ReplayAnalytics(
 
     /** the showdown replay to fetch it again from, null if the replay has no link or another one */
     val showdownUrl get() = url?.takeIf(::isShowdownReplayUrl)
+
+    /**
+     * The players having their name on Showdown: none for a manual replay, whose names are those of another game (e.g. a
+     * video of Pokémon Champions) or made up
+     */
+    val showdownPlayers get() = if (isManual || showdownUrl == null) emptyList() else players
 
     fun hasWon(player: Player) = winner?.matches(player.name) == true
 
