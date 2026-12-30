@@ -23,7 +23,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ElevatedCard
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -42,6 +41,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import com.tambapps.pokemon.alakastats.ui.service.PokemonSprite
 import androidx.compose.ui.graphics.Color
@@ -131,7 +132,7 @@ fun FiltersBar(
     ElevatedCard(modifier = modifier.fillMaxWidth()) {
         Column(Modifier.padding(horizontal = 8.dp, vertical = 4.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Filters", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
+                Text("Filters", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(start = 8.dp).weight(1f))
                 if (filters.hasAny()) {
                     TextButton(onClick = { viewModel.applyFilters(ReplayFilters()) }) {
                         Text("Clear all")
@@ -140,7 +141,11 @@ fun FiltersBar(
                 headerActions?.invoke(this)
             }
             Spacer(Modifier.height(8.dp))
-            FlowRow {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(filterButtonsSpacing),
+                itemVerticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.padding(horizontal = 8.dp),
+            ) {
                 PokemonFilterButton(
                     filter = opponentTeamFilter,
                     dialogState = showPokemonDialogFilterState,
@@ -153,24 +158,20 @@ fun FiltersBar(
                     onClear = { viewModel.applyFilters(filters.copy(opponentSelection = emptyList())) }
                 )
 
-                UsernameButton(viewModel)
-
                 PokemonFilterButton(
                     filter = yourSelectionFilter,
                     dialogState = showPokemonDialogFilterState,
                     onClear = { viewModel.applyFilters(filters.copy(yourSelection = emptyList())) }
                 )
 
+                UsernameButton(viewModel)
+
                 GameOutcomeButton(viewModel)
 
-                FilterChip(
-                    selected = filters.noBots,
-                    // the bots are then looked for
-                    onClick = { viewModel.applyFilters(filters.copy(bots = if (filters.noBots) null else emptySet())) },
-                    label = { Text("No bots") },
-                    // the same margins as the filters' buttons
-                    modifier = Modifier.padding(horizontal = if (LocalIsCompact.current) 8.dp else 32.dp),
-                )
+                // the bots are looked for once it's on
+                FilterBarToggle("No bots", selected = filters.noBots) {
+                    viewModel.applyFilters(filters.copy(bots = if (filters.noBots) null else emptySet()))
+                }
 
                 additionalFilters?.invoke()
             }
@@ -353,15 +354,41 @@ fun FilterBarButton(
     onClick: () -> Unit,
     isCompact: Boolean = LocalIsCompact.current,
     contentPadding: PaddingValues = if (!isCompact) ButtonDefaults.ContentPadding else PaddingValues(horizontal = 10.dp, vertical = 8.dp),
-    modifier: Modifier = Modifier.padding(horizontal = if (isCompact) 4.dp else 16.dp),
+    modifier: Modifier = Modifier,
     content: @Composable RowScope.() -> Unit
 ) {
     OutlinedButton(
         onClick = onClick,
-        shape = RoundedCornerShape(8.dp),
+        shape = FILTER_BUTTON_SHAPE,
         contentPadding = contentPadding,
-        modifier = modifier.padding(horizontal = if (isCompact) 4.dp else 16.dp),
+        modifier = modifier,
         content=content)
+}
+
+private val FILTER_BUTTON_SHAPE = RoundedCornerShape(8.dp)
+
+/** The space between the filters' buttons: less on a phone, where the room is scarce */
+internal val filterButtonsSpacing: Dp
+    @Composable get() = if (LocalIsCompact.current) 8.dp else 12.dp
+
+/** A filter that is on or off, with the shape and size of the other filters' buttons: filled when on, as a selected chip */
+@Composable
+internal fun FilterBarToggle(text: String, selected: Boolean, onClick: () -> Unit) {
+    val isCompact = LocalIsCompact.current
+    OutlinedButton(
+        onClick = onClick,
+        shape = FILTER_BUTTON_SHAPE,
+        contentPadding = if (!isCompact) ButtonDefaults.ContentPadding else PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+        colors = if (selected) ButtonDefaults.outlinedButtonColors(
+            containerColor = MaterialTheme.colorScheme.secondaryContainer,
+            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+        ) else ButtonDefaults.outlinedButtonColors(),
+        border = if (selected) null else ButtonDefaults.outlinedButtonBorder(enabled = true),
+        // told by the color only otherwise
+        modifier = Modifier.semantics { this.selected = selected },
+    ) {
+        Text(text)
+    }
 }
 
 @Composable

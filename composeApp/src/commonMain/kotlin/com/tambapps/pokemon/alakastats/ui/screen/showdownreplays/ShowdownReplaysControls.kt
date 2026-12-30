@@ -54,11 +54,13 @@ import com.tambapps.pokemon.alakastats.ui.model.ShowdownReplaySortCriterion
 import com.tambapps.pokemon.alakastats.ui.screen.quizzes.QuizOptionCheckbox
 import com.tambapps.pokemon.alakastats.ui.screen.teamlytics.ClearIcon
 import com.tambapps.pokemon.alakastats.ui.screen.teamlytics.FilterBarButton
+import com.tambapps.pokemon.alakastats.ui.screen.teamlytics.FilterBarToggle
 import com.tambapps.pokemon.alakastats.ui.screen.teamlytics.GameOutcomeFilterButton
 import com.tambapps.pokemon.alakastats.ui.screen.teamlytics.PokemonFilterButton
 import com.tambapps.pokemon.alakastats.ui.screen.teamlytics.PokemonsFilter
 import com.tambapps.pokemon.alakastats.ui.screen.teamlytics.SetPokemonFilterDialog
 import com.tambapps.pokemon.alakastats.ui.screen.teamlytics.ShowdownNameDialog
+import com.tambapps.pokemon.alakastats.ui.screen.teamlytics.filterButtonsSpacing
 import org.jetbrains.compose.resources.painterResource
 
 private const val TEAM_FILTER_MAX = 6
@@ -399,9 +401,10 @@ internal fun ShowdownReplayFiltersCard(viewModel: ShowdownReplaysViewModel, modi
                 )
             }
             FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(filterButtonsSpacing),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
                 itemVerticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.padding(bottom = 8.dp),
+                modifier = Modifier.padding(start = 8.dp, end = 8.dp, bottom = 8.dp),
             ) {
                 PokemonFilterButton(
                     onClear = { apply(filters.copy(teamPokemons = emptyList())) },
@@ -419,12 +422,7 @@ internal fun ShowdownReplayFiltersCard(viewModel: ShowdownReplaysViewModel, modi
                 GameOutcomeFilterButton(filters.gameOutcome, outcomes = listOf(GameOutcome.WIN, GameOutcome.LOOSE)) {
                     apply(filters.copy(gameOutcome = it))
                 }
-                FilterChip(
-                    selected = filters.noBots,
-                    onClick = { apply(filters.copy(noBots = !filters.noBots)) },
-                    label = { Text("No bots") },
-                    modifier = Modifier.padding(horizontal = 4.dp),
-                )
+                FilterBarToggle("No bots", selected = filters.noBots) { apply(filters.copy(noBots = !filters.noBots)) }
             }
             viewModel.botCheck?.let { BotCheckStatus(it) }
         }
