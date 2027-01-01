@@ -17,14 +17,25 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.Text
+import androidx.compose.material3.TooltipAnchorPosition
+import androidx.compose.material3.TooltipBox
+import androidx.compose.material3.TooltipDefaults
+import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -34,6 +45,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.tambapps.pokemon.Pokemon
@@ -97,29 +109,26 @@ internal fun DamageCalcPokemonColumn(
                         modifier = Modifier.size(80.dp),
                     )
                 }
-                // a pokemon holding its mega stone has a mega switch instead of a form selection, Dondozo its Commander
-                // button, in the top corner: right for the attacker, left for the defender
-                val megaSwitch = @Composable {
-                    if (state.hasMegaSwitchOrCommander) {
-                        Box(Modifier.align(Alignment.Top)) {
-                            MegaSwitchOrCommander(state)
-                        }
-                    }
+                // in the top corner (right for the attacker, left for the defender), taking the width the title leaves
+                val corner = @Composable {
+                    HeaderCorner(
+                        state,
+                        horizontalAlignment = if (isAttacker) Alignment.End else Alignment.Start,
+                        modifier = Modifier.align(Alignment.Top).weight(1f),
+                    )
                 }
                 if (isAttacker) {
                     sprite()
                     Spacer(Modifier.width(8.dp))
                 } else {
-                    megaSwitch()
-                    Spacer(Modifier.weight(1f))
+                    corner()
                 }
                 PokemonHeaderTitle(state, side)
                 if (!isAttacker) {
                     Spacer(Modifier.width(8.dp))
                     sprite()
                 } else {
-                    Spacer(Modifier.weight(1f))
-                    megaSwitch()
+                    corner()
                 }
             }
             // the conditions on for this pokemon's side of the field, seen with it at all times. A click removes one
@@ -235,34 +244,17 @@ private fun SetFields(
                 }
             }
         }
+        if (state.availableForms.size > 1 && state.megaFormOfItem == null) {
+            DropdownField(
+                label = "Form",
+                selected = state.form,
+                options = state.availableForms,
+                optionText = { it.pretty },
+                onSelect = { state.selectForm(it) },
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
         // a grid of 2 columns, a field alone on its row taking the whole width
-        FieldPairRow(
-            first = if (state.availableForms.size > 1 && state.megaFormOfItem == null) {
-                { modifier ->
-                    DropdownField(
-                        label = "Form",
-                        selected = state.form,
-                        options = state.availableForms,
-                        optionText = { it.pretty },
-                        onSelect = { state.selectForm(it) },
-                        modifier = modifier,
-                    )
-                }
-            } else null,
-            // only for the species having preset sets
-            second = if (state.presetSets.isNotEmpty()) {
-                { modifier ->
-                    DropdownField(
-                        label = "Set",
-                        selected = state.setChoice,
-                        options = state.setChoices,
-                        optionText = { it.text },
-                        onSelect = { state.chooseSet(it) },
-                        modifier = modifier,
-                    )
-                }
-            } else null,
-        )
         FieldPairRow(
             first = { modifier -> AbilityField(state, modifier) },
             second = { modifier ->
@@ -347,6 +339,76 @@ private fun PokemonHeaderTitle(state: DamageCalcPokemonState, side: DamageCalcSi
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         PokemonFormTitle(state, horizontalAlignment)
+    }
+}
+
+/**
+ * The corner of the header: the pokemon's set, and under it the mega switch of a pokemon holding its mega stone
+ * (instead of a form selection) or Dondozo's Commander button
+ */
+@Composable
+private fun HeaderCorner(
+    state: DamageCalcPokemonState,
+    horizontalAlignment: Alignment.Horizontal,
+    modifier: Modifier = Modifier,
+) {
+    // without the touch targets' margins, for both to fit in the sprite's height
+    CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 0.dp) {
+        Column(modifier, horizontalAlignment = horizontalAlignment, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            // only for the species having preset sets
+            if (state.presetSets.isNotEmpty()) SetChip(state)
+            // at its real size, to be aligned with the set and not too close to it
+            if (state.hasMegaSwitchOrCommander) MegaSwitchOrCommander(state, megaSwitchScale = 1f)
+        }
+    }
+}
+
+/**
+ * The pokemon's set, opening a menu to choose another one. Its name is ellipsized when it's too long, and shown whole
+ * when hovering the chip
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SetChip(state: DamageCalcPokemonState) {
+    var expanded by remember { mutableStateOf(false) }
+    val setName = state.setChoice.text
+    // the same padding as the mega switch and the Commander button under it
+    Box(Modifier.padding(horizontal = 8.dp)) {
+        TooltipBox(
+            positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
+            tooltip = { PlainTooltip { Text(setName) } },
+            state = rememberTooltipState(),
+        ) {
+            FilterChip(
+                selected = false,
+                onClick = { expanded = true },
+                label = {
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text("Set", color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, softWrap = false)
+                        Text(
+                            setName,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                },
+                trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
+                colors = calcChipColors(),
+                border = calcChipBorder(selected = false),
+            )
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            state.setChoices.forEach { choice ->
+                DropdownMenuItem(
+                    text = { Text(choice.text, fontWeight = if (choice == state.setChoice) FontWeight.Bold else null) },
+                    onClick = {
+                        state.chooseSet(choice)
+                        expanded = false
+                    },
+                )
+            }
+        }
     }
 }
 

@@ -312,17 +312,21 @@ fun PokepastePokemon(
     )
 }
 
+const val MEGA_SWITCH_SCALE = 1.2f
+
 @Composable
 fun MegaSwitch(
     megaSelected: Boolean,
     enabled: Boolean = true,
+    // only drawn bigger, the switch then overflowing the space it takes
+    scale: Float = MEGA_SWITCH_SCALE,
     onCheckedChange: (Boolean) -> Unit
 ) {
     Switch(
         megaSelected,
         onCheckedChange = onCheckedChange,
         enabled = enabled,
-        modifier = Modifier.scale(1.2f).padding(horizontal = 8.dp),
+        modifier = Modifier.scale(scale).padding(horizontal = 8.dp),
         thumbContent = {
             Icon(
                 painter = painterResource(Res.drawable.mega),

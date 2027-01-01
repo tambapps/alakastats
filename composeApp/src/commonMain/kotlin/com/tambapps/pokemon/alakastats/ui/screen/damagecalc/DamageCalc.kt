@@ -45,6 +45,7 @@ import com.tambapps.pokemon.PokeType
 import com.tambapps.pokemon.PokemonName
 import com.tambapps.pokemon.alakastats.domain.model.Teamlytics
 import com.tambapps.pokemon.alakastats.ui.LocalSnackBar
+import com.tambapps.pokemon.alakastats.ui.composables.MEGA_SWITCH_SCALE
 import com.tambapps.pokemon.alakastats.ui.composables.MegaSwitch
 import com.tambapps.pokemon.alakastats.ui.SnackBar
 import com.tambapps.pokemon.alakastats.ui.service.FacingDirection
@@ -312,9 +313,10 @@ internal fun DamageCalcPokemonSprite(
  * button. See [hasMegaSwitchOrCommander]
  */
 @Composable
-internal fun MegaSwitchOrCommander(state: DamageCalcPokemonState) {
+internal fun MegaSwitchOrCommander(state: DamageCalcPokemonState, megaSwitchScale: Float = MEGA_SWITCH_SCALE) {
     when {
-        state.megaFormOfItem != null -> MegaSwitch(state.isMegaEvolved, onCheckedChange = { state.setMegaEvolved(it) })
+        state.megaFormOfItem != null ->
+            MegaSwitch(state.isMegaEvolved, scale = megaSwitchScale, onCheckedChange = { state.setMegaEvolved(it) })
         state.canBeCommanded -> CommanderChip(state.isCommanded, onClick = { state.setCommanded(!state.isCommanded) })
     }
 }
