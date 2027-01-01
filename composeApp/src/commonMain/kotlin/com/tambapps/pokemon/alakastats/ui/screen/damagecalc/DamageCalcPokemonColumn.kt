@@ -53,7 +53,6 @@ import com.tambapps.pokemon.PokemonName
 import com.tambapps.pokemon.alakastats.domain.model.Teamlytics
 import com.tambapps.pokemon.alakastats.ui.composables.DropdownField
 import com.tambapps.pokemon.alakastats.ui.composables.MyCard
-import com.tambapps.pokemon.alakastats.ui.composables.SelectPokemonDialog
 import com.tambapps.pokemon.alakastats.ui.composables.SuggestionTextField
 import com.tambapps.pokemon.alakastats.ui.composables.cardGradientColors
 import com.tambapps.pokemon.alakastats.ui.service.FacingDirection
@@ -192,16 +191,11 @@ internal fun DamageCalcPokemonColumn(
         }
     }
     if (showPasteDialog) {
-        // the same as the mobile layout's: a pokemon name or a pokepaste
-        SelectPokemonDialog(
-            onSelect = { state.pickSpecies(it) },
-            onDismissRequest = { showPasteDialog = false },
+        // only a pokepaste, the pokemon's name being typed in the column's text field
+        PokepasteDialog(
             title = "Paste ${side.desktopName}",
-            confirmButtonText = "Fill",
-            allPokemons = rememberPickablePokemonNames(team),
-            onPokepasteSelect = { state.fillFrom(it) },
-            // the pokemon name is typed in the column's text field
-            label = "Pokepaste",
+            onPokemonPasted = { state.fillFrom(it) },
+            onDismissRequest = { showPasteDialog = false },
         )
     }
 }

@@ -105,8 +105,6 @@ fun SelectPokemonDialog(
     allPokemons: List<PokemonName> = availablePokemonNames(),
     // if set, the text field is multiline and also accepts a pokepaste, whose first pokemon is selected
     onPokepasteSelect: ((Pokemon) -> Unit)? = null,
-    // to replace the text field's default label
-    label: String? = null,
     format: Format = Format.NONE,
 ) {
     var text by remember { mutableStateOf("") }
@@ -214,7 +212,7 @@ fun SelectPokemonDialog(
                     keyboardActions = KeyboardActions(onSearch = { pokemons.getOrNull(highlighted)?.let(select) }),
                     supportingText = error?.let { ({ Text(it) }) },
                     label = {
-                        Text(label ?: if (onPokepasteSelect == null) "Pokemon Name" else "Pokemon Name or Pokepaste")
+                        Text(if (onPokepasteSelect == null) "Pokemon Name" else "Pokemon Name or Pokepaste")
                     },
                 )
                 Spacer(Modifier.height(8.dp))
