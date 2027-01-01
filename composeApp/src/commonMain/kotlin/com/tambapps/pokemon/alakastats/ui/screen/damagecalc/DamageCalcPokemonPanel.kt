@@ -413,7 +413,7 @@ internal fun DamageCalcPokemonPanel(
             title = "Edit Move",
             label = "Move",
             initialValue = state.moves[index],
-            catalog = MOVE_CATALOG,
+            catalog = rememberMoveCatalog(state),
             onSave = { state.setMove(index, it) },
             onDismissRequest = { editedMoveIndex = null },
         )
@@ -458,6 +458,7 @@ private fun EditWithSuggestionsDialog(
                 isError = error != null,
                 supportingText = error?.let { ({ Text(it) }) },
                 suggestionLeadingContent = catalog.suggestionLeadingContent,
+                suggestionTrailingContent = catalog.suggestionTrailingContent,
                 // a picked suggestion is saved right away, it can only be valid
                 onSuggestionPicked = { suggestion ->
                     onSave.invoke(suggestion)

@@ -174,8 +174,9 @@ internal fun DamageCalcPokemonColumn(
                 if (isAttacker) teamButtons()
             }
             Text("Moves", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            val moveCatalog = rememberMoveCatalog(state)
             state.moves.forEachIndexed { index, move ->
-                MoveRow(state, index, move)
+                MoveRow(state, index, move, moveCatalog)
                 // Counter-like moves return one of the opponent's moves, picked like in the source calculator
                 if (state.championsMove(index)?.returnsDefenderMove == true) {
                     DropdownField(
@@ -525,13 +526,13 @@ private fun StatPointsHeader(state: DamageCalcPokemonState) {
  * A move, with its settings (crit, 2x BP...) next to it
  */
 @Composable
-private fun MoveRow(state: DamageCalcPokemonState, index: Int, move: String) {
+private fun MoveRow(state: DamageCalcPokemonState, index: Int, move: String, catalog: SuggestionCatalog) {
     val championsMove = state.championsMove(index)
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         CatalogTextField(
             label = "Move ${index + 1}",
             value = move,
-            catalog = MOVE_CATALOG,
+            catalog = catalog,
             onValueSelected = { state.setMove(index, it) },
             leadingIcon = championsMove?.let { { MoveTypeImage(it.type, Modifier.size(MOVE_TYPE_ICON_SIZE)) } },
             modifier = Modifier.weight(1f),
@@ -618,6 +619,7 @@ private fun CatalogTextField(
         modifier = modifier,
         isError = catalog.match(text) == null,
         suggestionLeadingContent = catalog.suggestionLeadingContent,
+        suggestionTrailingContent = catalog.suggestionTrailingContent,
         leadingIcon = leadingIcon,
     )
 }

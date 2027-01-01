@@ -43,6 +43,7 @@ fun <T> SuggestionTextField(
     supportingText: (@Composable () -> Unit)? = null,
     maxSuggestions: Int = DEFAULT_MAX_SUGGESTIONS,
     suggestionLeadingContent: (@Composable (T) -> Unit)? = null,
+    suggestionTrailingContent: (@Composable (T) -> Unit)? = null,
     leadingIcon: (@Composable () -> Unit)? = null,
     onSuggestionPicked: ((T) -> Unit)? = null,
 ) {
@@ -101,6 +102,7 @@ fun <T> SuggestionTextField(
                 DropdownMenuItem(
                     text = { Text(text) },
                     leadingIcon = suggestionLeadingContent?.let { { it(suggestion) } },
+                    trailingIcon = suggestionTrailingContent?.let { { it(suggestion) } },
                     onClick = {
                         textFieldValue = TextFieldValue(text = text, selection = TextRange(text.length))
                         onValueChange(text)

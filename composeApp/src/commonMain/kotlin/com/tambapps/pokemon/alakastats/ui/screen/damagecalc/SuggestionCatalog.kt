@@ -1,18 +1,25 @@
 package com.tambapps.pokemon.alakastats.ui.screen.damagecalc
 
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.tambapps.pokemon.MoveName
 import com.tambapps.pokemon.PokemonName
 import com.tambapps.pokemon.alakastats.domain.model.Format
+import com.tambapps.pokemon.alakastats.domain.model.Pokedex
+import com.tambapps.pokemon.alakastats.domain.model.PokedexSpecies
 import com.tambapps.pokemon.alakastats.domain.model.Teamlytics
 import com.tambapps.pokemon.alakastats.domain.repository.PokedexRepository
 import com.tambapps.pokemon.alakastats.domain.repository.StaticFormatDataRepository
+import com.tambapps.pokemon.alakastats.ui.composables.rememberPokedex
 import com.tambapps.pokemon.alakastats.ui.service.PokemonSprite
+import com.tambapps.pokemon.alakastats.ui.service.imageName
 import com.tambapps.pokemon.champions.data.Ability
 import com.tambapps.pokemon.champions.data.ChampionsDex
 import com.tambapps.pokemon.champions.data.Item
@@ -29,6 +36,7 @@ internal class SuggestionCatalog(
     val values: List<String>,
     val allowBlank: Boolean = false,
     val suggestionLeadingContent: (@Composable (String) -> Unit)? = null,
+    val suggestionTrailingContent: (@Composable (String) -> Unit)? = null,
 ) {
 
     /**
@@ -111,3 +119,48 @@ internal val MOVE_CATALOG by lazy {
         suggestionLeadingContent = { MoveSuggestionTypeIcon(it) },
     )
 }
+
+/**
+ * The [MOVE_CATALOG], marking the moves the pokemon can't learn. They're still suggested, and can be picked
+ */
+@Composable
+internal fun rememberMoveCatalog(state: DamageCalcPokemonState): SuggestionCatalog {
+    val pokedex = rememberPokedex() ?: return MOVE_CATALOG
+    val pokemon = state.name
+    val form = state.form
+    return remember(pokedex, pokemon, form) {
+        SuggestionCatalog(
+            values = MOVE_CATALOG.values,
+            allowBlank = MOVE_CATALOG.allowBlank,
+            suggestionLeadingContent = MOVE_CATALOG.suggestionLeadingContent,
+            suggestionTrailingContent = { move ->
+                if (pokedex.cannotLearn(pokemon, move, form)) {
+                    Text(
+                        "Can't learn",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        softWrap = false,
+                    )
+                }
+            },
+        )
+    }
+}
+
+/**
+ * Whether [pokemon], in this [form], can't learn [move] in Champions, which is the case of every move the Pokédex doesn't have: they
+ * aren't in Champions (e.g. Tera Blast). False for a Pokémon it doesn't have, as it can't tell
+ */
+internal fun Pokedex.cannotLearn(pokemon: PokemonName, move: String, form: PokemonName = pokemon): Boolean {
+    val species = calcSpecies(pokemon, form) ?: return false
+    return move(MoveName(move)) !in species.moves
+}
+
+/**
+ * The Pokédex's entry of a Pokémon of the calc. The calc's dex names some otherwise (e.g. Mega Charizard X,
+ * Lycanroc-Midday), which the name of their image, following Showdown's, makes up for. A [form] without an entry (e.g.
+ * Mega Meowstic) has its [pokemon]'s, learning the same moves
+ */
+internal fun Pokedex.calcSpecies(pokemon: PokemonName, form: PokemonName = pokemon): PokedexSpecies? =
+    listOf(form, pokemon).firstNotNullOfOrNull { species(it) ?: species(PokemonName(it.imageName)) }
