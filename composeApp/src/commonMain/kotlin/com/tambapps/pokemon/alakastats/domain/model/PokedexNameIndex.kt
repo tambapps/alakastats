@@ -12,7 +12,7 @@ internal class PokedexNameIndex(entries: List<PokedexEntry>) {
         listOf(entry.name.en, entry.name.fr).map(::foldName).distinct().map { it to entry }
     }
 
-    fun search(query: String, limit: Int): List<PokedexEntry> {
+    fun search(query: String, limit: Int, filter: (PokedexEntry) -> Boolean): List<PokedexEntry> {
         val folded = foldName(query)
         if (folded.isEmpty()) return emptyList()
         // a short query would match about anything with a typo
@@ -24,6 +24,7 @@ internal class PokedexNameIndex(entries: List<PokedexEntry>) {
         return keys.mapNotNull { (key, entry) -> matchScore(folded, key, maxTypos)?.let { Triple(it, key, entry) } }
             .sortedWith(compareBy({ it.first }, { it.second.length }, { it.second }))
             .map { it.third }
+            .filter(filter)
             .distinct()
             .take(limit)
     }

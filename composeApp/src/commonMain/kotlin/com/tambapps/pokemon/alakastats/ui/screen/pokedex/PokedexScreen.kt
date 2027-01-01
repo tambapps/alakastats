@@ -33,7 +33,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -53,7 +56,6 @@ import com.tambapps.pokemon.Nature
 import com.tambapps.pokemon.PokeStats
 import com.tambapps.pokemon.PokemonName
 import com.tambapps.pokemon.Stat
-import com.tambapps.pokemon.alakastats.ui.composables.BackIconButton
 import com.tambapps.pokemon.alakastats.ui.composables.TypeBadge
 import com.tambapps.pokemon.alakastats.ui.service.FacingDirection
 import com.tambapps.pokemon.alakastats.ui.service.PokemonArtwork
@@ -111,17 +113,11 @@ fun PokedexScreen(form: String) {
             .then(if (isCompact) Modifier.safeContentPadding() else Modifier.padding(all = 16.dp))
     ) {
         val pokemon = viewModel.selectedForm ?: PokemonName(form)
-        Box(Modifier.fillMaxWidth()) {
-            BackIconButton(navigator, Modifier.align(Alignment.CenterStart))
-            // the name of the form shown, as the title
-            Text(
-                viewModel.species?.displayName ?: pokemon.pretty,
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold,
-                // clear of the back button
-                modifier = Modifier.align(Alignment.Center).padding(horizontal = 48.dp)
-            )
-        }
+        // the name of the form shown, as the title
+        PokedexSheetHeader(
+            viewModel.species?.displayName ?: pokemon.pretty,
+            AppRoute.PokedexPokemon(viewModel.species?.id ?: form),
+        )
         Spacer(Modifier.height(16.dp))
         PokemonSheet(viewModel, pokemon, isCompact)
     }
@@ -129,11 +125,22 @@ fun PokedexScreen(form: String) {
 
 @Composable
 private fun PokemonSheet(viewModel: PokedexViewModel, pokemon: PokemonName, isCompact: Boolean) {
+    val species = viewModel.species
+    val scrollState = rememberScrollState()
+    // another Pokémon, picked in the search, keeps the screen but starts from the top. Not another form of the same one,
+    // nor the Pokémon left for a move's or an ability's sheet and come back to
+    val speciesId = species?.let { it.baseSpecies?.value ?: it.id }
+    var shownSpeciesId by rememberSaveable { mutableStateOf(speciesId) }
+    LaunchedEffect(speciesId) {
+        if (speciesId != null && speciesId != shownSpeciesId) {
+            if (shownSpeciesId != null) scrollState.scrollTo(0)
+            shownSpeciesId = speciesId
+        }
+    }
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 8.dp),
+        Modifier.fillMaxSize().verticalScroll(scrollState).padding(horizontal = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        val species = viewModel.species
         if (species != null) {
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 species.types.forEach { TypeBadge(it) }

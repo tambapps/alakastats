@@ -56,7 +56,6 @@ import androidx.compose.ui.unit.dp
 import com.tambapps.pokemon.alakastats.domain.model.PokedexMove
 import com.tambapps.pokemon.alakastats.ui.LocalSnackBar
 import com.tambapps.pokemon.alakastats.ui.SnackBar
-import com.tambapps.pokemon.alakastats.ui.composables.BackIconButton
 import com.tambapps.pokemon.alakastats.ui.composables.LazyVerticalGridWithScrollbar
 import com.tambapps.pokemon.alakastats.ui.composables.MyCard
 import com.tambapps.pokemon.alakastats.ui.composables.SortChip
@@ -114,15 +113,7 @@ fun PokedexMoveScreen(moveId: String) {
             .background(MaterialTheme.colorScheme.background)
             .then(if (isCompact) Modifier.safeContentPadding() else Modifier.padding(all = 16.dp))
     ) {
-        Box(Modifier.fillMaxWidth()) {
-            BackIconButton(navigator, Modifier.align(Alignment.CenterStart))
-            Text(
-                "Move",
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.align(Alignment.Center)
-            )
-        }
+        PokedexSheetHeader("Move", AppRoute.PokedexMove(moveId))
         Spacer(Modifier.height(12.dp))
         val move = viewModel.move
         when {

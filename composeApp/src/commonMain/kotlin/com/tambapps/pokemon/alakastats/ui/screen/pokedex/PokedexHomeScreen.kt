@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.tambapps.pokemon.alakastats.ui.composables.MyCard
 import com.tambapps.pokemon.alakastats.ui.composables.elevatedCardGradientColors
+import com.tambapps.pokemon.alakastats.ui.composables.hideKeyboardOnTap
 import com.tambapps.pokemon.alakastats.ui.navigation.AppRoute
 import com.tambapps.pokemon.alakastats.ui.navigation.LocalAppNavigator
 import com.tambapps.pokemon.alakastats.ui.service.PokemonArtwork
@@ -71,7 +72,7 @@ internal enum class PokedexSection(
 }
 
 /**
- * The Pokédex's home screen: a card for each of its parts
+ * The Pokédex's home screen: a search of the whole Pokédex, then a card for each of its parts
  */
 @Composable
 fun PokedexHomeScreen() {
@@ -79,6 +80,7 @@ fun PokedexHomeScreen() {
     Column(
         Modifier.fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
+            .hideKeyboardOnTap()
             .then(if (isCompact) Modifier.safeContentPadding() else Modifier.padding(all = 16.dp))
             .verticalScroll(rememberScrollState())
     ) {
@@ -90,6 +92,10 @@ fun PokedexHomeScreen() {
                 modifier = Modifier.align(Alignment.Center)
             )
         }
+        Spacer(Modifier.height(16.dp))
+        PokedexSearchBar(
+            Modifier.widthIn(max = 600.dp).fillMaxWidth().align(Alignment.CenterHorizontally).padding(horizontal = 8.dp)
+        )
         Spacer(Modifier.height(16.dp))
         if (isCompact) {
             Column(Modifier.padding(horizontal = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {

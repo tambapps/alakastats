@@ -233,8 +233,11 @@ class Pokedex(
     /**
      * The entries whose English or French name matches a query, the best matches first: ignoring the case, accents
      * and punctuation, and tolerating a prefix or typos
+     *
+     * @param filter the entries searched, all of them by default
      */
-    fun searchByName(query: String, limit: Int = 20): List<PokedexEntry> = nameIndex.search(query, limit)
+    fun searchByName(query: String, limit: Int = 20, filter: (PokedexEntry) -> Boolean = { true }): List<PokedexEntry> =
+        nameIndex.search(query, limit, filter)
 }
 
 /**
