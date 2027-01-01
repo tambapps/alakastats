@@ -49,7 +49,6 @@ import com.tambapps.pokemon.alakastats.ui.LocalSnackBar
 import com.tambapps.pokemon.alakastats.ui.SnackBar
 import com.tambapps.pokemon.alakastats.ui.composables.BackIconButton
 import com.tambapps.pokemon.alakastats.ui.composables.rememberDiscardChangesGuard
-import com.tambapps.pokemon.alakastats.ui.composables.HideKeyboardButton
 import com.tambapps.pokemon.alakastats.ui.composables.doneKeyboardOptions
 import com.tambapps.pokemon.alakastats.ui.composables.keyboardAwarePadding
 import com.tambapps.pokemon.alakastats.ui.composables.FormatSelector
@@ -130,7 +129,6 @@ fun EditTeamScreen(teamId: Uuid?, redirectToTeamlytics: Boolean) {
 
             Spacer(modifier = Modifier.weight(1f))
 
-            HideKeyboardButton(Modifier.align(Alignment.End))
             ButtonBar(viewModel, teamId != null, onCancel = onLeave, exitScreen = exitScreen)
         }
     }

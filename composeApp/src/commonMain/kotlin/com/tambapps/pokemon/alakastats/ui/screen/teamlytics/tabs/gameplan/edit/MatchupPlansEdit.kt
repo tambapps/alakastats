@@ -64,6 +64,7 @@ import com.tambapps.pokemon.alakastats.ui.composables.BackIconButton
 import com.tambapps.pokemon.alakastats.ui.composables.HideKeyboardButton
 import com.tambapps.pokemon.alakastats.ui.composables.rememberDiscardChangesGuard
 import com.tambapps.pokemon.alakastats.ui.composables.doneKeyboardOptions
+import com.tambapps.pokemon.alakastats.ui.composables.hideKeyboardOnTouch
 import com.tambapps.pokemon.alakastats.ui.composables.keyboardAwarePadding
 import com.tambapps.pokemon.alakastats.ui.composables.searchKeyboardActions
 import com.tambapps.pokemon.alakastats.ui.composables.searchKeyboardOptions
@@ -334,6 +335,7 @@ private fun SelectReplayExampleDialog(
     val selectedReplays = gamePlanState.exampleReplays.toMutableStateList()
     AlertDialog(
         onDismissRequest = { viewModel.addReplayDialogFor = null },
+        modifier = Modifier.hideKeyboardOnTouch(),
         title = {
             Text("Select Replays")
         },

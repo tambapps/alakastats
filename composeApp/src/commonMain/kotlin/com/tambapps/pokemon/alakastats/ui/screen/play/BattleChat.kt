@@ -3,6 +3,7 @@ package com.tambapps.pokemon.alakastats.ui.screen.play
 import alakastats.composeapp.generated.resources.Res
 import alakastats.composeapp.generated.resources.send
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -15,6 +16,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
+import com.tambapps.pokemon.alakastats.ui.composables.HideKeyboardButton
 import org.jetbrains.compose.resources.painterResource
 
 /**
@@ -24,6 +26,8 @@ import org.jetbrains.compose.resources.painterResource
 @Composable
 fun BattleChat(viewModel: PlayBattleViewModel, modifier: Modifier = Modifier) {
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+        // sending keeps the keyboard, and the log above is a web view, whose touches may not reach the app to close it
+        HideKeyboardButton(Modifier.padding(end = 8.dp))
         OutlinedTextField(
             value = viewModel.chatMessage,
             onValueChange = { viewModel.chatMessage = it },

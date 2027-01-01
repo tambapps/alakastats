@@ -36,7 +36,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.tambapps.pokemon.alakastats.ui.composables.MyCard
 import com.tambapps.pokemon.alakastats.ui.composables.elevatedCardGradientColors
-import com.tambapps.pokemon.alakastats.ui.composables.hideKeyboardOnTap
 import com.tambapps.pokemon.alakastats.ui.navigation.AppRoute
 import com.tambapps.pokemon.alakastats.ui.navigation.LocalAppNavigator
 import com.tambapps.pokemon.alakastats.ui.service.PokemonArtwork
@@ -80,7 +79,6 @@ fun PokedexHomeScreen() {
     Column(
         Modifier.fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
-            .hideKeyboardOnTap()
             .then(if (isCompact) Modifier.safeContentPadding() else Modifier.padding(all = 16.dp))
             .verticalScroll(rememberScrollState())
     ) {

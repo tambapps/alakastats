@@ -47,6 +47,7 @@ import com.tambapps.pokemon.alakastats.ui.composables.FormatSelector
 import com.tambapps.pokemon.alakastats.ui.composables.SortChip
 import com.tambapps.pokemon.alakastats.ui.composables.doneKeyboardActions
 import com.tambapps.pokemon.alakastats.ui.composables.formatCount
+import com.tambapps.pokemon.alakastats.ui.composables.hideKeyboardOnTouch
 import com.tambapps.pokemon.alakastats.ui.composables.uncheckedPlayersText
 import com.tambapps.pokemon.alakastats.ui.model.PokemonFilter
 import com.tambapps.pokemon.alakastats.ui.model.ShowdownReplaySort
@@ -171,6 +172,7 @@ internal fun LoadDialog(viewModel: ShowdownReplaysViewModel) {
     val dismiss = { viewModel.showLoadDialog = false }
     AlertDialog(
         onDismissRequest = dismiss,
+        modifier = Modifier.hideKeyboardOnTouch(),
         title = { Text("Load replays") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {

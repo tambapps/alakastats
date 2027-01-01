@@ -183,7 +183,9 @@ fun SelectPokemonDialog(
         Surface(
             shape = if (isCompact) RoundedCornerShape(0.dp) else MaterialTheme.shapes.extraLarge,
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            modifier = if (isCompact) Modifier.fillMaxSize() else Modifier.widthIn(max = DESKTOP_DIALOG_WIDTH).heightIn(max = DESKTOP_DIALOG_HEIGHT),
+            modifier = (if (isCompact) Modifier.fillMaxSize() else Modifier.widthIn(max = DESKTOP_DIALOG_WIDTH).heightIn(max = DESKTOP_DIALOG_HEIGHT))
+                // not when scrolling the text field of a long pokepaste
+                .hideKeyboardOnTouch { !isPokepaste },
         ) {
             Column(
                 Modifier.then(if (isCompact) Modifier.safeDrawingPadding().imePadding() else Modifier)

@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import com.tambapps.pokemon.alakastats.ui.composables.CopyReplayUrlsButton
 import com.tambapps.pokemon.alakastats.ui.composables.LOOSE_COLOR
 import com.tambapps.pokemon.alakastats.ui.composables.WIN_COLOR
+import com.tambapps.pokemon.alakastats.ui.composables.hideKeyboardOnTap
 import com.tambapps.pokemon.alakastats.ui.screen.showdownreplays.TeamChoice
 
 /**
@@ -59,6 +60,7 @@ private fun NotesDialog(viewModel: PlayBattleViewModel) {
     val isBusy = viewModel.isNotesBusy
     AlertDialog(
         onDismissRequest = { if (!isBusy) viewModel.closeNotes() },
+        modifier = Modifier.hideKeyboardOnTap(),
         title = { Text(game.bestOf?.let { "Notes on game ${it.number}" } ?: "Notes on the game") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

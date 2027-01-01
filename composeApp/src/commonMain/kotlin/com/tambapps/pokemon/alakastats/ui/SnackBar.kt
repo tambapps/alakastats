@@ -17,6 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import com.tambapps.pokemon.alakastats.ui.composables.hideKeyboardOnAppTouch
 import com.tambapps.pokemon.alakastats.ui.theme.isDarkThemeEnabled
 import com.tambapps.pokemon.alakastats.ui.theme.onSurfaceVariantDark
 import com.tambapps.pokemon.alakastats.ui.theme.onSurfaceVariantLight
@@ -92,7 +93,8 @@ fun SnackBarContext(
     val isDarkTheme = isDarkThemeEnabled()
     val snackBar = remember { SnackBar(snackBarHostState, colorsState, isDarkTheme) }
     CompositionLocalProvider(LocalSnackBar provides snackBar) {
-        Box(modifier = Modifier.fillMaxSize()) {
+        // the root of all the screens
+        Box(modifier = Modifier.fillMaxSize().hideKeyboardOnAppTouch()) {
             content()
             
             SnackbarHost(

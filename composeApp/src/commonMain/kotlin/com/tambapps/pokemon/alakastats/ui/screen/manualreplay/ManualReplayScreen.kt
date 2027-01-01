@@ -57,6 +57,7 @@ import com.tambapps.pokemon.alakastats.ui.composables.BackIconButton
 import com.tambapps.pokemon.alakastats.ui.composables.rememberDiscardChangesGuard
 import com.tambapps.pokemon.alakastats.ui.composables.FabLayout
 import com.tambapps.pokemon.alakastats.ui.composables.HideKeyboardButton
+import com.tambapps.pokemon.alakastats.ui.composables.hideKeyboardOnTouch
 import com.tambapps.pokemon.alakastats.ui.composables.keyboardAwarePadding
 import com.tambapps.pokemon.alakastats.ui.composables.searchKeyboardActions
 import com.tambapps.pokemon.alakastats.ui.composables.searchKeyboardOptions
@@ -366,6 +367,7 @@ private fun SelectPokemonDialog(viewModel: ManualReplayViewModel) {
 
     AlertDialog(
         onDismissRequest = { viewModel.hideSelectPokemonDialog() },
+        modifier = Modifier.hideKeyboardOnTouch(),
         title = { Text("Select Pokemon") },
         text = {
             Column {

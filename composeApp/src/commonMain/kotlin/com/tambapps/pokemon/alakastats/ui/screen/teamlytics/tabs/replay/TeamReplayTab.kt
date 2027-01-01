@@ -86,6 +86,7 @@ import com.tambapps.pokemon.alakastats.domain.model.canEditUnseen
 import com.tambapps.pokemon.alakastats.domain.model.getYouPlayer
 import com.tambapps.pokemon.alakastats.domain.model.isShowdownReplayUrl
 import com.tambapps.pokemon.alakastats.domain.model.withNamesOf
+import com.tambapps.pokemon.alakastats.ui.composables.hideKeyboardOnTap
 import com.tambapps.pokemon.alakastats.ui.composables.rememberPokedex
 import com.tambapps.pokemon.alakastats.ui.LocalSnackBar
 import com.tambapps.pokemon.alakastats.ui.composables.FabLayout
@@ -207,6 +208,7 @@ private fun AddReplayDialog(viewModel: TeamReplayViewModel) {
     val snackBar = LocalSnackBar.current
     AlertDialog(
         onDismissRequest = { viewModel.hideAddReplayDialog() },
+        modifier = Modifier.hideKeyboardOnTap(),
         title = { Text("Add Replay(s)") },
         text = {
             Column {
@@ -324,6 +326,7 @@ private fun NotesDialog(viewModel: TeamReplayViewModel, replay: ReplayAnalytics)
 
     AlertDialog(
         onDismissRequest = { viewModel.hideNoteReplayDialog() },
+        modifier = Modifier.hideKeyboardOnTap(),
         title = { Text("Note Replay") },
         text = {
             Column {

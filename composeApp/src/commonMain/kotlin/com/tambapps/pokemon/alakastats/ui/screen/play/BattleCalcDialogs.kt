@@ -19,6 +19,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.tambapps.pokemon.alakastats.ui.composables.hideKeyboardOnTouch
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -83,7 +84,9 @@ fun FullCalcDialog(calc: BattleCalc, request: FullCalcRequest, onDismiss: () -> 
         }
     }
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).safeContentPadding()) {
+        Column(
+            Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).hideKeyboardOnTouch().safeContentPadding()
+        ) {
             Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 val attacker = battlePokemonOf(viewModel.attacker)?.displayName ?: viewModel.attacker.name.value
                 val defender = battlePokemonOf(viewModel.defender)?.displayName ?: viewModel.defender.name.value
