@@ -241,13 +241,24 @@ tasks.withType<AbstractJPackageTask>().configureEach {
 compose.desktop {
     application {
         mainClass = "com.tambapps.pokemon.alakastats.MainKt"
+        // the Java that runs the app and that the .app bundles, rather than Gradle's: Java 21.0.2, the last 21 of
+        // Oracle's OpenJDK builds, crashes on Apple Silicon while compiling some methods (JDK-8310844). Only looked for
+        // on a Mac, for the web's CI not to download it
+        if (System.getProperty("os.name").startsWith("Mac")) {
+            javaHome = javaToolchains.launcherFor {
+                languageVersion.set(JavaLanguageVersion.of(25))
+                vendor.set(JvmVendorSpec.ADOPTIUM)
+            }.get().metadata.installationPath.asFile.absolutePath
+        }
+        // JNA and Skiko load native libraries, which Java warns about otherwise
+        jvmArgs("--enable-native-access=ALL-UNNAMED")
         nativeDistributions {
             // not just Alakastats: it's the name of the iPad app, that may be on the Mac too. Known by
             // iosApp/install-on-mac.sh, which installs this one
             packageName = "Alakastats Desktop"
             packageVersion = libs.versions.app.versionName.get()
-            // what :composeApp:suggestRuntimeModules tells, and jdk.crypto.ec, which it misses: HTTPS needs it on Java 21
-            modules("java.instrument", "java.management", "jdk.httpserver", "jdk.security.auth", "jdk.unsupported", "jdk.crypto.ec")
+            // what :composeApp:suggestRuntimeModules tells
+            modules("java.instrument", "java.management", "jdk.httpserver", "jdk.security.auth", "jdk.unsupported")
             appResourcesRootDir.set(macRecorderResources)
             macOS {
                 bundleID = "com.tambapps.pokemon.alakastats.desktop"
