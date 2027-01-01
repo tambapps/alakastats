@@ -249,7 +249,32 @@ fun PokepastePokemon(
     onClick
 ) {
     if (!notes.isNullOrBlank()) {
-        Text(notes, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(bottom = 16.dp))
+        CollapsibleNotes(notes)
+    }
+}
+
+private const val COLLAPSED_NOTES_MAX_LINES = 4
+
+/** The notes of a Pokémon, folded when they are long so that its stats and moves stay in sight */
+@Composable
+private fun CollapsibleNotes(notes: String) {
+    var expanded by remember { mutableStateOf(false) }
+    var isLong by remember { mutableStateOf(false) }
+    Text(
+        notes,
+        style = MaterialTheme.typography.bodyLarge,
+        maxLines = if (expanded) Int.MAX_VALUE else COLLAPSED_NOTES_MAX_LINES,
+        overflow = TextOverflow.Ellipsis,
+        // when expanded nothing overflows, but the button is still needed to fold the notes back
+        onTextLayout = { isLong = it.hasVisualOverflow || it.lineCount > COLLAPSED_NOTES_MAX_LINES }
+    )
+    if (isLong) {
+        // the offset aligns the button's text, rather than its padding, with the notes
+        TextButton(onClick = { expanded = !expanded }, modifier = Modifier.offset(x = (-12).dp)) {
+            Text(if (expanded) "Show less" else "Show more")
+        }
+    } else {
+        Spacer(Modifier.height(16.dp))
     }
 }
 

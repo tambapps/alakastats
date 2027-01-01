@@ -65,7 +65,7 @@ private fun NotedPokePaste(viewModel: OverviewViewModel) {
 
     for (pokemons in pokemonBlocks) {
         Row(
-            verticalAlignment = Alignment.CenterVertically,
+            verticalAlignment = Alignment.Top,
             modifier = Modifier.fillMaxWidth().padding(bottom = verticalPokemonSpace)
         ) {
             pokemons.forEachIndexed { index, pokemon ->
